@@ -1,0 +1,8 @@
+# Automations for the automation-dispatch Cloudflare Worker.
+version: 1
+
+automations:
+  ci:
+    on: [changeset.created, changeset.updated, manual]
+    action:
+      check: [test]

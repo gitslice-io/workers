@@ -1,0 +1,8 @@
+# Automations for the edge-cache Cloudflare Worker.
+version: 1
+
+automations:
+  ci:
+    on: [changeset.created, changeset.updated, manual]
+    action:
+      check: [test]
