@@ -1,8 +1,15 @@
-# Automations for the agents Cloudflare Worker.
+# Automations and CI checks for the agents Cloudflare Worker.
 version: 1
 
 automations:
-  ci:
+  test:
+    description: "Type-check and test the agents Cloudflare Worker"
     on: [changeset.created, changeset.updated, manual]
+    required: true
+    timeout: "15m"
     action:
-      check: [test]
+      bash:
+        build:
+          dockerfile: ci/Dockerfile
+          inputs: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
+        run: "[ -e node_modules ] || ln -s /deps/node_modules node_modules; pnpm run check && pnpm test"
