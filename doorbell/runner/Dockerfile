@@ -1,6 +1,6 @@
 # A Cloudflare-hosted CI runner (design/32_ci_dispatch_on_cloudflare.md,
 # layer 2): Docker in Docker and gs. The doorbell Worker starts it when checks
-# are queued for its daemon; it runs `gs agent start --ci` as an unprivileged
+# are queued for its daemon; it runs `gs runner start` as an unprivileged
 # user with container isolation enforced until idle, then exits. gs is built
 # from this tree before a deploy (pnpm run build:runner).
 FROM docker:28-dind

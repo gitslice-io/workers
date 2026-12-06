@@ -29,7 +29,7 @@ const MAX_RUNNER_MS = 2 * 60 * 60 * 1000;
 
 // Runner is one Cloudflare-hosted CI runner (runner/): a container running a
 // checks-only daemon that takes queued runs one at a time and exits once
-// idle (gs agent start --idle-timeout). Its processes register as the
+// idle (gs runner start --idle-timeout). Its processes register as the
 // daemon RUNNER_NAME of the RUNNER_TOKEN agent account.
 export class Runner extends Container<Env> {
   // Default check timeout is 10m and the daemon exits after 90s idle; stop

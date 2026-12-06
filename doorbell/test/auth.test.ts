@@ -57,7 +57,7 @@ test("runner start.sh serializes config.json safely without JSON injection and s
     const startSh = fileURLToPath(new URL("../runner/start.sh", import.meta.url).href);
     const startContents = readFileSync(startSh, "utf8");
     assert.match(startContents, /export GITSLICE_CHECKS_REQUIRE_CONTAINER=1/);
-    assert.match(startContents, /exec su-exec runner gs agent start/);
+    assert.match(startContents, /exec su-exec runner gs runner start/);
 
     const cfgPath = join(dir, ".gitslice", "config.json");
     const addr = 'api.gitslice.io:443","injected":"evil';
