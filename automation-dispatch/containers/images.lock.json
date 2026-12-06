@@ -1,0 +1,8 @@
+{
+  "_comment": "Digest-pinned BashRunner images in Cloudflare's registry, built from the Dockerfiles here. Deploys without Docker (the deploy-dispatcher automation) use these. After changing a Dockerfile or gs-exec, run `pnpm run deploy` with Docker and update the digests from its push output.",
+  "base": "registry.cloudflare.com/02fa014ee5c259f9cb1e01cf224ae197/gitslice-trigger-dispatch-bashrunner-base@sha256:4046a8946d4b233f524fe798cd3157b80d1591cb7a9dce994e6b8608cdeebfe7",
+  "node": "registry.cloudflare.com/02fa014ee5c259f9cb1e01cf224ae197/gitslice-trigger-dispatch-bashrunner-node@sha256:3ea310a2b0bad542e5ab0060caf88332638b75b055320dbaea2e3499a6453181",
+  "python": "registry.cloudflare.com/02fa014ee5c259f9cb1e01cf224ae197/gitslice-trigger-dispatch-bashrunner-python@sha256:72e0c4aa37e3c9e76d443bfa11a7c61f09c0d7fa06395227211188e78965ebdf",
+  "go": "registry.cloudflare.com/02fa014ee5c259f9cb1e01cf224ae197/gitslice-trigger-dispatch-bashrunner-go@sha256:a85aa096a060445063bb48c16f56605a49470a1c8e679d678cee12766b6e6a7a",
+  "cloud": "registry.cloudflare.com/02fa014ee5c259f9cb1e01cf224ae197/gitslice-trigger-dispatch-bashrunner-cloud@sha256:8f933e760fa58290ec02e9bfeb30f966b43951fdd85cdb026e9e1481f9731950"
+}

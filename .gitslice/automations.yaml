@@ -1,0 +1,78 @@
+# Production deploy automations for /gitslice/workers.
+# Per-worker CI checks live in each worker's own .gitslice/automations.yaml.
+version: 1
+
+automations:
+  deploy-dispatcher:
+    description: Deploy the automation dispatcher Worker from main, reusing its pinned container images (on each landing that changes automation-dispatch/, or by hand)
+    on: [push, manual]
+    paths:
+      - automation-dispatch/src/**
+      - automation-dispatch/wrangler.jsonc
+      - automation-dispatch/package.json
+      - automation-dispatch/pnpm-lock.yaml
+      - automation-dispatch/pnpm-workspace.yaml
+      - automation-dispatch/containers/images.lock.json
+    manual:
+      roles: [admin, writer]
+      confirm: "Deploy the automation dispatcher to production?"
+    secrets: [CLOUDFLARE_API_TOKEN]
+    concurrency_group: prod-dispatcher
+    concurrency: collapse-queued
+    timeout: 10m
+    action:
+      bash:
+        runs_on: ["@gitslice/prod-vm-runners"]
+        checkout: folder
+        env: {OP: deploy-dispatcher}
+        script: ops/deploy-workers.sh
+
+  deploy-dispatcher-images:
+    description: Rebuild gs-exec and the 5 Cloudflare BashRunner container images via Cloud Build (Docker) and deploy triggers.gitslice.io
+    on: [push, manual]
+    paths:
+      - automation-dispatch/gs-exec/**
+      - automation-dispatch/containers/*.Dockerfile
+    manual:
+      roles: [admin, writer]
+      confirm: "Rebuild all BashRunner container images and deploy triggers.gitslice.io from main?"
+    secrets: [OPS_WEBHOOK_QUERY]
+    network: [cloudbuild.googleapis.com]
+    concurrency_group: prod-dispatcher
+    concurrency: collapse-queued
+    timeout: 40m
+    action:
+      worker: ops/runbook.js
+
+  deploy-doorbell:
+    description: Deploy the CI doorbell Worker (doorbell.gitslice.io) from main, with the Cloudflare CI runners off
+    on: [manual]
+    manual:
+      roles: [admin, writer]
+      confirm: "Deploy the CI doorbell to production?"
+    secrets: [CLOUDFLARE_API_TOKEN]
+    concurrency_group: prod-doorbell
+    timeout: 10m
+    action:
+      bash:
+        runs_on: ["@gitslice/prod-vm-runners"]
+        checkout: folder
+        env: {OP: deploy-doorbell}
+        script: ops/deploy-workers.sh
+
+  deploy-edge-cache:
+    description: Deploy the edge object cache Worker (objects.gitslice.io) from main
+    on: [manual]
+    manual:
+      roles: [admin, writer]
+      confirm: "Deploy the edge object cache Worker to objects.gitslice.io?"
+    secrets: [CLOUDFLARE_API_TOKEN]
+    concurrency_group: prod-edge-cache
+    concurrency: collapse-queued
+    timeout: 10m
+    action:
+      bash:
+        runs_on: ["@gitslice/prod-vm-runners"]
+        checkout: folder
+        env: {OP: deploy-edge-cache}
+        script: ops/deploy-workers.sh
