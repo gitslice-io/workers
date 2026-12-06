@@ -1,3 +1,0 @@
-# FAQ
-
-To be written.

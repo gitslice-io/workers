@@ -1,3 +1,0 @@
-# Catalog
-
-To be written.
