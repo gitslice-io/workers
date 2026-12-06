@@ -13,3 +13,14 @@ automations:
           dockerfile: ci/Dockerfile
           inputs: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
         run: "[ -e node_modules ] || ln -s /deps/node_modules node_modules; pnpm run check && pnpm test"
+
+  test-exec:
+    description: "Vet and test the gs-exec Go container entrypoint"
+    on: [changeset.created, changeset.updated, manual]
+    paths: ["gs-exec/**"]
+    required: true
+    timeout: "10m"
+    action:
+      bash:
+        image: golang:1.24-bookworm
+        run: "cd gs-exec && go vet ./... && go test -count=1 ./..."
