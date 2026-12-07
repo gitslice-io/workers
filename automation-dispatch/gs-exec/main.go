@@ -206,7 +206,7 @@ func executeBootstrap(ctx context.Context, client *http.Client, bridge string, p
 		streamer.push(logLine{Stream: "stdout", Text: msg})
 	}
 
-	caches, exactCacheHits := restoreCaches(runCtx, client, bridge, workDir, logCache)
+	caches, exactCacheHits := restoreCaches(runCtx, client, bridge, workDir, logCache, p.runDir, p.secretDir)
 	if err := runCtx.Err(); err != nil {
 		streamer.close()
 		if errors.Is(err, context.DeadlineExceeded) {

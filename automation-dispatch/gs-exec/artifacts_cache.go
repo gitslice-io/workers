@@ -318,7 +318,7 @@ func ensureCacheDirsOwned(workDir string, caches []cachePlanSpec) {
 // restoreCaches fetches the resolved cache plan and restores any hits before
 // script execution. Returns the resolved specs and a set of exact-hit keys so
 // saveCaches skips re-uploading immutable exact hits.
-func restoreCaches(ctx context.Context, client *http.Client, bridge, workDir string, logFn func(string)) ([]cachePlanSpec, map[string]bool) {
+func restoreCaches(ctx context.Context, client *http.Client, bridge, workDir string, logFn func(string), protectedPaths ...string) ([]cachePlanSpec, map[string]bool) {
 	caches, err := fetchCachePlan(ctx, client, bridge)
 	if err != nil || len(caches) == 0 {
 		return nil, nil
@@ -353,7 +353,7 @@ func restoreCaches(ctx context.Context, client *http.Client, bridge, workDir str
 				matchedKey = spec.Key
 			}
 			cr := &countingReader{r: resp.Body}
-			if err := extractCacheArchive(cr, workDir); err == nil {
+			if err := extractCacheArchive(cr, workDir, spec.Paths, protectedPaths); err == nil {
 				if hitKind == "exact" {
 					exactHits[spec.Key] = true
 				}
@@ -490,95 +490,4 @@ func addFileToTar(tw *tar.Writer, srcPath, tarName string, info os.FileInfo) err
 	}
 	_, err = io.CopyN(tw, f, info.Size())
 	return err
-}
-
-const (
-	maxCacheExtractFiles = 100_000
-	maxCacheExtractBytes = 4 << 30
-)
-
-func extractCacheArchive(r io.Reader, workDir string) error {
-	return extractCacheArchiveWithLimits(r, workDir, maxCacheExtractFiles, maxCacheExtractBytes)
-}
-
-func extractCacheArchiveWithLimits(r io.Reader, workDir string, maxFiles int, maxBytes int64) error {
-	gz, err := gzip.NewReader(r)
-	if err != nil {
-		return err
-	}
-	defer gz.Close()
-	tr := tar.NewReader(gz)
-	var files int
-	var totalBytes int64
-	for {
-		hdr, err := tr.Next()
-		if errors.Is(err, io.EOF) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		files++
-		if files > maxFiles {
-			return fmt.Errorf("cache archive exceeds %d entries", maxFiles)
-		}
-		if hdr.Size < 0 || hdr.Size > maxBytes-totalBytes {
-			return fmt.Errorf("cache archive exceeds %d bytes uncompressed", maxBytes)
-		}
-		totalBytes += hdr.Size
-		if hdr.Typeflag != tar.TypeReg {
-			continue
-		}
-		name := path.Clean(hdr.Name)
-		var dst string
-		switch {
-		case strings.HasPrefix(name, "abs/"):
-			sub := strings.TrimPrefix(name, "abs/")
-			if sub == "" || strings.Contains(sub, "..") {
-				continue
-			}
-			dst = "/" + filepath.FromSlash(sub)
-			for _, blocked := range []string{"/run/secrets", "/etc", "/proc", "/sys", "/dev"} {
-				if dst == blocked || strings.HasPrefix(dst, blocked+"/") {
-					dst = ""
-					break
-				}
-			}
-		case strings.HasPrefix(name, "rel/"):
-			sub := strings.TrimPrefix(name, "rel/")
-			if sub == "" || strings.Contains(sub, "..") {
-				continue
-			}
-			dst = filepath.Join(workDir, filepath.FromSlash(sub))
-			rel, rerr := filepath.Rel(workDir, dst)
-			if rerr != nil || strings.HasPrefix(rel, "..") {
-				continue
-			}
-		default:
-			continue
-		}
-		if dst == "" {
-			continue
-		}
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return err
-		}
-		mode := os.FileMode(hdr.Mode & 0o777)
-		if mode == 0 {
-			mode = 0o644
-		}
-		f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
-		if err != nil {
-			return err
-		}
-		_, copyErr := io.Copy(f, tr)
-		closeErr := f.Close()
-		if copyErr != nil {
-			return copyErr
-		}
-		if closeErr != nil {
-			return closeErr
-		}
-		chownIfRoot(dst, runnerUID, runnerGID)
-	}
 }

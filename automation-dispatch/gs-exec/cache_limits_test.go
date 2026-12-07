@@ -44,7 +44,7 @@ func TestCacheArchiveExtractionLimits(t *testing.T) {
 		{name: "too many expanded bytes", files: 2, bytes: 7, want: "exceeds 7 bytes uncompressed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := extractCacheArchiveWithLimits(bytes.NewReader(archive), t.TempDir(), tc.files, tc.bytes)
+			err := extractCacheArchiveWithLimits(bytes.NewReader(archive), t.TempDir(), []string{"."}, nil, tc.files, tc.bytes)
 			if tc.want == "" && err != nil {
 				t.Fatal(err)
 			}
