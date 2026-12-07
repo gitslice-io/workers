@@ -492,13 +492,24 @@ func addFileToTar(tw *tar.Writer, srcPath, tarName string, info os.FileInfo) err
 	return err
 }
 
+const (
+	maxCacheExtractFiles = 100_000
+	maxCacheExtractBytes = 4 << 30
+)
+
 func extractCacheArchive(r io.Reader, workDir string) error {
+	return extractCacheArchiveWithLimits(r, workDir, maxCacheExtractFiles, maxCacheExtractBytes)
+}
+
+func extractCacheArchiveWithLimits(r io.Reader, workDir string, maxFiles int, maxBytes int64) error {
 	gz, err := gzip.NewReader(r)
 	if err != nil {
 		return err
 	}
 	defer gz.Close()
 	tr := tar.NewReader(gz)
+	var files int
+	var totalBytes int64
 	for {
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -507,6 +518,14 @@ func extractCacheArchive(r io.Reader, workDir string) error {
 		if err != nil {
 			return err
 		}
+		files++
+		if files > maxFiles {
+			return fmt.Errorf("cache archive exceeds %d entries", maxFiles)
+		}
+		if hdr.Size < 0 || hdr.Size > maxBytes-totalBytes {
+			return fmt.Errorf("cache archive exceeds %d bytes uncompressed", maxBytes)
+		}
+		totalBytes += hdr.Size
 		if hdr.Typeflag != tar.TypeReg {
 			continue
 		}
