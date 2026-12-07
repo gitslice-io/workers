@@ -206,7 +206,14 @@ func executeBootstrap(ctx context.Context, client *http.Client, bridge string, p
 		streamer.push(logLine{Stream: "stdout", Text: msg})
 	}
 
-	caches, exactCacheHits := restoreCaches(ctx, client, bridge, workDir, logCache)
+	caches, exactCacheHits := restoreCaches(runCtx, client, bridge, workDir, logCache)
+	if err := runCtx.Err(); err != nil {
+		streamer.close()
+		if errors.Is(err, context.DeadlineExceeded) {
+			return "failed", 124, fmt.Errorf("bash command timed out after %s", timeout)
+		}
+		return "errored", -1, errors.New("automation run was canceled")
+	}
 	chownIfRoot(p.workRoot, runnerUID, runnerGID)
 	ensureCacheDirsOwned(workDir, caches)
 
