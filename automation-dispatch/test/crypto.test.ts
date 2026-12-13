@@ -203,7 +203,7 @@ test("prepareGateRequest strips hop-by-hop and cf-* headers and buildGateFetchIn
   const init = buildGateFetchInit(prepared);
   assert.equal(init.redirect, "manual");
   assert.equal(init.cache, "no-store");
-  assert.deepEqual(init.cf, { cacheTtl: 0, cacheEverything: false });
+  assert.equal("cf" in init, false);
 
   const msg = formatGateUpstreamFailure("GET", prepared.target, 400, "<Error>\n  <Code>ExpiredToken</Code>\n</Error>");
   assert.equal(

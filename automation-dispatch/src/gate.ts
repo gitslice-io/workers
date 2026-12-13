@@ -178,22 +178,18 @@ export async function prepareGateRequest(
 }
 
 // buildGateFetchInit builds the outbound fetch() options for Gate, keeping
-// manual redirects (so cross-origin hops re-enter Gate policy) and disabling
-// edge caching so short-lived 302 redirects (e.g. GCS signed URLs from
-// proxy.golang.org) are never served stale.
-export function buildGateFetchInit(prepared: PreparedGateRequest): RequestInit & {
-  cf: { cacheTtl: number; cacheEverything: boolean };
-} {
+// manual redirects (so cross-origin hops re-enter Gate policy) and bypassing
+// Cloudflare's edge cache via standard `cache: "no-store"` (never combined
+// with `cf.cacheTtl`, which workerd rejects as mutually exclusive) so
+// short-lived 302 redirects (e.g. GCS signed URLs from proxy.golang.org) are
+// never served stale.
+export function buildGateFetchInit(prepared: PreparedGateRequest): RequestInit {
   return {
     method: prepared.method,
     headers: prepared.headers,
     body: prepared.body,
     redirect: "manual",
     cache: "no-store",
-    cf: {
-      cacheTtl: 0,
-      cacheEverything: false,
-    },
   };
 }
 
