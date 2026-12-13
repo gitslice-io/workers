@@ -21,7 +21,12 @@ import {
 } from "./api.ts";
 import { PlaceholderError, seal, sealKey, verifyDispatch } from "./crypto.ts";
 import { ENTRY_MODULE, entrySource, MAX_RUN_LOG_LINE_CHARS, MAX_RUN_LOG_LINES } from "./entry.ts";
-import { GatePolicyError, prepareGateRequest } from "./gate.ts";
+import {
+  buildGateFetchInit,
+  formatGateUpstreamFailure,
+  GatePolicyError,
+  prepareGateRequest,
+} from "./gate.ts";
 import { BashRunner, GsBridge } from "./bash_runner.ts";
 
 export { BashRunner, GsBridge };
@@ -44,19 +49,29 @@ interface GateProps {
   scope: string;
 }
 
-// Gate is every dynamic Worker's globalOutbound.
+// Gate is every dynamic Worker's globalOutbound and BashRunner's http-gate.
 export class Gate extends WorkerEntrypoint<Env, GateProps> {
   async fetch(request: Request): Promise<Response> {
     const { network, scope } = this.ctx.props;
     const key = await sealKey(this.env.DISPATCH_SECRET);
     try {
       const prepared = await prepareGateRequest(request, key, scope, network);
-      return await fetch(prepared.target, {
-        method: prepared.method,
-        headers: prepared.headers,
-        body: prepared.body,
-        redirect: "manual",
-      });
+      const response = await fetch(prepared.target, buildGateFetchInit(prepared));
+      if (response.status >= 400) {
+        let snippet = "";
+        try {
+          const reader = response.clone().body?.getReader();
+          if (reader) {
+            const { value } = await reader.read();
+            await reader.cancel().catch(() => {});
+            if (value) snippet = new TextDecoder().decode(value.subarray(0, 512));
+          }
+        } catch {
+          // ignore diagnostic read failures
+        }
+        console.warn(formatGateUpstreamFailure(prepared.method, prepared.target, response.status, snippet));
+      }
+      return response;
     } catch (err) {
       if (err instanceof GatePolicyError || err instanceof PlaceholderError) {
         return new Response(err.message, { status: 403 });

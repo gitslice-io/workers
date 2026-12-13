@@ -5,6 +5,21 @@ import { openPlaceholders } from "./crypto.ts";
 
 const BLOCKED_HOST_SUFFIXES = ["localhost", "internal", "local", "home.arpa"];
 
+// Hop-by-hop headers (RFC 9110 §7.6.1) and internal Cloudflare edge headers
+// must not be forwarded upstream from interceptOutboundHttps / Gate; leaking
+// them across an egress proxy can trigger upstream 400s or framing mismatches.
+const HOP_BY_HOP_HEADERS = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
+
 function reservedHost(host: string): boolean {
   if (!host || !host.includes(".") || host.startsWith(".") || host.includes("..") || /\s/.test(host)) {
     return true;
@@ -113,16 +128,33 @@ export async function prepareGateRequest(
     throw new GatePolicyError(`${finalUrl.hostname} is not in the automation's network`);
   }
 
-  const headers = new Headers();
+  const rawHeaders: Array<[string, string]> = [];
+  const connectionNominated = new Set<string>();
   for (const [name, value] of request.headers) {
     const expanded = await openPlaceholders(key, value, scope);
     if (/[\r\n]/.test(expanded)) {
       throw new GatePolicyError(`invalid header value for ${name}`);
     }
-    if (name.toLowerCase() === "host") {
+    const lower = name.toLowerCase();
+    if (lower === "connection") {
+      for (const token of expanded.split(",")) {
+        const trimmed = token.trim().toLowerCase();
+        if (trimmed) connectionNominated.add(trimmed);
+      }
+    }
+    rawHeaders.push([name, expanded]);
+  }
+
+  const headers = new Headers();
+  for (const [name, expanded] of rawHeaders) {
+    const lower = name.toLowerCase();
+    if (lower === "host") {
       if (expanded.toLowerCase() !== finalUrl.host.toLowerCase()) {
         throw new GatePolicyError("host header does not match target host");
       }
+      continue;
+    }
+    if (HOP_BY_HOP_HEADERS.has(lower) || connectionNominated.has(lower) || lower.startsWith("cf-")) {
       continue;
     }
     headers.set(name, expanded);
@@ -143,4 +175,40 @@ export async function prepareGateRequest(
     headers,
     body,
   };
+}
+
+// buildGateFetchInit builds the outbound fetch() options for Gate, keeping
+// manual redirects (so cross-origin hops re-enter Gate policy) and disabling
+// edge caching so short-lived 302 redirects (e.g. GCS signed URLs from
+// proxy.golang.org) are never served stale.
+export function buildGateFetchInit(prepared: PreparedGateRequest): RequestInit & {
+  cf: { cacheTtl: number; cacheEverything: boolean };
+} {
+  return {
+    method: prepared.method,
+    headers: prepared.headers,
+    body: prepared.body,
+    redirect: "manual",
+    cache: "no-store",
+    cf: {
+      cacheTtl: 0,
+      cacheEverything: false,
+    },
+  };
+}
+
+// formatGateUpstreamFailure formats a concise diagnostic line for non-2xx/3xx
+// upstream responses without logging query parameters or credentials.
+export function formatGateUpstreamFailure(method: string, target: string, status: number, bodySnippet = ""): string {
+  let safeUrl = "(invalid-url)";
+  try {
+    const parsed = new URL(target);
+    safeUrl = `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    // keep fallback
+  }
+  const cleanSnippet = bodySnippet.replace(/\s+/g, " ").trim().slice(0, 300);
+  return cleanSnippet
+    ? `gate upstream ${method} ${safeUrl} -> ${status}: ${cleanSnippet}`
+    : `gate upstream ${method} ${safeUrl} -> ${status}`;
 }

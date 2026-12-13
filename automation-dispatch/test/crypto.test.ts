@@ -11,7 +11,14 @@ import {
   MAX_RUN_LOG_LINES,
   type LogBuffer,
 } from "../src/entry.ts";
-import { GatePolicyError, hostAllowed, prepareGateRequest, textual } from "../src/gate.ts";
+import {
+  buildGateFetchInit,
+  formatGateUpstreamFailure,
+  GatePolicyError,
+  hostAllowed,
+  prepareGateRequest,
+  textual,
+} from "../src/gate.ts";
 
 test("sign matches the server's HMAC layout", async () => {
   const mac = createHmac("sha256", "secret");
@@ -151,6 +158,59 @@ test("prepareGateRequest blocks URL credential, origin, and host-header smugglin
     ),
     GatePolicyError,
   );
+});
+
+test("prepareGateRequest strips hop-by-hop and cf-* headers and buildGateFetchInit disables edge caching", async () => {
+  const key = await sealKey("gate-secret");
+  const scope = "acme:/app:hash1";
+  const network = ["proxy.golang.org", "storage.googleapis.com"];
+
+  const req = {
+    url: "https://storage.googleapis.com/proxy-golang-org-prod/mod.zip?Expires=123&Signature=secretSig",
+    method: "GET",
+    headers: new Headers({
+      host: "storage.googleapis.com",
+      connection: "keep-alive, x-custom-hop",
+      "keep-alive": "timeout=5",
+      "proxy-connection": "keep-alive",
+      te: "trailers",
+      "transfer-encoding": "chunked",
+      upgrade: "h2c",
+      "x-custom-hop": "drop-me",
+      "cf-connecting-ip": "1.2.3.4",
+      "cf-ray": "abc123",
+      "user-agent": "Go-http-client/1.1",
+      accept: "application/zip",
+    }),
+    body: null,
+    text: async () => "",
+  };
+
+  const prepared = await prepareGateRequest(req, key, scope, network);
+  assert.equal(prepared.headers.has("host"), false);
+  assert.equal(prepared.headers.has("connection"), false);
+  assert.equal(prepared.headers.has("keep-alive"), false);
+  assert.equal(prepared.headers.has("proxy-connection"), false);
+  assert.equal(prepared.headers.has("te"), false);
+  assert.equal(prepared.headers.has("transfer-encoding"), false);
+  assert.equal(prepared.headers.has("upgrade"), false);
+  assert.equal(prepared.headers.has("x-custom-hop"), false);
+  assert.equal(prepared.headers.has("cf-connecting-ip"), false);
+  assert.equal(prepared.headers.has("cf-ray"), false);
+  assert.equal(prepared.headers.get("user-agent"), "Go-http-client/1.1");
+  assert.equal(prepared.headers.get("accept"), "application/zip");
+
+  const init = buildGateFetchInit(prepared);
+  assert.equal(init.redirect, "manual");
+  assert.equal(init.cache, "no-store");
+  assert.deepEqual(init.cf, { cacheTtl: 0, cacheEverything: false });
+
+  const msg = formatGateUpstreamFailure("GET", prepared.target, 400, "<Error>\n  <Code>ExpiredToken</Code>\n</Error>");
+  assert.equal(
+    msg,
+    "gate upstream GET https://storage.googleapis.com/proxy-golang-org-prod/mod.zip -> 400: <Error> <Code>ExpiredToken</Code> </Error>",
+  );
+  assert.equal(msg.includes("secretSig"), false);
 });
 
 test("log buffer caps line length and line count and entrySource catches gs.log errors", () => {
