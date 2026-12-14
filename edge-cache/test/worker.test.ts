@@ -409,3 +409,270 @@ test("HEAD on direct R2 hit cancels unread body stream and still populates cache
   assert.equal(headNoCache.status, 200);
   assert.equal(headStreamCanceled, true);
 });
+
+test("packed blobs and trees served via origin fallback are cached in caches.default without ACL bypass", async () => {
+  const nowMs = Date.UTC(2026, 11, 4, 2, 0, 0);
+  const nowSec = Math.floor(nowMs / 1000);
+  const keyBytes = (await deriveEdgeTokenKeyBytes(SECRET))!;
+  const cache = new MemoryCache();
+
+  let r2Calls = 0;
+  let originCalls = 0;
+
+  // Simulate an R2 bucket where packed objects have no loose keys (R2 always misses).
+  const bucket: R2BucketLike = {
+    async get() {
+      r2Calls++;
+      return null;
+    },
+  };
+
+  const packedBlobBody = "packed-blob-from-origin-packfile";
+  const packedTreeBody = '{"version":"gitslice.tree.v1","entries":[{"name":"readme.txt"}]}';
+
+  const handler = createEdgeCacheHandler({
+    cache,
+    nowMs: () => nowMs,
+    fetchImpl: async (input, init) => {
+      originCalls++;
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const auth = new Headers(init?.headers).get("Authorization") ?? "";
+      const verified = await verifyReadToken(
+        { ORIGIN_URL: "https://origin.test", SECRETS_KEY: SECRET },
+        auth.replace(/^Bearer /i, ""),
+        nowMs,
+      );
+      if (!verified.ok || verified.claims.sid !== "slc_a") {
+        return new Response(JSON.stringify({ error: "forbidden" }), {
+          status: 403,
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+        });
+      }
+      if (url.endsWith(`/v1/objects/blobs/${BLOB_B}`)) {
+        return new Response(packedBlobBody, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "Cache-Control": "public, max-age=31536000, immutable",
+            ETag: `"${BLOB_B}"`,
+            "Content-Length": String(packedBlobBody.length),
+            Vary: "Origin, Accept-Encoding",
+            "Access-Control-Allow-Origin": "https://app.gitslice.io",
+            "Set-Cookie": "session=must-not-cache",
+          },
+        });
+      }
+      if (url.endsWith(`/v1/objects/trees/${TREE_A}`)) {
+        return new Response(packedTreeBody, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=31536000, immutable",
+            ETag: `"${TREE_A}"`,
+            "Content-Length": String(packedTreeBody.length),
+            Vary: "Origin, Accept-Encoding",
+          },
+        });
+      }
+      return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+    },
+  });
+
+  const env: Env = {
+    ORIGIN_URL: "https://origin.test",
+    SECRETS_KEY: SECRET,
+    OBJECTS_BUCKET: bucket,
+    OBJECTS_PREFIX: "prod",
+  };
+
+  const scopedTok = await mintReadToken(keyBytes, {
+    v: 1,
+    acct: "sunny",
+    sid: "slc_a",
+    kind: "all",
+    objs: [BLOB_B, TREE_A],
+    iat: nowSec,
+    exp: nowSec + 300,
+  });
+
+  const { ctx, drain } = makeCtx();
+
+  // (a) Packed blob misses R2, falls back to origin, and is cached in caches.default.
+  const b1 = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/blobs/${BLOB_B}`, {
+      headers: { Authorization: `Bearer ${scopedTok}` },
+    }),
+    env,
+    ctx,
+  );
+  await drain();
+  assert.equal(b1.status, 200);
+  assert.equal(b1.headers.get("X-Gitslice-Cache"), "MISS");
+  assert.equal(await b1.text(), packedBlobBody);
+  assert.equal(r2Calls, 1);
+  assert.equal(originCalls, 1);
+
+  // Verify stored cache entry has canonical headers (sanitized Vary, no Set-Cookie/ACAO).
+  const storedBlob = await cache.match(
+    `https://edge-cache.gitslice.internal/v1/objects/blobs/slc_a/${BLOB_B}`,
+  );
+  assert.ok(storedBlob);
+  assert.equal(storedBlob.headers.get("Cache-Control"), "public, max-age=31536000, immutable");
+  assert.equal(storedBlob.headers.get("ETag"), `"${BLOB_B}"`);
+  assert.equal(storedBlob.headers.get("Vary"), "Accept-Encoding");
+  assert.equal(storedBlob.headers.get("Set-Cookie"), null);
+  assert.equal(storedBlob.headers.get("Access-Control-Allow-Origin"), null);
+
+  // (b) Second authorized request for packed blob serves from edge cache with 0 R2 and 0 origin calls.
+  const b2 = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/blobs/${BLOB_B}`, {
+      headers: { Authorization: `Bearer ${scopedTok}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(b2.status, 200);
+  assert.equal(b2.headers.get("X-Gitslice-Cache"), "HIT");
+  assert.equal(await b2.text(), packedBlobBody);
+  assert.equal(r2Calls, 1);
+  assert.equal(originCalls, 1);
+
+  // (c) Unauthorized requests are still rejected while BLOB_B is warm in caches.default.
+  const bNoAuth = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/blobs/${BLOB_B}`),
+    env,
+    ctx,
+  );
+  assert.equal(bNoAuth.status, 401);
+  assert.equal(r2Calls, 1);
+  assert.equal(originCalls, 1);
+
+  const expiredTok = await mintReadToken(keyBytes, {
+    v: 1,
+    acct: "sunny",
+    sid: "slc_a",
+    kind: "all",
+    objs: [BLOB_B],
+    iat: nowSec - 600,
+    exp: nowSec - 1,
+  });
+  const bExpired = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/blobs/${BLOB_B}`, {
+      headers: { Authorization: `Bearer ${expiredTok}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(bExpired.status, 401);
+  assert.equal(r2Calls, 1);
+  assert.equal(originCalls, 1);
+
+  const wrongKindTok = await mintReadToken(keyBytes, {
+    v: 1,
+    acct: "sunny",
+    sid: "slc_a",
+    kind: "trees",
+    iat: nowSec,
+    exp: nowSec + 300,
+  });
+  const bWrongKind = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/blobs/${BLOB_B}`, {
+      headers: { Authorization: `Bearer ${wrongKindTok}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(bWrongKind.status, 403);
+  assert.equal(r2Calls, 1);
+  assert.equal(originCalls, 1);
+
+  const wrongObjsTok = await mintReadToken(keyBytes, {
+    v: 1,
+    acct: "sunny",
+    sid: "slc_a",
+    kind: "blobs",
+    objs: [BLOB_A],
+    iat: nowSec,
+    exp: nowSec + 300,
+  });
+  const bWrongObjs = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/blobs/${BLOB_B}`, {
+      headers: { Authorization: `Bearer ${wrongObjsTok}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(bWrongObjs.status, 403);
+  assert.equal(r2Calls, 1);
+  assert.equal(originCalls, 1);
+
+  const otherSliceTok = await mintReadToken(keyBytes, {
+    v: 1,
+    acct: "sunny",
+    sid: "slc_b",
+    kind: "blobs",
+    iat: nowSec,
+    exp: nowSec + 300,
+  });
+  const bOtherSlice = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/blobs/${BLOB_B}`, {
+      headers: { Authorization: `Bearer ${otherSliceTok}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(bOtherSlice.status, 403);
+  assert.equal(r2Calls, 1);
+  assert.equal(originCalls, 2);
+
+  // Packed tree: R2 miss -> origin fallback -> cached in caches.default.
+  const t1 = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/trees/${TREE_A}`, {
+      headers: { Authorization: `Bearer ${scopedTok}` },
+    }),
+    env,
+    ctx,
+  );
+  await drain();
+  assert.equal(t1.status, 200);
+  assert.equal(t1.headers.get("X-Gitslice-Cache"), "MISS");
+  assert.equal(await t1.text(), packedTreeBody);
+  assert.equal(r2Calls, 2);
+  assert.equal(originCalls, 3);
+
+  // Second authorized request for packed tree serves from edge cache with 0 R2/origin calls.
+  const t2 = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/trees/${TREE_A}`, {
+      headers: { Authorization: `Bearer ${scopedTok}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(t2.status, 200);
+  assert.equal(t2.headers.get("X-Gitslice-Cache"), "HIT");
+  assert.equal(t2.headers.get("Content-Type"), "application/json; charset=utf-8");
+  assert.equal(t2.headers.get("ETag"), `"${TREE_A}"`);
+  assert.equal(await t2.text(), packedTreeBody);
+  assert.equal(r2Calls, 2);
+  assert.equal(originCalls, 3);
+
+  // Unauthorized request for warm packed tree is rejected without touching R2/origin.
+  const blobsOnlyTok = await mintReadToken(keyBytes, {
+    v: 1,
+    acct: "sunny",
+    sid: "slc_a",
+    kind: "blobs",
+    iat: nowSec,
+    exp: nowSec + 300,
+  });
+  const tWrongKind = await handler.fetch(
+    new Request(`https://edge.test/v1/objects/trees/${TREE_A}`, {
+      headers: { Authorization: `Bearer ${blobsOnlyTok}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(tWrongKind.status, 403);
+  assert.equal(r2Calls, 2);
+  assert.equal(originCalls, 3);
+});

@@ -527,7 +527,7 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
           }
           const r2Resp = new Response(obj.body, { status: 200, headers });
           if (cache) {
-            ctx.waitUntil(cache.put(cacheKey, r2Resp.clone()));
+            ctx.waitUntil(cache.put(cacheKey, r2Resp.clone()).catch(() => {}));
           }
           if (request.method === "HEAD") {
             if (r2Resp.body) {
@@ -566,19 +566,41 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
       const outHeaders = new Headers(upstreamResp.headers);
       outHeaders.set("X-Gitslice-Cache", "MISS");
 
+      const upstreamCacheControl = (upstreamResp.headers.get("Cache-Control") ?? "").toLowerCase();
+      const isImmutablePublic =
+        upstreamCacheControl.includes("immutable") &&
+        !upstreamCacheControl.includes("no-store") &&
+        !upstreamCacheControl.includes("private");
+
       if (
         !wantsRedirect &&
         cache &&
         upstreamResp.status === 200 &&
         !upstreamResp.headers.get("Content-Encoding") &&
-        (upstreamResp.headers.get("Cache-Control") ?? "").includes("immutable")
+        isImmutablePublic
       ) {
-        const cacheableHeaders = new Headers(upstreamResp.headers);
-        cacheableHeaders.delete("Set-Cookie");
+        const contentType =
+          upstreamResp.headers.get("Content-Type") ||
+          (kind === "trees" ? "application/json; charset=utf-8" : "application/octet-stream");
+        const cacheableHeaders = new Headers({
+          "Content-Type": contentType,
+          "Cache-Control": IMMUTABLE_CACHE_CONTROL,
+          ETag: upstreamResp.headers.get("ETag") || etag,
+          Vary: "Accept-Encoding",
+          "X-Content-Type-Options": "nosniff",
+        });
+        const contentLength = upstreamResp.headers.get("Content-Length");
+        if (contentLength) {
+          cacheableHeaders.set("Content-Length", contentLength);
+        }
         const [bodyForCache, bodyForClient] = upstreamResp.body
           ? upstreamResp.body.tee()
           : [null, null];
-        ctx.waitUntil(cache.put(cacheKey, new Response(bodyForCache, { status: 200, headers: cacheableHeaders })));
+        ctx.waitUntil(
+          cache
+            .put(cacheKey, new Response(bodyForCache, { status: 200, headers: cacheableHeaders }))
+            .catch(() => {}),
+        );
         if (etagMatches(ifNoneMatch, etag)) {
           if (bodyForClient) ctx.waitUntil(bodyForClient.cancel());
           return new Response(null, {
@@ -601,7 +623,14 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
         });
       }
 
-      return new Response(request.method === "HEAD" ? null : upstreamResp.body, {
+      if (request.method === "HEAD") {
+        if (upstreamResp.body) ctx.waitUntil(upstreamResp.body.cancel());
+        return new Response(null, {
+          status: upstreamResp.status,
+          headers: outHeaders,
+        });
+      }
+      return new Response(upstreamResp.body, {
         status: upstreamResp.status,
         headers: outHeaders,
       });
