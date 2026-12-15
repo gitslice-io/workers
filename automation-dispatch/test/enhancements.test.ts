@@ -79,7 +79,8 @@ describe("GsBridge artifact and cache proxying", () => {
           return new Response("", { status: 200 });
         },
         async putArtifact(_tok: string, name: string, body: ArrayBuffer | ReadableStream<Uint8Array> | null) {
-          storedArtifacts.set(name, new Uint8Array(body as ArrayBuffer));
+          assert.ok(body instanceof ReadableStream, "putArtifact should stream request.body without buffering");
+          storedArtifacts.set(name, new Uint8Array(await new Response(body).arrayBuffer()));
           return Response.json({ name, sha256: "abc123" });
         },
         async fetchArtifact(_tok: string, name: string) {
@@ -97,8 +98,9 @@ describe("GsBridge artifact and cache proxying", () => {
           return Response.json({ caches: [{ key: "go-123", restore_keys: ["go-"], paths: ["/go/pkg/mod"] }] });
         },
         async putCache(_tok: string, qs: string, body: ArrayBuffer | ReadableStream<Uint8Array> | null) {
+          assert.ok(body instanceof ReadableStream, "putCache should stream request.body without buffering");
           const key = new URLSearchParams(qs).get("key") ?? "";
-          storedCaches.set(key, new Uint8Array(body as ArrayBuffer));
+          storedCaches.set(key, new Uint8Array(await new Response(body).arrayBuffer()));
           return Response.json({ key });
         },
         async fetchCache(_tok: string, qs: string) {

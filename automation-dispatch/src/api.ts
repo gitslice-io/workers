@@ -267,14 +267,21 @@ export class Api {
     );
   }
 
-  async putArtifact(runToken: string, name: string, body: ArrayBuffer | ReadableStream<Uint8Array> | null): Promise<Response> {
+  async putArtifact(
+    runToken: string,
+    name: string,
+    body: ArrayBuffer | ReadableStream<Uint8Array> | null,
+    contentLength?: string,
+  ): Promise<Response> {
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${runToken}`,
+      "content-type": "application/octet-stream",
+      "user-agent": "Gitslice-Automation-Dispatch/1.0",
+    };
+    if (contentLength) headers["content-length"] = contentLength;
     return fetch(`${this.base}/automation-artifacts/${encodeURIComponent(name)}`, {
       method: "PUT",
-      headers: {
-        authorization: `Bearer ${runToken}`,
-        "content-type": "application/octet-stream",
-        "user-agent": "Gitslice-Automation-Dispatch/1.0",
-      },
+      headers,
       body,
     });
   }
@@ -301,14 +308,21 @@ export class Api {
     );
   }
 
-  async putCache(runToken: string, queryString: string, body: ArrayBuffer | ReadableStream<Uint8Array> | null): Promise<Response> {
+  async putCache(
+    runToken: string,
+    queryString: string,
+    body: ArrayBuffer | ReadableStream<Uint8Array> | null,
+    contentLength?: string,
+  ): Promise<Response> {
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${runToken}`,
+      "content-type": "application/gzip",
+      "user-agent": "Gitslice-Automation-Dispatch/1.0",
+    };
+    if (contentLength) headers["content-length"] = contentLength;
     return fetch(`${this.base}/automation-cache${queryString}`, {
       method: "PUT",
-      headers: {
-        authorization: `Bearer ${runToken}`,
-        "content-type": "application/gzip",
-        "user-agent": "Gitslice-Automation-Dispatch/1.0",
-      },
+      headers,
       body,
     });
   }

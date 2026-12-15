@@ -338,12 +338,11 @@ func restoreCaches(ctx context.Context, client *http.Client, bridge, workDir str
 		if len(spec.RestoreKeys) > 0 {
 			q.Set("restore_keys", strings.Join(spec.RestoreKeys, ","))
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, bridge+"/cache?"+q.Encode(), nil)
+		resp, err := doWithRetry(ctx, client, func() (*http.Request, error) {
+			return http.NewRequestWithContext(ctx, http.MethodGet, bridge+"/cache?"+q.Encode(), nil)
+		})
 		if err != nil {
-			continue
-		}
-		resp, err := client.Do(req)
-		if err != nil {
+			emit(fmt.Sprintf("[cache] fetch failed key=%s: %v", spec.Key, err))
 			continue
 		}
 		if resp.StatusCode == http.StatusOK {
@@ -384,26 +383,58 @@ func saveCaches(ctx context.Context, client *http.Client, bridge, workDir string
 		if spec.Key == "" || exactHits[spec.Key] {
 			continue
 		}
-		var buf bytes.Buffer
-		count, err := writeCacheArchive(&buf, workDir, spec.Paths)
-		if err != nil || count == 0 {
+		tmpFile, err := os.CreateTemp("", "gs-cache-upload-*.tar.gz")
+		if err != nil {
+			emit(fmt.Sprintf("[cache] save failed key=%s: %v", spec.Key, err))
 			continue
 		}
+		tmpPath := tmpFile.Name()
+		count, writeErr := writeCacheArchive(tmpFile, workDir, spec.Paths)
+		closeErr := tmpFile.Close()
+		if writeErr != nil || closeErr != nil || count == 0 {
+			_ = os.Remove(tmpPath)
+			if writeErr != nil {
+				emit(fmt.Sprintf("[cache] save failed key=%s: %v", spec.Key, writeErr))
+			} else if closeErr != nil {
+				emit(fmt.Sprintf("[cache] save failed key=%s: %v", spec.Key, closeErr))
+			}
+			continue
+		}
+		info, statErr := os.Stat(tmpPath)
+		if statErr != nil {
+			_ = os.Remove(tmpPath)
+			emit(fmt.Sprintf("[cache] save failed key=%s: %v", spec.Key, statErr))
+			continue
+		}
+		size := info.Size()
 		q := url.Values{}
 		q.Set("key", spec.Key)
-		req, err := http.NewRequestWithContext(ctx, http.MethodPut, bridge+"/cache?"+q.Encode(), bytes.NewReader(buf.Bytes()))
+		endpoint := bridge + "/cache?" + q.Encode()
+		resp, err := doWithRetry(ctx, client, func() (*http.Request, error) {
+			f, err := os.Open(tmpPath)
+			if err != nil {
+				return nil, err
+			}
+			req, err := http.NewRequestWithContext(ctx, http.MethodPut, endpoint, f)
+			if err != nil {
+				_ = f.Close()
+				return nil, err
+			}
+			req.ContentLength = size
+			req.Header.Set("Content-Type", "application/gzip")
+			return req, nil
+		})
+		_ = os.Remove(tmpPath)
 		if err != nil {
+			emit(fmt.Sprintf("[cache] save failed key=%s: %v", spec.Key, err))
 			continue
 		}
-		req.Header.Set("Content-Type", "application/gzip")
-		resp, err := client.Do(req)
-		if err != nil {
-			continue
-		}
-		_, _ = io.Copy(io.Discard, resp.Body)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		_ = resp.Body.Close()
 		if resp.StatusCode/100 == 2 {
-			emit(fmt.Sprintf("[cache] saved key=%s (%d files, %s)", spec.Key, count, formatHumanBytes(int64(buf.Len()))))
+			emit(fmt.Sprintf("[cache] saved key=%s (%d files, %s)", spec.Key, count, formatHumanBytes(size)))
+		} else {
+			emit(fmt.Sprintf("[cache] save failed key=%s: HTTP %d %s", spec.Key, resp.StatusCode, strings.TrimSpace(string(body))))
 		}
 	}
 }

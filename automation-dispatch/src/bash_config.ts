@@ -202,7 +202,8 @@ export async function handleBridgeRequest(request: Request, ctx: BridgeContext):
   if (path.startsWith("/artifacts/")) {
     const name = decodeURIComponent(path.slice("/artifacts/".length));
     if (request.method === "PUT" && ctx.api.putArtifact) {
-      const res = await ctx.api.putArtifact(ctx.runToken, name, await request.arrayBuffer());
+      const contentLength = request.headers.get("content-length") ?? undefined;
+      const res = await ctx.api.putArtifact(ctx.runToken, name, request.body, contentLength);
       const text = await res.text();
       return new Response(maskSecrets(text, variants), {
         status: res.status,
@@ -252,7 +253,8 @@ export async function handleBridgeRequest(request: Request, ctx: BridgeContext):
       return new Response(res.body, { status: 200, headers });
     }
     if (request.method === "PUT" && ctx.api.putCache) {
-      const res = await ctx.api.putCache(ctx.runToken, url.search, await request.arrayBuffer());
+      const contentLength = request.headers.get("content-length") ?? undefined;
+      const res = await ctx.api.putCache(ctx.runToken, url.search, request.body, contentLength);
       const text = await res.text();
       return new Response(maskSecrets(text, variants), {
         status: res.status,
