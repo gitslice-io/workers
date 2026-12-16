@@ -1,6 +1,0 @@
-# Path owners for /gitslice/workers.
-version: 1
-owners:
-  - paths: ["**"]
-    owners: ["slices", "gitslice-operator", "antigravity-nic"]
-    require: 1

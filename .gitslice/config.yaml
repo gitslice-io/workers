@@ -1,6 +1,11 @@
-# Production deploy automations for /gitslice/workers.
-# Per-worker CI checks live in each worker's own .gitslice/automations.yaml.
+# Unified configuration (owners and production deploy automations) for /gitslice/workers.
+# Per-worker CI checks live in each worker's own .gitslice/config.yaml.
 version: 1
+
+owners:
+  - paths: ["**"]
+    owners: ["slices", "gitslice-operator", "antigravity-nic"]
+    require: 1
 
 automations:
   deploy-dispatcher:
@@ -22,7 +27,7 @@ automations:
     timeout: 10m
     action:
       bash:
-        runs_on: ["@gitslice/prod-vm-runners"]
+        runs_on: ["prod-vm"]
         checkout: folder
         env: {OP: deploy-dispatcher}
         script: ops/deploy-workers.sh
@@ -55,7 +60,7 @@ automations:
     timeout: 10m
     action:
       bash:
-        runs_on: ["@gitslice/prod-vm-runners"]
+        runs_on: ["prod-vm"]
         checkout: folder
         env: {OP: deploy-doorbell}
         script: ops/deploy-workers.sh
@@ -72,7 +77,7 @@ automations:
     timeout: 10m
     action:
       bash:
-        runs_on: ["@gitslice/prod-vm-runners"]
+        runs_on: ["prod-vm"]
         checkout: folder
         env: {OP: deploy-edge-cache}
         script: ops/deploy-workers.sh
