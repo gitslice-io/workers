@@ -63,7 +63,13 @@ const MAX_TOKEN_PAYLOAD_BYTES = 32 * 1024;
 const MAX_TOKEN_TTL_SEC = 15 * 60;
 const MAX_CLOCK_SKEW_SEC = 60;
 const MAX_ALLOWED_OBJECTS = 256;
-const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+// Internal Cache-Control used strictly when storing into the worker's
+// synthetic, verified-slice-ID-scoped caches.default key. Client-facing
+// responses always emit CLIENT_IMMUTABLE_CACHE_CONTROL + CLIENT_VARY_HEADER so
+// shared external proxies never cache authenticated objects across callers.
+const INTERNAL_CACHE_CONTROL = "public, max-age=31536000, immutable";
+const CLIENT_IMMUTABLE_CACHE_CONTROL = "private, max-age=31536000, immutable";
+const CLIENT_VARY_HEADER = "Authorization, X-Gitslice-Edge-Token, Accept-Encoding";
 const OBJECT_ID_RE = /^sha256:[0-9a-f]{64}$/;
 
 const textEncoder = new TextEncoder();
@@ -476,14 +482,16 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
             return new Response(null, {
               status: 304,
               headers: {
-                "Cache-Control": IMMUTABLE_CACHE_CONTROL,
+                "Cache-Control": CLIENT_IMMUTABLE_CACHE_CONTROL,
                 ETag: etag,
-                Vary: "Accept-Encoding",
+                Vary: CLIENT_VARY_HEADER,
                 "X-Gitslice-Cache": "HIT",
               },
             });
           }
           const hitHeaders = new Headers(cached.headers);
+          hitHeaders.set("Cache-Control", CLIENT_IMMUTABLE_CACHE_CONTROL);
+          hitHeaders.set("Vary", CLIENT_VARY_HEADER);
           hitHeaders.set("X-Gitslice-Cache", "HIT");
           if (request.method === "HEAD") {
             if (cached.body) ctx.waitUntil(cached.body.cancel());
@@ -510,12 +518,20 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
         if (obj) {
           const contentType =
             kind === "trees" ? "application/json; charset=utf-8" : "application/octet-stream";
-          const headers = new Headers({
+          const cacheHeaders = new Headers({
             "Content-Type": contentType,
-            "Cache-Control": IMMUTABLE_CACHE_CONTROL,
+            "Cache-Control": INTERNAL_CACHE_CONTROL,
             ETag: etag,
             "Content-Length": String(obj.size),
             Vary: "Accept-Encoding",
+            "X-Content-Type-Options": "nosniff",
+          });
+          const clientHeaders = new Headers({
+            "Content-Type": contentType,
+            "Cache-Control": CLIENT_IMMUTABLE_CACHE_CONTROL,
+            ETag: etag,
+            "Content-Length": String(obj.size),
+            Vary: CLIENT_VARY_HEADER,
             "X-Content-Type-Options": "nosniff",
             "X-Gitslice-Cache": "R2",
           });
@@ -523,9 +539,9 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
             if (obj.body instanceof ReadableStream) {
               ctx.waitUntil(obj.body.cancel());
             }
-            return new Response(null, { status: 304, headers });
+            return new Response(null, { status: 304, headers: clientHeaders });
           }
-          const r2Resp = new Response(obj.body, { status: 200, headers });
+          const r2Resp = new Response(obj.body, { status: 200, headers: cacheHeaders });
           if (cache) {
             ctx.waitUntil(cache.put(cacheKey, r2Resp.clone()).catch(() => {}));
           }
@@ -533,11 +549,11 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
             if (r2Resp.body) {
               ctx.waitUntil(r2Resp.body.cancel());
             }
-            return new Response(null, { status: 200, headers });
+            return new Response(null, { status: 200, headers: clientHeaders });
           }
           return new Response(r2Resp.body, {
             status: 200,
-            headers,
+            headers: clientHeaders,
           });
         }
         // R2 miss may indicate a packed object; fall through to origin.
@@ -567,28 +583,29 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
       outHeaders.set("X-Gitslice-Cache", "MISS");
 
       const upstreamCacheControl = (upstreamResp.headers.get("Cache-Control") ?? "").toLowerCase();
-      const isImmutablePublic =
+      const isImmutableCacheable =
         upstreamCacheControl.includes("immutable") &&
-        !upstreamCacheControl.includes("no-store") &&
-        !upstreamCacheControl.includes("private");
+        !upstreamCacheControl.includes("no-store");
 
       if (
         !wantsRedirect &&
         cache &&
         upstreamResp.status === 200 &&
         !upstreamResp.headers.get("Content-Encoding") &&
-        isImmutablePublic
+        isImmutableCacheable
       ) {
         const contentType =
           upstreamResp.headers.get("Content-Type") ||
           (kind === "trees" ? "application/json; charset=utf-8" : "application/octet-stream");
         const cacheableHeaders = new Headers({
           "Content-Type": contentType,
-          "Cache-Control": IMMUTABLE_CACHE_CONTROL,
+          "Cache-Control": INTERNAL_CACHE_CONTROL,
           ETag: upstreamResp.headers.get("ETag") || etag,
           Vary: "Accept-Encoding",
           "X-Content-Type-Options": "nosniff",
         });
+        outHeaders.set("Cache-Control", CLIENT_IMMUTABLE_CACHE_CONTROL);
+        outHeaders.set("Vary", CLIENT_VARY_HEADER);
         const contentLength = upstreamResp.headers.get("Content-Length");
         if (contentLength) {
           cacheableHeaders.set("Content-Length", contentLength);
@@ -606,9 +623,9 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
           return new Response(null, {
             status: 304,
             headers: {
-              "Cache-Control": IMMUTABLE_CACHE_CONTROL,
+              "Cache-Control": CLIENT_IMMUTABLE_CACHE_CONTROL,
               ETag: etag,
-              Vary: "Accept-Encoding",
+              Vary: CLIENT_VARY_HEADER,
               "X-Gitslice-Cache": "MISS",
             },
           });
@@ -621,6 +638,10 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
           status: 200,
           headers: outHeaders,
         });
+      }
+      if (upstreamResp.status === 200 && isImmutableCacheable) {
+        outHeaders.set("Cache-Control", CLIENT_IMMUTABLE_CACHE_CONTROL);
+        outHeaders.set("Vary", CLIENT_VARY_HEADER);
       }
 
       if (request.method === "HEAD") {

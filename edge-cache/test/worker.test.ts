@@ -120,7 +120,7 @@ test("slice-scoped edge cache prevents cross-slice leakage and caches immutable 
           status: 200,
           headers: {
             "Content-Type": "application/octet-stream",
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": "private, max-age=31536000, immutable",
             ETag: `"${BLOB_A}"`,
             Vary: "Accept-Encoding",
           },
@@ -453,7 +453,7 @@ test("packed blobs and trees served via origin fallback are cached in caches.def
           status: 200,
           headers: {
             "Content-Type": "application/octet-stream",
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": "private, max-age=31536000, immutable",
             ETag: `"${BLOB_B}"`,
             "Content-Length": String(packedBlobBody.length),
             Vary: "Origin, Accept-Encoding",
@@ -467,7 +467,7 @@ test("packed blobs and trees served via origin fallback are cached in caches.def
           status: 200,
           headers: {
             "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": "private, max-age=31536000, immutable",
             ETag: `"${TREE_A}"`,
             "Content-Length": String(packedTreeBody.length),
             Vary: "Origin, Accept-Encoding",
@@ -508,6 +508,8 @@ test("packed blobs and trees served via origin fallback are cached in caches.def
   await drain();
   assert.equal(b1.status, 200);
   assert.equal(b1.headers.get("X-Gitslice-Cache"), "MISS");
+  assert.equal(b1.headers.get("Cache-Control"), "private, max-age=31536000, immutable");
+  assert.equal(b1.headers.get("Vary"), "Authorization, X-Gitslice-Edge-Token, Accept-Encoding");
   assert.equal(await b1.text(), packedBlobBody);
   assert.equal(r2Calls, 1);
   assert.equal(originCalls, 1);
@@ -533,6 +535,8 @@ test("packed blobs and trees served via origin fallback are cached in caches.def
   );
   assert.equal(b2.status, 200);
   assert.equal(b2.headers.get("X-Gitslice-Cache"), "HIT");
+  assert.equal(b2.headers.get("Cache-Control"), "private, max-age=31536000, immutable");
+  assert.equal(b2.headers.get("Vary"), "Authorization, X-Gitslice-Edge-Token, Accept-Encoding");
   assert.equal(await b2.text(), packedBlobBody);
   assert.equal(r2Calls, 1);
   assert.equal(originCalls, 1);
