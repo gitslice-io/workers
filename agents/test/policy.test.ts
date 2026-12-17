@@ -130,6 +130,35 @@ test("normalizeSlicePath and filterSlicePaths enforce slice prefix and block tra
   assert.deepEqual(filtered, ["demo/store/a.ts"]);
 });
 
+test("normalizeSlicePath and filterSlicePaths accept //depot path inputs identically to /depot paths", () => {
+  assert.equal(
+    normalizeSlicePath("//demo/store/src/new-dir/item.ts", "demo", "store", { allowDotGitslice: false }),
+    normalizeSlicePath("/demo/store/src/new-dir/item.ts", "demo", "store", { allowDotGitslice: false }),
+  );
+  assert.equal(
+    normalizeSlicePath("//demo/store/.gitslice/checks.yaml", "demo", "store", { allowDotGitslice: true, leadingSlash: true }),
+    "/demo/store/.gitslice/checks.yaml",
+  );
+  assert.equal(
+    normalizeSlicePath("//demo/store/.gitslice/checks.yaml", "demo", "store", { allowDotGitslice: false }),
+    null,
+  );
+  assert.equal(
+    normalizeSlicePath("//other/slice/src/item.ts", "demo", "store", { allowDotGitslice: false }),
+    null,
+  );
+
+  assert.deepEqual(
+    filterSlicePaths(
+      ["//demo/store/a.ts", "/demo/store/a.ts", "//demo/store/b.ts", "//other/slice/c.ts", "//demo/store/../escape.ts"],
+      "demo",
+      "store",
+      { allowDotGitslice: false },
+    ),
+    ["demo/store/a.ts", "demo/store/b.ts"],
+  );
+});
+
 test("computeNextAlarmMs scales to zero when idle and wakes only when active or watched", () => {
   const now = 1_700_000_500_000;
 

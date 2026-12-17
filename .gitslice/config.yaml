@@ -1,4 +1,4 @@
-# Unified configuration (owners and production deploy automations) for /gitslice/workers.
+# Unified configuration (owners and production deploy automations) for //gitslice/workers.
 # Per-worker CI checks live in each worker's own .gitslice/config.yaml.
 version: 1
 

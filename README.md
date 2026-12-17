@@ -1,8 +1,8 @@
-# Gitslice Workers (`gitslice:workers`)
+# Gitslice Workers (`gitslice/workers`)
 
 The hosted edge Workers and container execution helper for [gitslice.io](https://gitslice.io), packaged in its own disjoint slice with per-worker CI and self-contained deploy runbooks.
 
-- **Public slice:** [`gitslice:workers`](https://gitslice.io/slices/gitslice/workers) (`/gitslice/workers`)
+- **Public slice:** [`gitslice/workers`](https://gitslice.io/slices/gitslice/workers) (`//gitslice/workers`)
 - **Package manager:** `pnpm` (`11.5.0`) for TypeScript Workers, plus Go `1.24+` (stdlib only) for `automation-dispatch/gs-exec`.
 
 ## Workers Included
@@ -19,7 +19,7 @@ The hosted edge Workers and container execution helper for [gitslice.io](https:/
 Check out only the workers slice:
 
 ```bash
-gs init gitslice:workers ./gitslice-workers
+gs init gitslice/workers ./gitslice-workers
 cd gitslice-workers/gitslice/workers
 ```
 
@@ -54,10 +54,10 @@ cd .. && pnpm run build:exec
 ## CI & Deployment Automations
 
 - **Per-worker CI:** Each subdirectory (`agents/`, `automation-dispatch/`, `doorbell/`, `edge-cache/`) has its own `.gitslice/automations.yaml` and `ci/Dockerfile`, so changes to one Worker only run that Worker's checks.
-- **Production deploys (`.gitslice/automations.yaml`):** `deploy-dispatcher`, `deploy-dispatcher-images`, `deploy-doorbell`, and `deploy-edge-cache` live directly in `/gitslice/workers/.gitslice/automations.yaml`.
+- **Production deploys (`.gitslice/automations.yaml`):** `deploy-dispatcher`, `deploy-dispatcher-images`, `deploy-doorbell`, and `deploy-edge-cache` live directly in `//gitslice/workers/.gitslice/automations.yaml`.
 
 ## Related Public Slices
 
-- [`gitslice:gitslice`](https://gitslice.io/slices/gitslice/gitslice) — Go core, protobuf schemas, server, and CLI
-- [`gitslice:automations`](https://gitslice.io/slices/gitslice/automations) — Official reusable first-party Gitslice automation templates
-- [`gitslice:web`](https://gitslice.io/slices/gitslice/web) — TanStack Start / React web app, docs, and blog
+- [`gitslice/gitslice`](https://gitslice.io/slices/gitslice/gitslice) — Go core, protobuf schemas, server, and CLI
+- [`gitslice/automations`](https://gitslice.io/slices/gitslice/automations) — Official reusable first-party Gitslice automation templates
+- [`gitslice/web`](https://gitslice.io/slices/gitslice/web) — TanStack Start / React web app, docs, and blog

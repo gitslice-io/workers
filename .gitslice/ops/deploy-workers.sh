@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Cloudflare Workers runbook for /gitslice/workers (.gitslice/automations.yaml).
-# Runs on @gitslice/prod-vm-runners with checkout: folder (cwd is /gitslice/workers).
+# Cloudflare Workers runbook for //gitslice/workers (.gitslice/automations.yaml).
+# Runs on @gitslice/prod-vm-runners with checkout: folder (cwd is //gitslice/workers).
 set -euo pipefail
 
 op="${OP:?OP names the operation}"
