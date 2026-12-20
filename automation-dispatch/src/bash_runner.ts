@@ -12,6 +12,7 @@ import {
   type BashBootstrapPayload,
 } from "./bash_config.ts";
 import type { Env } from "./index.ts";
+import { sanitizeForLog } from "./mask.ts";
 
 interface BridgeProps {
   runId: string;
@@ -94,7 +95,8 @@ export class BashRunner extends DurableObject<Env> {
       if (err instanceof ApiError && err.code === "failed_precondition") {
         return; // already claimed or canceled
       }
-      console.error("bash StartRun failed", runId, err);
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("bash StartRun failed", runId, sanitizeForLog(msg, [this.env.DISPATCH_SECRET], "[REDACTED]"));
       return;
     }
     if (this.canceled) return;
@@ -117,7 +119,7 @@ export class BashRunner extends DurableObject<Env> {
     const exports = (
       this.ctx as unknown as {
         exports: {
-          Gate: (opts: { props: { network: string[]; scope: string } }) => Fetcher;
+          Gate: (opts: { props: { network: string[]; scope: string; secretValues?: string[] } }) => Fetcher;
           GsBridge: (opts: { props: BridgeProps }) => Fetcher;
         };
       }
@@ -144,7 +146,13 @@ export class BashRunner extends DurableObject<Env> {
       if (prepared.egress === "http-gate" && container.interceptOutboundHttps) {
         await container.interceptOutboundHttps(
           "*",
-          exports.Gate({ props: { network: prepared.network, scope: prepared.scope } }),
+          exports.Gate({
+            props: {
+              network: prepared.network,
+              scope: prepared.scope,
+              secretValues: prepared.secretValues,
+            },
+          }),
         );
       }
 
@@ -200,7 +208,8 @@ export class BashRunner extends DurableObject<Env> {
               }
             },
             async (err: unknown) => {
-              const detail = String((err as { exitCode?: number })?.exitCode ?? err);
+              const rawDetail = String((err as { exitCode?: number })?.exitCode ?? err);
+              const detail = sanitizeForLog(rawDetail, prepared.secretValues, "[REDACTED]");
               console.warn("bash container ended", runId, detail);
               if (this.active && this.active.runId === runId && !this.active.finished) {
                 await this.failAndDestroy(api, this.active.runToken, `bash container exited unexpectedly: ${detail}`);
@@ -216,7 +225,8 @@ export class BashRunner extends DurableObject<Env> {
         this.active = null;
         return;
       }
-      const msg = err instanceof Error ? err.message : String(err);
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      const msg = sanitizeForLog(rawMsg, prepared.secretValues, "[REDACTED]");
       console.error("start bash container", runId, msg);
       await this.failAndDestroy(api, start.runToken, `failed to start container: ${msg}`);
     }

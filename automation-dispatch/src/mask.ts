@@ -1,7 +1,22 @@
 // Secret masking for bash container logs and error messages (defense-in-depth
 // alongside the Go server's internal/secretmask).
 
+import { PLACEHOLDER } from "./crypto.ts";
+
 const MIN_SECRET_LEN = 4;
+
+const SECRET_TOKEN_PATTERNS: readonly RegExp[] = [
+  PLACEHOLDER,
+  /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g,
+  /\bglpat-[A-Za-z0-9_-]{20,}\b/g,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
+  /\bsk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{20,}\b/g,
+  /\bAIza[0-9A-Za-z_-]{35}\b/g,
+  /\bgstr_[A-Za-z0-9_-]{8,}\b/g,
+  /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+];
 
 function base64Encode(value: string): string {
   const bytes = new TextEncoder().encode(value);
@@ -35,18 +50,58 @@ export function expandSecretVariants(secretValues: readonly string[]): string[] 
       if (encoded !== raw) {
         add(encoded);
       }
+      try {
+        const uriEncoded = encodeURI(raw);
+        if (uriEncoded !== raw) {
+          add(uriEncoded);
+        }
+      } catch {
+        // ignore malformed surrogate sequences
+      }
     }
   }
   return [...seen].sort((a, b) => b.length - a.length);
 }
 
-export function maskSecrets(text: string, variants: readonly string[]): string {
+export function maskSecrets(text: string, variants: readonly string[], replacement = "***"): string {
   if (!text || variants.length === 0) return text;
   let out = text;
   for (const variant of variants) {
     if (out.includes(variant)) {
-      out = out.split(variant).join("***");
+      out = out.split(variant).join(replacement);
     }
   }
   return out;
+}
+
+// redactSecretPatterns scrubs common credential, authorization, URL-credential,
+// sensitive query-parameter, JSON secret field, and well-known token patterns
+// as defense-in-depth for Worker diagnostic logs.
+export function redactSecretPatterns(text: string, replacement = "[REDACTED]"): string {
+  if (!text) return text;
+  let out = text;
+  for (const pattern of SECRET_TOKEN_PATTERNS) {
+    out = out.replace(pattern, replacement);
+  }
+  out = out.replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${replacement}`);
+  out = out.replace(/(https?:\/\/)([^/\s:@]+):([^/\s@]+)@/gi, `$1${replacement}:${replacement}@`);
+  out = out.replace(
+    /([?&](?:access_token|api_key|apikey|auth|authorization|client_secret|key|password|passwd|private_key|secret|sig|signature|token|x-amz-credential|x-amz-security-token|x-amz-signature|x-goog-signature)=)([^&#\s"'<>]+)/gi,
+    `$1${replacement}`,
+  );
+  out = out.replace(
+    /("(?:access_token|api_key|apikey|authorization|client_secret|password|passwd|private_key|secret|token)"\s*:\s*")([^"\\]*(?:\\.[^"\\]*)*)(")/gi,
+    `$1${replacement}$3`,
+  );
+  return out;
+}
+
+export function sanitizeForLog(
+  text: string,
+  secretValues: readonly string[] = [],
+  replacement = "[REDACTED]",
+): string {
+  if (!text) return text;
+  const variants = expandSecretVariants(secretValues);
+  return redactSecretPatterns(maskSecrets(text, variants, replacement), replacement);
 }

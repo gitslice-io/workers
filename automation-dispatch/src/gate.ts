@@ -2,6 +2,7 @@
 // its trigger lists in network, by public DNS name.
 
 import { openPlaceholders } from "./crypto.ts";
+import { expandSecretVariants, maskSecrets, sanitizeForLog } from "./mask.ts";
 
 const BLOCKED_HOST_SUFFIXES = ["localhost", "internal", "local", "home.arpa"];
 
@@ -76,9 +77,11 @@ export class GatePolicyError extends Error {}
 
 export interface PreparedGateRequest {
   target: string;
+  logTarget: string;
   method: string;
   headers: Headers;
   body: BodyInit | null;
+  openedSecrets: string[];
 }
 
 export type GateRequestLike = Pick<Request, "url" | "method" | "headers" | "body" | "text">;
@@ -108,7 +111,10 @@ export async function prepareGateRequest(
     throw new GatePolicyError(`${url.hostname} is not in the automation's network`);
   }
 
-  const target = await openPlaceholders(key, request.url, scope);
+  const logTarget = sanitizeGateUrl(`${url.origin}${url.pathname}`);
+  const openedSecrets = new Set<string>();
+
+  const target = await openPlaceholders(key, request.url, scope, undefined, openedSecrets);
   let finalUrl: URL;
   try {
     finalUrl = new URL(target);
@@ -116,7 +122,7 @@ export async function prepareGateRequest(
     throw new GatePolicyError("secret placeholder produced an invalid URL");
   }
   if (finalUrl.protocol !== "https:") {
-    throw new GatePolicyError(`automation scripts may only use https (${finalUrl.protocol})`);
+    throw new GatePolicyError("secret placeholders may not change the request scheme");
   }
   if (finalUrl.username !== "" || finalUrl.password !== "") {
     throw new GatePolicyError("automation scripts may not send URL credentials");
@@ -125,13 +131,13 @@ export async function prepareGateRequest(
     throw new GatePolicyError("secret placeholders may not change the request origin");
   }
   if (!hostAllowed(finalUrl.hostname, network)) {
-    throw new GatePolicyError(`${finalUrl.hostname} is not in the automation's network`);
+    throw new GatePolicyError("secret placeholders may not change the request host");
   }
 
   const rawHeaders: Array<[string, string]> = [];
   const connectionNominated = new Set<string>();
   for (const [name, value] of request.headers) {
-    const expanded = await openPlaceholders(key, value, scope);
+    const expanded = await openPlaceholders(key, value, scope, undefined, openedSecrets);
     if (/[\r\n]/.test(expanded)) {
       throw new GatePolicyError(`invalid header value for ${name}`);
     }
@@ -163,7 +169,7 @@ export async function prepareGateRequest(
   let body: BodyInit | null = null;
   if (request.body && !["GET", "HEAD"].includes(request.method.toUpperCase())) {
     if (textual(request.headers.get("content-type"))) {
-      body = await openPlaceholders(key, await request.text(), scope);
+      body = await openPlaceholders(key, await request.text(), scope, undefined, openedSecrets);
     } else {
       body = request.body;
     }
@@ -171,9 +177,11 @@ export async function prepareGateRequest(
 
   return {
     target: finalUrl.toString(),
+    logTarget,
     method: request.method,
     headers,
     body,
+    openedSecrets: [...openedSecrets],
   };
 }
 
@@ -193,17 +201,106 @@ export function buildGateFetchInit(prepared: PreparedGateRequest): RequestInit {
   };
 }
 
-// formatGateUpstreamFailure formats a concise diagnostic line for non-2xx/3xx
-// upstream responses without logging query parameters or credentials.
-export function formatGateUpstreamFailure(method: string, target: string, status: number, bodySnippet = ""): string {
-  let safeUrl = "(invalid-url)";
+const MAX_GATE_DIAGNOSTIC_BYTES = 4096;
+
+// sanitizeGateUrl returns origin + pathname with query/fragment/credentials
+// removed and any secret placeholders, resolved secret values, or token
+// patterns redacted.
+export function sanitizeGateUrl(target: string, secretValues: readonly string[] = []): string {
   try {
     const parsed = new URL(target);
-    safeUrl = `${parsed.origin}${parsed.pathname}`;
+    // Mask across pathname + search + hash before stripping query/fragment so
+    // a secret value containing "?" or "#" cannot leave an unmasked prefix in
+    // the pathname.
+    const maskedSuffix = sanitizeForLog(
+      `${parsed.pathname}${parsed.search}${parsed.hash}`,
+      secretValues,
+      "[REDACTED]",
+    );
+    const cut = maskedSuffix.search(/[?#]/);
+    const safePath = cut >= 0 ? maskedSuffix.slice(0, cut) : maskedSuffix;
+    return `${parsed.origin}${safePath}`;
   } catch {
-    // keep fallback
+    return "(invalid-url)";
   }
-  const cleanSnippet = bodySnippet.replace(/\s+/g, " ").trim().slice(0, 300);
+}
+
+// readGateFailureSnippet reads a bounded prefix of an upstream error response
+// body and masks resolved secrets before returning it, dropping a small tail
+// window when truncated so a secret split across the read boundary cannot leak.
+export async function readGateFailureSnippet(
+  response: Response,
+  secretValues: readonly string[] = [],
+  maxBytes = MAX_GATE_DIAGNOSTIC_BYTES,
+): Promise<string> {
+  try {
+    const reader = response.clone().body?.getReader();
+    if (!reader) return "";
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    let truncated = false;
+    try {
+      while (total < maxBytes) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value || value.byteLength === 0) continue;
+        const remaining = maxBytes - total;
+        if (value.byteLength > remaining) {
+          chunks.push(value.subarray(0, remaining));
+          total += remaining;
+          truncated = true;
+          break;
+        }
+        chunks.push(value);
+        total += value.byteLength;
+      }
+      if (!truncated && total >= maxBytes) {
+        const { done } = await reader.read();
+        if (!done) truncated = true;
+      }
+    } finally {
+      // Do not await cancel() on a cloned/teed Response branch: per WHATWG
+      // Streams, tee'd cancel waits for the sibling branch (still unconsumed
+      // until Gate.fetch returns) to cancel or close.
+      void reader.cancel().catch(() => {});
+    }
+    if (total === 0) return "";
+    const combined = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      combined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    let text = new TextDecoder().decode(combined);
+    const variants = expandSecretVariants(secretValues);
+    text = maskSecrets(text, variants, "[REDACTED]");
+    if (truncated) {
+      const maxVariantLen = variants.reduce((m, v) => Math.max(m, v.length), 0);
+      const trimTail = Math.min(maxVariantLen, 256);
+      if (trimTail > 0 && text.length > trimTail) {
+        text = text.slice(0, text.length - trimTail);
+      }
+    }
+    return text;
+  } catch {
+    return "";
+  }
+}
+
+// formatGateUpstreamFailure formats a concise diagnostic line for non-2xx/3xx
+// upstream responses without logging query parameters, credentials, or
+// resolved secrets from either the URL or the upstream body excerpt.
+export function formatGateUpstreamFailure(
+  method: string,
+  target: string,
+  status: number,
+  bodySnippet = "",
+  secretValues: readonly string[] = [],
+): string {
+  const safeUrl = sanitizeGateUrl(target, secretValues);
+  const maskedRaw = sanitizeForLog(bodySnippet, secretValues, "[REDACTED]");
+  const collapsed = maskedRaw.replace(/\s+/g, " ").trim();
+  const cleanSnippet = sanitizeForLog(collapsed, secretValues, "[REDACTED]").slice(0, 300);
   return cleanSnippet
     ? `gate upstream ${method} ${safeUrl} -> ${status}: ${cleanSnippet}`
     : `gate upstream ${method} ${safeUrl} -> ${status}`;

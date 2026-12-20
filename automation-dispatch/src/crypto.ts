@@ -125,8 +125,16 @@ export class PlaceholderError extends Error {}
 
 // openPlaceholders replaces every placeholder in text with its value. A
 // placeholder that does not open, belongs to another tenant/folder/script, or
-// has expired is an error: the request must not go out with it.
-export async function openPlaceholders(key: CryptoKey, text: string, scope: string, now = Date.now()): Promise<string> {
+// has expired is an error: the request must not go out with it. When `opened`
+// is provided, each unwrapped secret value is recorded so callers can scrub it
+// from diagnostics and logs.
+export async function openPlaceholders(
+  key: CryptoKey,
+  text: string,
+  scope: string,
+  now = Date.now(),
+  opened?: Set<string>,
+): Promise<string> {
   const found = text.match(PLACEHOLDER);
   if (!found) return text;
   const values = new Map<string, string>();
@@ -136,6 +144,7 @@ export async function openPlaceholders(key: CryptoKey, text: string, scope: stri
     if (sealed.code !== scope) throw new PlaceholderError("a secret placeholder belongs to another automation");
     if (sealed.exp < now) throw new PlaceholderError("a secret placeholder has expired");
     values.set(placeholder, sealed.v);
+    opened?.add(sealed.v);
   }
   return text.replace(PLACEHOLDER, (p) => values.get(p) ?? p);
 }

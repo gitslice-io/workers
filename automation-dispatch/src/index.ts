@@ -26,7 +26,10 @@ import {
   formatGateUpstreamFailure,
   GatePolicyError,
   prepareGateRequest,
+  readGateFailureSnippet,
+  type PreparedGateRequest,
 } from "./gate.ts";
+import { expandSecretVariants, maskSecrets, sanitizeForLog } from "./mask.ts";
 import { BashRunner, GsBridge } from "./bash_runner.ts";
 
 export { BashRunner, GsBridge };
@@ -47,34 +50,34 @@ const COMPATIBILITY_DATE = "2026-10-01";
 interface GateProps {
   network: string[];
   scope: string;
+  secretValues?: string[];
 }
 
 // Gate is every dynamic Worker's globalOutbound and BashRunner's http-gate.
 export class Gate extends WorkerEntrypoint<Env, GateProps> {
   async fetch(request: Request): Promise<Response> {
-    const { network, scope } = this.ctx.props;
+    const { network, scope, secretValues = [] } = this.ctx.props;
     const key = await sealKey(this.env.DISPATCH_SECRET);
+    let prepared: PreparedGateRequest | undefined;
     try {
-      const prepared = await prepareGateRequest(request, key, scope, network);
+      prepared = await prepareGateRequest(request, key, scope, network);
       const response = await fetch(prepared.target, buildGateFetchInit(prepared));
       if (response.status >= 400) {
-        let snippet = "";
-        try {
-          const reader = response.clone().body?.getReader();
-          if (reader) {
-            const { value } = await reader.read();
-            await reader.cancel().catch(() => {});
-            if (value) snippet = new TextDecoder().decode(value.subarray(0, 512));
-          }
-        } catch {
-          // ignore diagnostic read failures
-        }
-        console.warn(formatGateUpstreamFailure(prepared.method, prepared.target, response.status, snippet));
+        const secrets = [...secretValues, ...prepared.openedSecrets];
+        const snippet = await readGateFailureSnippet(response, secrets);
+        console.warn(
+          formatGateUpstreamFailure(prepared.method, prepared.logTarget, response.status, snippet, secrets),
+        );
       }
       return response;
     } catch (err) {
+      const secrets = [...secretValues, ...(prepared?.openedSecrets ?? [])];
       if (err instanceof GatePolicyError || err instanceof PlaceholderError) {
-        return new Response(err.message, { status: 403 });
+        return new Response(sanitizeForLog(err.message, secrets, "[REDACTED]"), { status: 403 });
+      }
+      if (secrets.length > 0) {
+        const msg = err instanceof Error ? err.message : String(err);
+        throw new Error(sanitizeForLog(msg, secrets, "[REDACTED]"));
       }
       throw err;
     }
@@ -95,11 +98,19 @@ class Gs extends RpcTarget {
   failed = false;
   failMessage = "";
 
+  private readonly api: Api;
+  private readonly start: StartResponse;
+  private readonly secretVariants: readonly string[];
+
   constructor(
-    private readonly api: Api,
-    private readonly start: StartResponse,
+    api: Api,
+    start: StartResponse,
+    secretVariants: readonly string[] = [],
   ) {
     super();
+    this.api = api;
+    this.start = start;
+    this.secretVariants = secretVariants;
   }
 
   private call<T>(method: string, body: Record<string, unknown>): Promise<T> {
@@ -178,7 +189,7 @@ class Gs extends RpcTarget {
   async log(lines: { stream: string; text: string }[]): Promise<void> {
     const capped = lines.slice(0, MAX_RUN_LOG_LINES + 1).map((line) => ({
       stream: line.stream === "stderr" ? "stderr" : "stdout",
-      text: String(line.text ?? "").slice(0, MAX_RUN_LOG_LINE_CHARS),
+      text: maskSecrets(String(line.text ?? "").slice(0, MAX_RUN_LOG_LINE_CHARS), this.secretVariants),
     }));
     for (let i = 0; i < capped.length; i += 200) {
       await this.call("AppendRunLog", { lines: capped.slice(i, i + 200) });
@@ -197,7 +208,7 @@ class Gs extends RpcTarget {
   // and no stack trace, once the current call returns.
   fail(message: string): void {
     this.failed = true;
-    this.failMessage = String(message).slice(0, 2000);
+    this.failMessage = maskSecrets(String(message), this.secretVariants).slice(0, 2000);
   }
 
   // setDetailsUrl links the run to a page outside Gitslice, such as the
@@ -216,7 +227,10 @@ class Gs extends RpcTarget {
   // setOutput records a named output key/value on the run for downstream
   // pipeline steps (steps.<id>.outputs.<key>) and run inspection.
   async setOutput(key: string, value: string): Promise<void> {
-    await this.call("SetRunOutput", { key: String(key ?? ""), value: String(value ?? "") });
+    await this.call("SetRunOutput", {
+      key: String(key ?? ""),
+      value: maskSecrets(String(value ?? ""), this.secretVariants),
+    });
   }
 }
 
@@ -254,7 +268,12 @@ interface CallbackRequest {
 
 // execute calls the script once and tells the server how the call ended.
 async function execute(env: Env, ctx: ExecutionContext, api: Api, start: StartResponse, kind: "event" | "callback", request?: CallbackRequest): Promise<{ status: number; body: string } | null> {
-  const gs = new Gs(api, start);
+  const secretValues = [
+    ...Object.values(start.secrets ?? {}),
+    ...(start.runToken ? [start.runToken] : []),
+  ];
+  const secretVariants = expandSecretVariants(secretValues);
+  const gs = new Gs(api, start, secretVariants);
   const scope = automationScope(start);
   const run: RunContext = { runId: start.run.id, secrets: await placeholders(env, start, scope), callbackUrl: start.callbackUrl ?? "" };
   let outcome = "succeeded";
@@ -276,7 +295,7 @@ async function execute(env: Env, ctx: ExecutionContext, api: Api, start: StartRe
     }
   } catch (err) {
     outcome = "errored";
-    error = err instanceof Error ? (err.stack ?? err.message) : String(err);
+    error = maskSecrets(err instanceof Error ? (err.stack ?? err.message) : String(err), secretVariants);
   }
   if (outcome === "succeeded" && gs.failed) {
     outcome = "failed";
@@ -286,7 +305,8 @@ async function execute(env: Env, ctx: ExecutionContext, api: Api, start: StartRe
     await api.call("FinishRun", { runToken: start.runToken, outcome, error, wait: gs.waiting, finish: gs.finished, callback: kind === "callback" });
   } catch (err) {
     // The server settles the run when its lease runs out.
-    console.warn("finish trigger run", start.run.id, err);
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("finish trigger run", start.run.id, sanitizeForLog(msg, secretValues, "[REDACTED]"));
   }
   return result;
 }
@@ -300,7 +320,8 @@ async function startEvent(env: Env, ctx: ExecutionContext, runId: string): Promi
     if (err instanceof ApiError && err.code === "failed_precondition") {
       return; // started already, or canceled: a duplicate post
     }
-    console.error("start trigger run", runId, err);
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("start trigger run", runId, sanitizeForLog(msg, [env.DISPATCH_SECRET], "[REDACTED]"));
     return; // the server posts it again
   }
   await execute(env, ctx, api, start, "event");

@@ -259,7 +259,8 @@ async function loadBashRunnerClass() {
     )
     .replaceAll('from "./api.ts"', `from "${pathToFileURL(join(srcDir, "api.ts")).href}"`)
     .replaceAll('from "./bash_config.ts"', `from "${pathToFileURL(join(srcDir, "bash_config.ts")).href}"`)
-    .replaceAll('from "./index.ts"', `from "${pathToFileURL(join(srcDir, "index.ts")).href}"`);
+    .replaceAll('from "./index.ts"', `from "${pathToFileURL(join(srcDir, "index.ts")).href}"`)
+    .replaceAll('from "./mask.ts"', `from "${pathToFileURL(join(srcDir, "mask.ts")).href}"`);
   const dir = mkdtempSync(join(tmpdir(), "gs-bash-runner-"));
   const file = join(dir, "bash_runner.ts");
   writeFileSync(file, rewritten);
