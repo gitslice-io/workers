@@ -23,17 +23,18 @@ import (
 )
 
 const (
-	defaultBridgeURL = "http://gitslice.internal"
-	defaultWorkRoot  = "/work"
-	defaultRunDir    = "/run/gitslice"
-	defaultSecretDir = "/run/secrets"
-	cfCAPath         = "/etc/cloudflare/certs/cloudflare-containers-ca.crt"
-	systemCAPath     = "/usr/local/share/ca-certificates/cloudflare-containers-ca.crt"
-	runnerUID        = 10001
-	runnerGID        = 10001
-	maxLogChunkLines = 100
-	logFlushInterval = 500 * time.Millisecond
-	heartbeatEvery   = 30 * time.Second
+	defaultBridgeURL       = "http://gitslice.internal"
+	defaultWorkRoot        = "/work"
+	defaultRunDir          = "/run/gitslice"
+	defaultSecretDir       = "/run/secrets"
+	cfCAPath               = "/etc/cloudflare/certs/cloudflare-containers-ca.crt"
+	systemCAPath           = "/usr/local/share/ca-certificates/cloudflare-containers-ca.crt"
+	runnerUID              = 10001
+	runnerGID              = 10001
+	maxLogChunkLines       = 100
+	logFlushInterval       = 500 * time.Millisecond
+	heartbeatEvery         = 30 * time.Second
+	defaultTransferTimeout = 10 * time.Minute
 )
 
 // BootstrapPayload is returned once by GET http://gitslice.internal/bootstrap.
@@ -90,7 +91,8 @@ func runEntrypoint(ctx context.Context) error {
 
 	caBundle := installCloudflareCA()
 
-	client := &http.Client{Timeout: 60 * time.Second}
+	client := &http.Client{Timeout: defaultHelperTimeout}
+	transferClient := &http.Client{Timeout: defaultTransferTimeout}
 	payload, err := fetchBootstrap(ctx, client, bridge, nonce)
 	if err != nil {
 		_ = postFinish(context.Background(), client, bridge, "errored", -1, "bootstrap failed: "+err.Error())
@@ -98,10 +100,11 @@ func runEntrypoint(ctx context.Context) error {
 	}
 
 	outcome, exitCode, runErr := executeBootstrap(ctx, client, bridge, payload, execPaths{
-		workRoot:  defaultWorkRoot,
-		runDir:    defaultRunDir,
-		secretDir: defaultSecretDir,
-		caBundle:  caBundle,
+		workRoot:       defaultWorkRoot,
+		runDir:         defaultRunDir,
+		secretDir:      defaultSecretDir,
+		caBundle:       caBundle,
+		transferClient: transferClient,
 	})
 	errText := ""
 	if runErr != nil {
@@ -114,10 +117,11 @@ func runEntrypoint(ctx context.Context) error {
 }
 
 type execPaths struct {
-	workRoot  string
-	runDir    string
-	secretDir string
-	caBundle  string
+	workRoot       string
+	runDir         string
+	secretDir      string
+	caBundle       string
+	transferClient *http.Client
 }
 
 func installCloudflareCA() string {
@@ -183,8 +187,13 @@ func executeBootstrap(ctx context.Context, client *http.Client, bridge string, p
 		return "errored", -1, err
 	}
 
+	transferClient := p.transferClient
+	if transferClient == nil {
+		transferClient = client
+	}
+
 	if payload.Checkout != "" && payload.Checkout != "none" {
-		if err := downloadAndExtractArchive(ctx, client, bridge, p.workRoot); err != nil {
+		if err := downloadAndExtractArchive(ctx, transferClient, bridge, p.workRoot); err != nil {
 			return "errored", -1, fmt.Errorf("checkout archive: %w", err)
 		}
 	}
@@ -206,7 +215,7 @@ func executeBootstrap(ctx context.Context, client *http.Client, bridge string, p
 		streamer.push(logLine{Stream: "stdout", Text: msg})
 	}
 
-	caches, exactCacheHits := restoreCaches(runCtx, client, bridge, workDir, logCache, p.runDir, p.secretDir)
+	caches, exactCacheHits := restoreCaches(runCtx, transferClient, bridge, workDir, logCache, p.runDir, p.secretDir)
 	if err := runCtx.Err(); err != nil {
 		streamer.close()
 		if errors.Is(err, context.DeadlineExceeded) {
@@ -291,7 +300,7 @@ func executeBootstrap(ctx context.Context, client *http.Client, bridge string, p
 	}
 	if len(caches) > 0 {
 		saveCtx, saveCancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		saveCaches(saveCtx, client, bridge, workDir, caches, exactCacheHits, logCache)
+		saveCaches(saveCtx, transferClient, bridge, workDir, caches, exactCacheHits, logCache)
 		saveCancel()
 	}
 	streamer.close()

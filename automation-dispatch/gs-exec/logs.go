@@ -9,10 +9,25 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
 )
+
+const (
+	defaultHelperTimeout   = 60 * time.Second
+	defaultArtifactTimeout = 10 * time.Minute
+)
+
+func artifactClientTimeout() time.Duration {
+	if raw := strings.TrimSpace(os.Getenv("GS_AUTO_ARTIFACT_TIMEOUT")); raw != "" {
+		if d, err := time.ParseDuration(raw); err == nil && d > 0 {
+			return d
+		}
+	}
+	return defaultArtifactTimeout
+}
 
 type logStreamer struct {
 	client   *http.Client
@@ -199,11 +214,12 @@ func runHelperCLI(args []string, stdout, stderr io.Writer) error {
 		return errors.New("usage: gs-auto <artifact|check|state|set-output|set-details-url> ...")
 	}
 	bridge := bridgeURL()
-	client := &http.Client{Timeout: 60 * time.Second}
+	client := &http.Client{Timeout: defaultHelperTimeout}
 
 	switch args[0] {
 	case "artifact":
-		return runArtifactCLI(client, bridge, args[1:], stdout, stderr)
+		artifactClient := &http.Client{Timeout: artifactClientTimeout()}
+		return runArtifactCLI(artifactClient, bridge, args[1:], stdout, stderr)
 	case "set-output":
 		if len(args) < 3 {
 			return errors.New("usage: gs-auto set-output <key> <value>")
