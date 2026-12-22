@@ -156,6 +156,17 @@ describe("Gate secret redaction", () => {
     assert.equal(formatted.includes(secret), false);
   });
 
+  it("readGateFailureSnippet does not leak a >4 KiB secret truncated at maxBytes", async () => {
+    const longSecret = "LONG_SA_SECRET_PREFIX_" + "X".repeat(5000) + "_SUFFIX";
+    const res = new Response(`error: invalid credential ${longSecret}`, { status: 401 });
+
+    const snippet = await readGateFailureSnippet(res, [longSecret], 4096);
+    const formatted = formatGateUpstreamFailure("POST", "https://api.example.com/v1/auth", 401, snippet, [longSecret]);
+
+    assert.equal(snippet, "");
+    assert.equal(formatted.includes("LONG_SA_SECRET_PREFIX"), false, `truncated long secret leaked: ${formatted}`);
+  });
+
   it("Gate.fetch never leaks path, query, header, or body secrets in console.warn or error responses", async () => {
     const Gate = await loadGateClass();
     const key = await sealKey(DISPATCH_SECRET);

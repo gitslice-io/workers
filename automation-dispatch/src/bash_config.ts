@@ -3,7 +3,7 @@
 
 import type { Api, StartResponse } from "./api.ts";
 import { sameString, seal, sealKey } from "./crypto.ts";
-import { expandSecretVariants, maskSecrets } from "./mask.ts";
+import { expandSecretVariants, maskRpcPayload, maskSecrets } from "./mask.ts";
 
 export type BashRuntime = "base" | "node" | "python" | "go" | "cloud";
 export type BashSize = "lite" | "basic" | "standard-1" | "standard-2";
@@ -324,12 +324,10 @@ export async function handleBridgeRequest(request: Request, ctx: BridgeContext):
       "/gs/details-url/set": "SetRunDetailsUrl",
     };
     const rpcMethod = methodMap[path];
-    if (rpcMethod === "SetRunOutput" && typeof body.value === "string") {
-      body = { ...body, value: maskSecrets(body.value, variants) };
-    }
     if (!rpcMethod) {
       return new Response("unknown bridge endpoint", { status: 404 });
     }
+    body = maskRpcPayload(rpcMethod, body, variants);
     try {
       const result = await ctx.api.call(rpcMethod, { ...body, runToken: ctx.runToken });
       return Response.json(result);

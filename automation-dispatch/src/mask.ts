@@ -105,3 +105,50 @@ export function sanitizeForLog(
   const variants = expandSecretVariants(secretValues);
   return redactSecretPatterns(maskSecrets(text, variants, replacement), replacement);
 }
+
+// maskRpcPayload redacts secret variants from user-controlled text fields in
+// automation bridge RPCs before persisting them to the server.
+export function maskRpcPayload(
+  method: string,
+  body: Record<string, unknown>,
+  variants: readonly string[],
+  replacement = "***",
+): Record<string, unknown> {
+  if (variants.length === 0) return body;
+  const out: Record<string, unknown> = { ...body };
+  const maskField = (key: string) => {
+    if (typeof out[key] === "string") {
+      out[key] = maskSecrets(out[key] as string, variants, replacement);
+    }
+  };
+  switch (method) {
+    case "SetRunOutput":
+      maskField("value");
+      break;
+    case "SetRunState":
+      maskField("stateJson");
+      break;
+    case "SetRunDetailsUrl":
+      maskField("detailsUrl");
+      break;
+    case "CreateCheck":
+    case "UpdateCheck":
+      maskField("summary");
+      maskField("detailsUrl");
+      if (Array.isArray(out.annotations)) {
+        out.annotations = out.annotations.map((item) => {
+          if (!item || typeof item !== "object") return item;
+          const ann = { ...(item as Record<string, unknown>) };
+          if (typeof ann.message === "string") {
+            ann.message = maskSecrets(ann.message, variants, replacement);
+          }
+          if (typeof ann.title === "string") {
+            ann.title = maskSecrets(ann.title, variants, replacement);
+          }
+          return ann;
+        });
+      }
+      break;
+  }
+  return out;
+}

@@ -207,12 +207,12 @@ describe("handleBridgeRequest", () => {
       value: "token=***",
     });
 
-    // Details URL forwards to SetRunDetailsUrl.
+    // Details URL forwards to SetRunDetailsUrl and scrubs secrets.
     const detRes = await handleBridgeRequest(
       new Request("http://gitslice.internal/gs/details-url/set", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ detailsUrl: "https://dash.example.com/builds/42" }),
+        body: JSON.stringify({ detailsUrl: "https://dash.example.com/builds/42?tok=real-secret-value" }),
       }),
       ctx,
     );
@@ -220,7 +220,48 @@ describe("handleBridgeRequest", () => {
     assert.equal(calls[2].method, "SetRunDetailsUrl");
     assert.deepEqual(calls[2].body, {
       runToken: "gstr_tok",
-      detailsUrl: "https://dash.example.com/builds/42",
+      detailsUrl: "https://dash.example.com/builds/42?tok=***",
+    });
+
+    // Check create/update and state set scrub secret values before forwarding.
+    const checkRes = await handleBridgeRequest(
+      new Request("http://gitslice.internal/gs/check/create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "security",
+          status: "failed",
+          summary: "failed with real-secret-value",
+          detailsUrl: "https://ci.example.com/real-secret-value",
+          annotations: [{ path: "a.ts", title: "err real-secret-value", message: "got real-secret-value" }],
+        }),
+      }),
+      ctx,
+    );
+    assert.equal(checkRes.status, 200);
+    assert.equal(calls[3].method, "CreateCheck");
+    assert.deepEqual(calls[3].body, {
+      runToken: "gstr_tok",
+      name: "security",
+      status: "failed",
+      summary: "failed with ***",
+      detailsUrl: "https://ci.example.com/***",
+      annotations: [{ path: "a.ts", title: "err ***", message: "got ***" }],
+    });
+
+    const stateRes = await handleBridgeRequest(
+      new Request("http://gitslice.internal/gs/state/set", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ stateJson: JSON.stringify({ token: "real-secret-value" }) }),
+      }),
+      ctx,
+    );
+    assert.equal(stateRes.status, 200);
+    assert.equal(calls[4].method, "SetRunState");
+    assert.deepEqual(calls[4].body, {
+      runToken: "gstr_tok",
+      stateJson: JSON.stringify({ token: "***" }),
     });
 
     // Finish reports to FinishRun and triggers container destruction.
@@ -234,7 +275,7 @@ describe("handleBridgeRequest", () => {
     );
     assert.equal(finRes.status, 200);
     assert.equal(destroyed, true);
-    assert.equal(calls[3].method, "FinishRun");
+    assert.equal(calls[5].method, "FinishRun");
   });
 });
 

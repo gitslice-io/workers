@@ -276,9 +276,11 @@ export async function readGateFailureSnippet(
     text = maskSecrets(text, variants, "[REDACTED]");
     if (truncated) {
       const maxVariantLen = variants.reduce((m, v) => Math.max(m, v.length), 0);
-      const trimTail = Math.min(maxVariantLen, 256);
-      if (trimTail > 0 && text.length > trimTail) {
-        text = text.slice(0, text.length - trimTail);
+      if (maxVariantLen > 0) {
+        if (text.length <= maxVariantLen) {
+          return "";
+        }
+        text = text.slice(0, text.length - maxVariantLen);
       }
     }
     return text;

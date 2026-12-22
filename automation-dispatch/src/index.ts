@@ -29,7 +29,7 @@ import {
   readGateFailureSnippet,
   type PreparedGateRequest,
 } from "./gate.ts";
-import { expandSecretVariants, maskSecrets, sanitizeForLog } from "./mask.ts";
+import { expandSecretVariants, maskRpcPayload, maskSecrets, sanitizeForLog } from "./mask.ts";
 import { BashRunner, GsBridge } from "./bash_runner.ts";
 
 export { BashRunner, GsBridge };
@@ -119,12 +119,18 @@ class Gs extends RpcTarget {
 
   async createCheck(fields: { name: string; status?: string; summary?: string; detailsUrl?: string; annotations?: Annotation[] }): Promise<CheckRun> {
     const annotations = normalizeAnnotations(fields.annotations);
-    return this.call("CreateCheck", annotations ? { ...fields, annotations } : fields);
+    const payload = maskRpcPayload("CreateCheck", annotations ? { ...fields, annotations } : fields, this.secretVariants);
+    return this.call("CreateCheck", payload);
   }
 
   async updateCheck(id: string, fields: { status?: string; summary?: string; detailsUrl?: string; annotations?: Annotation[] }): Promise<CheckRun> {
     const annotations = normalizeAnnotations(fields.annotations);
-    return this.call("UpdateCheck", { checkRunId: id, ...(annotations ? { ...fields, annotations } : fields) });
+    const payload = maskRpcPayload(
+      "UpdateCheck",
+      { checkRunId: id, ...(annotations ? { ...fields, annotations } : fields) },
+      this.secretVariants,
+    );
+    return this.call("UpdateCheck", payload);
   }
 
   async readFile(path: string, at: string): Promise<string | null> {
@@ -167,7 +173,8 @@ class Gs extends RpcTarget {
   }
 
   async setState(value: unknown): Promise<void> {
-    await this.call("SetRunState", { stateJson: value === undefined || value === null ? "" : JSON.stringify(value) });
+    const stateJson = value === undefined || value === null ? "" : JSON.stringify(value);
+    await this.call("SetRunState", maskRpcPayload("SetRunState", { stateJson }, this.secretVariants));
   }
 
   async revealSecret(name: string): Promise<string> {
@@ -218,10 +225,10 @@ class Gs extends RpcTarget {
     try {
       parsed = new URL(url);
     } catch {
-      throw new Error(`details URL ${JSON.stringify(url)} is not a URL`);
+      throw new Error(`details URL ${JSON.stringify(maskSecrets(String(url ?? ""), this.secretVariants))} is not a URL`);
     }
     if (parsed.protocol !== "https:") throw new Error("a details URL must use https");
-    await this.call("SetRunDetailsUrl", { detailsUrl: parsed.href });
+    await this.call("SetRunDetailsUrl", maskRpcPayload("SetRunDetailsUrl", { detailsUrl: parsed.href }, this.secretVariants));
   }
 
   // setOutput records a named output key/value on the run for downstream
