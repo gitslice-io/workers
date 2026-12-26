@@ -601,6 +601,22 @@ export function concatBytes(...chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+export function bytesToReadableStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (bytes.byteLength > 0) {
+        controller.enqueue(bytes);
+      }
+      controller.close();
+    },
+  });
+}
+
+// Always return a streaming ReadableStream body with no fixed Content-Length.
+// Cloudflare Workers' native gRPC <-> gRPC-Web converter requires a streaming
+// response (no fixed Content-Length) to strip the 0x80 trailer frame into
+// HTTP/2 trailers; buffered responses with Content-Length leak flag 128 to
+// native gRPC clients.
 export function grpcWebUnaryResponse(
   message: Uint8Array,
   extraHeaders?: Record<string, string>,
@@ -615,8 +631,9 @@ export function grpcWebUnaryResponse(
       headers.set(k, v);
     }
   }
+  headers.delete("Content-Length");
   const body = concatBytes(encodeGrpcWebFrame(message), encodeGrpcWebTrailers(GRPC_STATUS_OK));
-  return new Response(body, { status: 200, headers });
+  return new Response(bytesToReadableStream(body), { status: 200, headers });
 }
 
 export function grpcWebErrorResponse(
@@ -638,5 +655,6 @@ export function grpcWebErrorResponse(
       headers.set(k, v);
     }
   }
-  return new Response(encodeGrpcWebTrailers(grpcStatus, message), { status: 200, headers });
+  headers.delete("Content-Length");
+  return new Response(bytesToReadableStream(encodeGrpcWebTrailers(grpcStatus, message)), { status: 200, headers });
 }

@@ -12,7 +12,6 @@
 
 import {
   BLOB_STREAM_CHUNK_BYTES,
-  GRPC_STATUS_INTERNAL,
   GRPC_STATUS_INVALID_ARGUMENT,
   GRPC_STATUS_NOT_FOUND,
   GRPC_STATUS_OK,
@@ -22,15 +21,14 @@ import {
   GRPC_STATUS_UNAVAILABLE,
   GRPC_STATUS_UNIMPLEMENTED,
   GRPC_WEB_PROTO_CONTENT_TYPE,
+  bytesToReadableStream,
   decodeGrpcWebUnary,
   decodeListReleasesRequest,
   decodeReadBlobStreamRequest,
   decodeReadBlobsRequest,
-  decodeReadBlobsResponse,
   encodeGrpcWebFrame,
   encodeGrpcWebTrailers,
   encodeReadBlobChunk,
-  encodeReadBlobsRequest,
   encodeReadBlobsResponse,
   grpcConvertInit,
   grpcWebErrorResponse,
@@ -876,6 +874,7 @@ async function proxyGrpcWebToOrigin(
     }),
   );
   const outHeaders = new Headers(resp.headers);
+  outHeaders.delete("Content-Length");
   outHeaders.set("Cache-Control", "no-store");
   if (extraResponseHeaders) {
     for (const [k, v] of Object.entries(extraResponseHeaders)) {
@@ -943,10 +942,14 @@ async function handleGrpcWebRequest(
           if (cache) {
             const cached = await cache.match(cacheKey);
             if (cached && cached.status === 200) {
-              const hitHeaders = new Headers(cached.headers);
-              hitHeaders.set("Cache-Control", `public, max-age=${publicTtlSec}`);
-              hitHeaders.set("X-Gitslice-Cache", "HIT");
-              return new Response(cached.body, { status: 200, headers: hitHeaders });
+              const cachedBytes = new Uint8Array(await cached.arrayBuffer());
+              const hitHeaders = new Headers({
+                "Content-Type": cached.headers.get("Content-Type") || GRPC_WEB_PROTO_CONTENT_TYPE,
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-Gitslice-Cache": "HIT",
+              });
+              return new Response(bytesToReadableStream(cachedBytes), { status: 200, headers: hitHeaders });
             }
           }
           const upstreamHeaders = buildGrpcProxyHeaders(request);
@@ -974,6 +977,8 @@ async function handleGrpcWebRequest(
             }
           }
           const outHeaders = new Headers(upstreamResp.headers);
+          outHeaders.delete("Content-Length");
+          outHeaders.set("Cache-Control", "no-store");
           outHeaders.set("X-Gitslice-Cache", "MISS");
           if (okToCache && cache) {
             const cacheHeaders = new Headers({
@@ -984,11 +989,8 @@ async function handleGrpcWebRequest(
             ctx.waitUntil(
               cache.put(cacheKey, new Response(respBytes.slice(0), { status: 200, headers: cacheHeaders })).catch(() => {}),
             );
-            outHeaders.set("Cache-Control", `public, max-age=${publicTtlSec}`);
-          } else {
-            outHeaders.set("Cache-Control", "no-store");
           }
-          return new Response(respBytes, { status: upstreamResp.status, headers: outHeaders });
+          return new Response(bytesToReadableStream(respBytes), { status: upstreamResp.status, headers: outHeaders });
         }
       }
       if (allowPassthrough) {
@@ -1128,49 +1130,43 @@ async function handleGrpcWebRequest(
 
     const missingFromOrigin: string[] = [];
     if (missedHashes.length > 0) {
-      const upstreamReqBytes = encodeReadBlobsRequest({
-        slice: req.slice ?? (claims.slc ? { account: claims.acct, slice: claims.slc } : undefined),
-        contentHashes: missedHashes,
-      });
-      const upstreamHeaders = buildGrpcProxyHeaders(request);
-      upstreamHeaders.set("Authorization", `Bearer ${token}`);
-      upstreamHeaders.set("Content-Type", GRPC_WEB_PROTO_CONTENT_TYPE);
-      const upstreamResp = await fetchFn(
-        `${targetOrigin}${GRPC_READ_BLOBS_PATH}`,
-        grpcConvertInit({
-          method: "POST",
-          headers: upstreamHeaders,
-          body: encodeGrpcWebFrame(upstreamReqBytes),
+      // Origin's /v1/objects/blobs/{id} endpoint accepts gse1.* edge capability
+      // tokens directly and enforces full slice-to-blob ACL verification.
+      const fetches = await Promise.all(
+        missedHashes.map(async (hash) => {
+          const resp = await fetchFn(`${targetOrigin}/v1/objects/blobs/${hash}`, {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Accept-Encoding": "identity",
+            },
+            redirect: "manual",
+          });
+          if (resp.status === 200) {
+            const bytes = new Uint8Array(await resp.arrayBuffer());
+            return { hash, status: 200 as const, bytes };
+          }
+          if (resp.body) ctx.waitUntil(resp.body.cancel().catch(() => {}));
+          return { hash, status: resp.status, bytes: null };
         }),
       );
-      if (!upstreamResp.ok) {
-        return grpcWebErrorResponse(
-          upstreamResp.status === 401
-            ? GRPC_STATUS_UNAUTHENTICATED
-            : upstreamResp.status === 403
-              ? GRPC_STATUS_PERMISSION_DENIED
-              : GRPC_STATUS_UNAVAILABLE,
-          `origin returned HTTP ${upstreamResp.status}`,
-        );
+      for (const item of fetches) {
+        if (item.status === 200 && item.bytes) {
+          foundByHash.set(item.hash, item.bytes);
+          putBlobInEdgeCache(cache, ctx, claims.sid, item.hash, item.bytes);
+        } else if (item.status === 404) {
+          missingFromOrigin.push(item.hash);
+        } else {
+          return grpcWebErrorResponse(
+            item.status === 401
+              ? GRPC_STATUS_UNAUTHENTICATED
+              : item.status === 403
+                ? GRPC_STATUS_PERMISSION_DENIED
+                : GRPC_STATUS_UNAVAILABLE,
+            `origin returned HTTP ${item.status}`,
+          );
+        }
       }
-      let decoded;
-      try {
-        decoded = decodeGrpcWebUnary(new Uint8Array(await upstreamResp.arrayBuffer()), upstreamResp.headers);
-      } catch (err) {
-        return grpcWebErrorResponse(
-          GRPC_STATUS_INTERNAL,
-          err instanceof Error ? err.message : "invalid origin gRPC-Web response",
-        );
-      }
-      if (decoded.trailers.status !== GRPC_STATUS_OK) {
-        return grpcWebErrorResponse(decoded.trailers.status, decoded.trailers.message);
-      }
-      const parsed = decodeReadBlobsResponse(decoded.message);
-      for (const entry of parsed.blobs) {
-        foundByHash.set(entry.contentHash, entry.data);
-        putBlobInEdgeCache(cache, ctx, claims.sid, entry.contentHash, entry.data);
-      }
-      missingFromOrigin.push(...parsed.missingHashes);
     }
 
     const orderedBlobs: ReadBlobsEntry[] = [];
@@ -1253,24 +1249,61 @@ async function handleGrpcWebRequest(
     });
   }
 
-  // Miss: stream directly from origin via Cloudflare gRPC conversion.
-  const upstreamHeaders = buildGrpcProxyHeaders(request);
-  upstreamHeaders.set("Authorization", `Bearer ${token}`);
-  const upstreamResp = await fetchFn(
-    `${targetOrigin}${GRPC_READ_BLOB_STREAM_PATH}`,
-    grpcConvertInit({
-      method: "POST",
-      headers: upstreamHeaders,
-      body: rawBody,
-    }),
-  );
+  // Miss: fetch via origin's gse1-authenticated /v1/objects/blobs/{id} endpoint,
+  // cache immutable bytes at the edge, and stream ReadBlobChunk frames back.
+  const upstreamResp = await fetchFn(`${targetOrigin}/v1/objects/blobs/${streamReq.contentHash}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Accept-Encoding": "identity",
+    },
+    redirect: "manual",
+  });
   if (upstreamResp.status === 404) {
+    if (upstreamResp.body) ctx.waitUntil(upstreamResp.body.cancel().catch(() => {}));
     return grpcWebErrorResponse(GRPC_STATUS_NOT_FOUND, "blob not found");
   }
-  const outHeaders = new Headers(upstreamResp.headers);
-  outHeaders.set("Cache-Control", "no-store");
-  outHeaders.set("X-Gitslice-Cache", "MISS");
-  return new Response(upstreamResp.body, { status: upstreamResp.status, headers: outHeaders });
+  if (!upstreamResp.ok) {
+    if (upstreamResp.body) ctx.waitUntil(upstreamResp.body.cancel().catch(() => {}));
+    return grpcWebErrorResponse(
+      upstreamResp.status === 401
+        ? GRPC_STATUS_UNAUTHENTICATED
+        : upstreamResp.status === 403
+          ? GRPC_STATUS_PERMISSION_DENIED
+          : GRPC_STATUS_UNAVAILABLE,
+      `origin returned HTTP ${upstreamResp.status}`,
+    );
+  }
+  const full = new Uint8Array(await upstreamResp.arrayBuffer());
+  putBlobInEdgeCache(cache, ctx, claims.sid, streamReq.contentHash, full);
+  const start = Math.min(streamReq.offset, full.byteLength);
+  const end = streamReq.length > 0 ? Math.min(start + streamReq.length, full.byteLength) : full.byteLength;
+  const sliced = full.subarray(start, end);
+  const missStream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (sliced.byteLength === 0) {
+        controller.enqueue(encodeGrpcWebFrame(encodeReadBlobChunk(new Uint8Array(0), start, streamReq.contentHash)));
+      } else {
+        for (let pos = 0; pos < sliced.byteLength; pos += BLOB_STREAM_CHUNK_BYTES) {
+          const chunk = sliced.subarray(pos, Math.min(sliced.byteLength, pos + BLOB_STREAM_CHUNK_BYTES));
+          controller.enqueue(
+            encodeGrpcWebFrame(encodeReadBlobChunk(chunk, start + pos, streamReq.contentHash)),
+          );
+        }
+      }
+      controller.enqueue(encodeGrpcWebTrailers(GRPC_STATUS_OK));
+      controller.close();
+    },
+  });
+  return new Response(missStream, {
+    status: 200,
+    headers: {
+      "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Gitslice-Cache": "MISS",
+    },
+  });
 }
 
 export default createEdgeCacheHandler();
