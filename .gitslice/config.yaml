@@ -85,30 +85,23 @@ automations:
   delete-worker:
     description: Safely inspect or permanently delete a retired Cloudflare Worker (and optional Queue / Event Subscriptions)
     on: [manual]
-    inputs:
-      worker_name:
-        type: string
-        description: Cloudflare Worker script name to delete (must not be a protected or active repo worker)
-        required: true
-        pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
-      queue_name:
-        type: string
-        description: Optional Cloudflare Queue name to delete (along with any event subscriptions targeting it)
-        default: ""
-        pattern: "^([a-z0-9][a-z0-9-]{0,62})?$"
-      dry_run:
-        type: boolean
-        description: Inspect matching Cloudflare resources without deleting them
-        default: "false"
     manual:
       roles: [admin]
       confirm: "Permanently delete the specified retired Cloudflare Worker (and optional Queue)?"
     secrets: [CLOUDFLARE_API_TOKEN]
+    network: [api.cloudflare.com]
     concurrency_group: prod-worker-delete
-    timeout: 5m
+    timeout: 2m
     action:
-      bash:
-        runs_on: ["prod-vm"]
-        checkout: folder
-        env: {OP: delete-worker}
-        script: ops/deploy-workers.sh
+      uses: //gitslice/automations/cloudflare-ops
+      with:
+        account_id: "02fa014ee5c259f9cb1e01cf224ae197"
+        operation: delete-worker
+        protected_workers: "gitslice-web,gitslice-edge-cache,gitslice-doorbell,gitslice-automation-dispatch,gitslice-api"
+        version_id: ""
+        rollback_message: ""
+        zone_id: ""
+        purge_urls: ""
+        purge_prefixes: ""
+        purge_tags: ""
+        purge_everything: "false"
