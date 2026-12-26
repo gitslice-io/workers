@@ -16,7 +16,18 @@ import {
   UploadBlobsRequestSchema,
   UploadBlobsResponseSchema,
 } from "../src/gen/proto/core/v1/blob_pb.ts";
-import { ReadFileRequestSchema, ReadFileResponseSchema } from "../src/gen/proto/core/v1/repository_pb.ts";
+import { EntryKind, TreeEntrySchema } from "../src/gen/proto/core/v1/common_pb.ts";
+import {
+  CheckoutEntriesSchema,
+  CheckoutHeaderSchema,
+  CheckoutRequestSchema,
+  CheckoutResponseSchema,
+  ReadFileRequestSchema,
+  ReadFileResponseSchema,
+  ReadFilesEntrySchema,
+  ReadFilesRequestSchema,
+  ReadFilesResponseSchema,
+} from "../src/gen/proto/core/v1/repository_pb.ts";
 
 function concatBytes(...chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = chunks.reduce((sum, c) => sum + c.byteLength, 0);
@@ -67,6 +78,8 @@ const UPLOAD_BLOB_STREAM_PATH = `/${BlobService.typeName}/${BlobService.method.u
 const READ_BLOBS_PATH = `/${BlobService.typeName}/${BlobService.method.readBlobs.name}`;
 const READ_BLOB_STREAM_PATH = `/${BlobService.typeName}/${BlobService.method.readBlobStream.name}`;
 const READ_FILE_PATH = `/${RepositoryService.typeName}/${RepositoryService.method.readFile.name}`;
+const READ_FILES_PATH = `/${RepositoryService.typeName}/${RepositoryService.method.readFiles.name}`;
+const CHECKOUT_PATH = `/${RepositoryService.typeName}/${RepositoryService.method.checkout.name}`;
 
 test("Gitslice uploadBlobBinary and readFileBinary use typed Connect-ES descriptors and cf.grpcWeb='convert'", async () => {
   const calls: Array<{ url: string; contentType: string | null; auth: string | null; cf: unknown }> = [];
@@ -364,6 +377,156 @@ test("Gitslice gRPC maps NOT_FOUND to null on readFileBinary and retries UNAVAIL
       },
     );
     assert.equal(permAttempts, 1);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("Gitslice checkoutEntries and readFilesMap batch RepositoryService reads over gRPC with NOT_FOUND fallback", async () => {
+  const seenUrls: string[] = [];
+  const origFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      seenUrls.push(url);
+      assert.deepEqual((init as { cf?: unknown } | undefined)?.cf, { grpcWeb: "convert" });
+      const [frame] = splitEnvelopes(new Uint8Array(await new Response(init?.body).arrayBuffer()));
+
+      if (url.endsWith(CHECKOUT_PATH)) {
+        const req = fromBinary(CheckoutRequestSchema, frame);
+        assert.equal(req.slice?.account, "demo");
+        assert.equal(req.slice?.slice, "store");
+        assert.equal(req.commitId, "sha256:head1");
+        assert.equal(req.includeContent, false);
+        const headerMsg = toBinary(
+          CheckoutResponseSchema,
+          create(CheckoutResponseSchema, {
+            part: {
+              case: "header",
+              value: create(CheckoutHeaderSchema, { commitId: "sha256:head1" }),
+            },
+          }),
+        );
+        const entriesMsg = toBinary(
+          CheckoutResponseSchema,
+          create(CheckoutResponseSchema, {
+            part: {
+              case: "entries",
+              value: create(CheckoutEntriesSchema, {
+                entries: [
+                  create(TreeEntrySchema, {
+                    path: "/demo/store/a.ts",
+                    name: "a.ts",
+                    kind: EntryKind.FILE,
+                    mode: 0o100644,
+                    blobId: "blob_a",
+                    contentHash: "sha256:aaa",
+                  }),
+                  create(TreeEntrySchema, {
+                    path: "/demo/store/sub",
+                    name: "sub",
+                    kind: EntryKind.DIRECTORY,
+                  }),
+                ],
+              }),
+            },
+          }),
+        );
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encodeEnvelope(0x00, headerMsg));
+            controller.enqueue(encodeEnvelope(0x00, entriesMsg));
+            controller.enqueue(grpcWebTrailerFrame(0));
+            controller.close();
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
+        });
+      }
+
+      if (url.endsWith(READ_FILES_PATH)) {
+        const req = fromBinary(ReadFilesRequestSchema, frame);
+        if (req.paths.includes("/demo/store/deleted.ts")) {
+          return new Response(grpcWebTrailerFrame(Code.NotFound, "file not found"), {
+            status: 200,
+            headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
+          });
+        }
+        return grpcWebOkResponse(
+          toBinary(
+            ReadFilesResponseSchema,
+            create(ReadFilesResponseSchema, {
+              files: [
+                create(ReadFilesEntrySchema, {
+                  path: "/demo/store/a.ts",
+                  data: new TextEncoder().encode("aaa"),
+                  contentHash: "sha256:aaa",
+                }),
+                create(ReadFilesEntrySchema, {
+                  path: "/demo/store/b.ts",
+                  data: new TextEncoder().encode("bbb"),
+                  contentHash: "sha256:bbb",
+                }),
+              ],
+            }),
+          ),
+        );
+      }
+
+      if (url.endsWith(READ_FILE_PATH)) {
+        const req = fromBinary(ReadFileRequestSchema, frame);
+        if (req.path === "/demo/store/deleted.ts") {
+          return new Response(grpcWebTrailerFrame(Code.NotFound, "file not found"), {
+            status: 200,
+            headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
+          });
+        }
+        return grpcWebOkResponse(
+          toBinary(
+            ReadFileResponseSchema,
+            create(ReadFileResponseSchema, {
+              data: new TextEncoder().encode("aaa"),
+              contentHash: "sha256:aaa",
+            }),
+          ),
+        );
+      }
+
+      throw new Error(`unexpected URL ${url}`);
+    };
+
+    const client = new Gitslice("https://api.gitslice.io", "tok-123", { useGrpc: true });
+
+    // 1. Server-streaming Checkout returns typed TreeEntry items in 1 RPC.
+    const entries = await client.checkoutEntries({ account: "demo", slice: "store" }, "sha256:head1");
+    assert.equal(entries.length, 2);
+    assert.equal(entries[0].path, "/demo/store/a.ts");
+    assert.equal(entries[0].kind, "ENTRY_KIND_FILE");
+    assert.equal(entries[0].blobId, "blob_a");
+    assert.equal(entries[1].kind, "ENTRY_KIND_DIRECTORY");
+
+    // 2. Batched ReadFiles reads multiple existing files in 1 RPC.
+    const batch = await client.readFilesMap(
+      "sha256:head1",
+      ["/demo/store/a.ts", "/demo/store/b.ts"],
+      { account: "demo", slice: "store" },
+    );
+    assert.equal(new TextDecoder().decode(batch.get("/demo/store/a.ts")!), "aaa");
+    assert.equal(new TextDecoder().decode(batch.get("/demo/store/b.ts")!), "bbb");
+    assert.equal(seenUrls.filter((u) => u.endsWith(READ_FILES_PATH)).length, 1);
+    assert.equal(seenUrls.filter((u) => u.endsWith(READ_FILE_PATH)).length, 0);
+
+    // 3. When a batch includes a missing/deleted file, readFilesMap falls back cleanly to per-file reads.
+    const mixed = await client.readFilesMap(
+      "sha256:head1",
+      ["/demo/store/a.ts", "/demo/store/deleted.ts"],
+      { account: "demo", slice: "store" },
+    );
+    assert.equal(new TextDecoder().decode(mixed.get("/demo/store/a.ts")!), "aaa");
+    assert.equal(mixed.get("/demo/store/deleted.ts"), null);
+    assert.equal(seenUrls.filter((u) => u.endsWith(READ_FILE_PATH)).length, 2);
   } finally {
     globalThis.fetch = origFetch;
   }

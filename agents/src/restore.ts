@@ -4,7 +4,15 @@
 // root and deletes what agents added, approved by the reviewer identity.
 
 import type { Env } from "./env.ts";
-import { Gitslice, GitsliceError, type Commit, type FileEdit, type SliceRef, type TreeEntry } from "./gitslice.ts";
+import {
+  Gitslice,
+  GitsliceError,
+  gitsliceOptionsFromEnv,
+  type Commit,
+  type FileEdit,
+  type SliceRef,
+  type TreeEntry,
+} from "./gitslice.ts";
 import { mapLimit } from "./hubOverlap.ts";
 import { waitPublished } from "./land.ts";
 
@@ -16,8 +24,8 @@ export interface RestoreResult {
 }
 
 export async function restoreSeed(env: Env, slice: SliceRef): Promise<RestoreResult> {
-  const bridge = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN);
-  const reviewer = new Gitslice(env.GITSLICE_API, env.GITSLICE_REVIEWER_TOKEN);
+  const bridge = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN, gitsliceOptionsFromEnv(env));
+  const reviewer = new Gitslice(env.GITSLICE_API, env.GITSLICE_REVIEWER_TOKEN, gitsliceOptionsFromEnv(env));
   const root = `/${slice.account}/${slice.slice}`;
   const { seed, want } = await findSeed(bridge, slice, root);
   // Changes agents left open in an earlier run (a payments change nobody
@@ -71,8 +79,26 @@ async function findSeed(gitslice: Gitslice, slice: SliceRef, root: string): Prom
 }
 
 // files lists every file under path at a commit, keyed by global path.
+// Uses a single server-streaming Checkout RPC when binary gRPC is enabled,
+// falling back to recursive ListDirectory otherwise.
 async function files(gitslice: Gitslice, slice: SliceRef, commitId: string, path: string): Promise<Map<string, TreeEntry>> {
   const out = new Map<string, TreeEntry>();
+  if (gitslice.grpcEnabled) {
+    try {
+      const prefix = path.replace(/\/+$/, "");
+      const entries = await gitslice.checkoutEntries(slice, commitId);
+      for (const entry of entries) {
+        if (entry.blobId && (entry.path === prefix || entry.path.startsWith(`${prefix}/`))) {
+          out.set(entry.path, entry);
+        }
+      }
+      return out;
+    } catch (err) {
+      if (!(err instanceof GitsliceError && err.httpStatus === 415)) {
+        throw err;
+      }
+    }
+  }
   const walk = async (dir: string): Promise<void> => {
     const entries = await gitslice.listDirectory(commitId, dir, slice);
     await Promise.all(

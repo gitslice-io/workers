@@ -8,9 +8,10 @@
 // Also provides thin, stateless native gRPC edge middleware over Cloudflare
 // Workers (gRPC <-> gRPC-Web edge conversion): edge auth header hygiene,
 // optional rate limiting, opaque edge caching for unauthenticated public
-// ReleaseService/{GetRelease,ListReleases} reads, per-service/method route
-// overrides, and optional transparent passthrough (including full-duplex
-// bidirectional streaming) to ORIGIN_URL via `cf: { grpcWeb: "convert" }`.
+// ReleaseService/{GetRelease,ListReleases} and SliceService/ResolveSlice reads,
+// per-service/method route overrides, and optional transparent passthrough
+// (including full-duplex bidirectional streaming) to ORIGIN_URL via
+// `cf: { grpcWeb: "convert" }`.
 // Immutable blob/tree caching stays strictly on HTTP `/v1/objects/*` so there
 // is a single cached object data plane with zero duplicated BlobService logic.
 
@@ -18,6 +19,7 @@ import {
   Code,
   GRPC_GET_RELEASE_PATH,
   GRPC_LIST_RELEASES_PATH,
+  GRPC_RESOLVE_SLICE_PATH,
   GRPC_STATUS_OK,
   GRPC_WEB_PROTO_CONTENT_TYPE,
   ListReleasesRequestSchema,
@@ -85,8 +87,9 @@ export interface Env {
   // Optional JSON map of gRPC method or service prefix -> upstream origin URL
   // (e.g. '{"/gitslice.core.v1.CodeIntelService/":"https://codeintel.internal"}').
   GRPC_ROUTE_OVERRIDES?: string;
-  // Edge cache TTL in seconds for unauthenticated public ReleaseService reads
-  // (GetRelease / ListReleases with include_drafts=false). Default 60s; "0" disables.
+  // Edge cache TTL in seconds for unauthenticated public ReleaseService
+  // (GetRelease / ListReleases with include_drafts=false) and SliceService/ResolveSlice
+  // reads. Default 60s; "0" disables.
   GRPC_PUBLIC_CACHE_TTL_SEC?: string;
   // Optional Cloudflare Workers Rate Limiting binding for gRPC edge protection.
   GRPC_RATE_LIMITER?: RateLimiterLike;
@@ -801,13 +804,17 @@ async function handleGrpcWebRequest(
 
   const allowPassthrough = env.ENABLE_GRPC_PASSTHROUGH === "true";
   const targetOrigin = resolveGrpcUpstreamOrigin(pathname, origin, env.GRPC_ROUTE_OVERRIDES);
-  const isPublicReleaseRead = pathname === GRPC_GET_RELEASE_PATH || pathname === GRPC_LIST_RELEASES_PATH;
+  const isPublicCacheableRead =
+    pathname === GRPC_GET_RELEASE_PATH ||
+    pathname === GRPC_LIST_RELEASES_PATH ||
+    pathname === GRPC_RESOLVE_SLICE_PATH;
   const hasAuth =
     Boolean(request.headers.get("Authorization")?.trim()) ||
     Boolean(request.headers.get("X-Gitslice-Edge-Token")?.trim());
 
-  // 3. Opaque edge caching for unauthenticated public ReleaseService/{GetRelease,ListReleases}.
-  if (isPublicReleaseRead) {
+  // 3. Opaque edge caching for unauthenticated public reads
+  //    (ReleaseService/{GetRelease,ListReleases} and SliceService/ResolveSlice).
+  if (isPublicCacheableRead) {
     const publicTtlSec = parsePublicCacheTtlSec(env.GRPC_PUBLIC_CACHE_TTL_SEC);
     const cache = deps.cache ?? defaultEdgeCache();
     if (!hasAuth && publicTtlSec > 0 && !isCompressedGrpcEncoding(request.headers)) {

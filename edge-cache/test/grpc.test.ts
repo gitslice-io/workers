@@ -4,6 +4,7 @@ import {
   Code,
   GRPC_GET_RELEASE_PATH,
   GRPC_LIST_RELEASES_PATH,
+  GRPC_RESOLVE_SLICE_PATH,
   GRPC_STATUS_OK,
   GRPC_WEB_PROTO_CONTENT_TYPE,
   ListReleasesRequestSchema,
@@ -22,6 +23,7 @@ import { SliceRefSchema } from "../src/gen/proto/core/v1/common_pb.ts";
 import { GetReleaseRequestSchema } from "../src/gen/proto/core/v1/release_pb.ts";
 import { RepositoryService } from "../src/gen/proto/core/v1/repository_pb.ts";
 import { RunnerService } from "../src/gen/proto/core/v1/runner_pb.ts";
+import { ResolveSliceRequestSchema } from "../src/gen/proto/core/v1/slice_pb.ts";
 import {
   createEdgeCacheHandler,
   type EdgeCacheLike,
@@ -264,6 +266,52 @@ test("gRPC public ReleaseService/{GetRelease,ListReleases} caches unauthenticate
   );
   assert.equal(rDraft.headers.get("X-Gitslice-Cache"), "BYPASS");
   assert.equal(originCalls, 4);
+
+  // 6. Unauthenticated public SliceService/ResolveSlice caches (MISS -> HIT) and bypasses when authenticated.
+  const resolveBody = encodeGrpcWebFrame(
+    toBinary(
+      ResolveSliceRequestSchema,
+      create(ResolveSliceRequestSchema, {
+        ref: create(SliceRefSchema, { account: "gitslice", slice: "gitslice" }),
+      }),
+    ),
+  );
+  const s1 = await handler.fetch(
+    new Request(`https://api.gitslice.io${GRPC_RESOLVE_SLICE_PATH}`, {
+      method: "POST",
+      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
+      body: resolveBody,
+    }),
+    env,
+    ctx,
+  );
+  await drain();
+  assert.equal(s1.headers.get("X-Gitslice-Cache"), "MISS");
+  assert.equal(originCalls, 5);
+
+  const s2 = await handler.fetch(
+    new Request(`https://api.gitslice.io${GRPC_RESOLVE_SLICE_PATH}`, {
+      method: "POST",
+      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
+      body: resolveBody,
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(s2.headers.get("X-Gitslice-Cache"), "HIT");
+  assert.equal(originCalls, 5);
+
+  const sAuth = await handler.fetch(
+    new Request(`https://api.gitslice.io${GRPC_RESOLVE_SLICE_PATH}`, {
+      method: "POST",
+      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer user-tok" },
+      body: resolveBody,
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(sAuth.headers.get("X-Gitslice-Cache"), "BYPASS");
+  assert.equal(originCalls, 6);
 });
 
 test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zstd compression bypass", async () => {

@@ -24,11 +24,13 @@ import {
   ListReleasesRequestSchema,
   ReleaseService,
 } from "./gen/proto/core/v1/release_pb.ts";
+import { SliceService } from "./gen/proto/core/v1/slice_pb.ts";
 
 export {
   Code,
   ListReleasesRequestSchema,
   ReleaseService,
+  SliceService,
   create,
   fromBinary,
   toBinary,
@@ -48,6 +50,7 @@ export function grpcServicePrefix(service: DescService): string {
 // Compile-time type-safe method paths derived directly from generated proto descriptors.
 export const GRPC_GET_RELEASE_PATH = grpcMethodPath(ReleaseService.method.getRelease);
 export const GRPC_LIST_RELEASES_PATH = grpcMethodPath(ReleaseService.method.listReleases);
+export const GRPC_RESOLVE_SLICE_PATH = grpcMethodPath(SliceService.method.resolveSlice);
 
 export interface RateLimiterLike {
   limit(options: { key: string }): Promise<{ success: boolean }>;

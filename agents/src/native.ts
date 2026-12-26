@@ -7,7 +7,6 @@
 
 import type { Env } from "./env.ts";
 import { Gitslice, gitsliceOptionsFromEnv, type Changeset, type PatchsetInfo, type SliceRef } from "./gitslice.ts";
-import { mapLimit } from "./hubOverlap.ts";
 import { errorMessage } from "./land.ts";
 import { filterSlicePaths, protectedPatterns } from "./policy.ts";
 import { review, type ReviewFile } from "./review.ts";
@@ -79,11 +78,15 @@ export async function readNativeFiles(gitslice: Gitslice, slice: SliceRef, cs: C
   // agents' landed work.
   const base = ps.baseCommitId || cs.baseCommitId || "";
   const decoder = new TextDecoder();
-  return mapLimit(paths, 6, async (path) => {
-    const [before, after] = await Promise.all([
-      ps.baseTreeId ? gitslice.readFileInTree(ps.baseTreeId, base, path, slice) : gitslice.readFile(base, path, slice),
-      ps.resultTreeId ? gitslice.readFileInTree(ps.resultTreeId, base, path, slice) : null,
-    ]);
+  const [beforeByPath, afterByPath] = await Promise.all([
+    gitslice.readFilesMap(base, paths, slice, ps.baseTreeId),
+    ps.resultTreeId
+      ? gitslice.readFilesMap(base, paths, slice, ps.resultTreeId)
+      : Promise.resolve(new Map<string, Uint8Array | null>()),
+  ]);
+  return paths.map((path) => {
+    const before = beforeByPath.get(path) ?? null;
+    const after = afterByPath.get(path) ?? null;
     return { path, before: before ? decoder.decode(before) : null, after: after ? decoder.decode(after) : null };
   });
 }

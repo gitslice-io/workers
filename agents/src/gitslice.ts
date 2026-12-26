@@ -18,7 +18,7 @@ import {
 import type { UploadBlobChunk } from "./gen/proto/core/v1/blob_pb.ts";
 import { create } from "@bufbuild/protobuf";
 import { UploadBlobChunkSchema, UploadBlobInitSchema } from "./gen/proto/core/v1/blob_pb.ts";
-import { SliceRefSchema } from "./gen/proto/core/v1/common_pb.ts";
+import { EntryKind, SliceRefSchema } from "./gen/proto/core/v1/common_pb.ts";
 
 export interface SliceRef {
   account: string;
@@ -201,6 +201,10 @@ export class Gitslice {
     this.useGrpc = opts.useGrpc ?? false;
     this.streamChunkBytes = opts.streamChunkBytes ?? DEFAULT_STREAM_CHUNK_BYTES;
     this.grpc = createGitsliceGrpcClients({ baseUrl: this.api, token: this.token });
+  }
+
+  get grpcEnabled(): boolean {
+    return this.useGrpc;
   }
 
   private async callGrpcRetry<T>(fn: () => Promise<T>): Promise<T> {
@@ -393,6 +397,107 @@ export class Gitslice {
     }
   }
 
+  // Batched binary RepositoryService/ReadFiles (up to 1000 paths, 32 MiB total).
+  async readFilesBinary(
+    commitId: string,
+    paths: readonly string[],
+    slice: SliceRef,
+    rootTreeId?: string,
+  ): Promise<Map<string, Uint8Array>> {
+    const out = new Map<string, Uint8Array>();
+    if (paths.length === 0) return out;
+    const res = await this.callGrpcRetry(() =>
+      this.grpc.repository.readFiles({
+        commitId,
+        paths: [...paths],
+        slice,
+        rootTreeId: rootTreeId ?? "",
+      }),
+    );
+    for (const file of res.files) {
+      out.set(file.path, file.data);
+    }
+    return out;
+  }
+
+  // Reads a set of paths from a commit or rootTreeId, using a single batched
+  // binary ReadFiles RPC when gRPC is enabled and transparently falling back to
+  // per-file reads when a path is absent (added/deleted) or exceeds batch size.
+  async readFilesMap(
+    commitId: string,
+    paths: readonly string[],
+    slice: SliceRef,
+    rootTreeId?: string,
+  ): Promise<Map<string, Uint8Array | null>> {
+    const out = new Map<string, Uint8Array | null>();
+    if (paths.length === 0) return out;
+    if (this.useGrpc && paths.length > 1) {
+      try {
+        const batched = await this.readFilesBinary(commitId, paths, slice, rootTreeId);
+        for (const p of paths) {
+          out.set(p, batched.get(p) ?? null);
+        }
+        return out;
+      } catch (err) {
+        const fallback =
+          err instanceof GitsliceError &&
+          (err.httpStatus === 415 ||
+            err.httpStatus === 404 ||
+            err.code === "not_found" ||
+            err.code === "resource_exhausted");
+        if (!fallback) {
+          throw err;
+        }
+      }
+    }
+    const entries = await Promise.all(
+      paths.map(async (p) => {
+        const data = rootTreeId
+          ? await this.readFileInTree(rootTreeId, commitId, p, slice)
+          : await this.readFile(commitId, p, slice);
+        return [p, data] as const;
+      }),
+    );
+    for (const [p, data] of entries) {
+      out.set(p, data);
+    }
+    return out;
+  }
+
+  // Server-streaming RepositoryService/Checkout listing all tree entries in a
+  // slice at commitId in a single RPC (no recursive ListDirectory round-trips).
+  async checkoutEntries(slice: SliceRef, commitId: string): Promise<TreeEntry[]> {
+    const out: TreeEntry[] = [];
+    try {
+      for await (const msg of this.grpc.repository.checkout({
+        slice,
+        commitId,
+        includeContent: false,
+      })) {
+        if (msg.part.case !== "entries") continue;
+        for (const entry of msg.part.value.entries) {
+          out.push({
+            path: entry.path,
+            name: entry.name,
+            kind: entryKindToString(entry.kind),
+            mode: entry.mode,
+            treeId: entry.treeId || undefined,
+            blobId: entry.blobId || undefined,
+            contentHash: entry.contentHash || undefined,
+          });
+        }
+      }
+      return out;
+    } catch (err) {
+      if (err instanceof ConnectError) {
+        const httpStatus = extractConnectErrorHttpStatus(err);
+        const code = connectCodeToString(err.code);
+        throw new GitsliceError(httpStatus, code, err.rawMessage || code);
+      }
+      throw err;
+    }
+  }
+
   createChangeset(slice: SliceRef, baseCommitId: string, title: string, description: string): Promise<Changeset> {
     return this.call("ChangesetService", "CreateChangeset", {
       authoringSlice: slice,
@@ -520,6 +625,19 @@ export class Gitslice {
       }
       throw err;
     }
+  }
+}
+
+function entryKindToString(kind: EntryKind): TreeEntry["kind"] {
+  switch (kind) {
+    case EntryKind.FILE:
+      return "ENTRY_KIND_FILE";
+    case EntryKind.DIRECTORY:
+      return "ENTRY_KIND_DIRECTORY";
+    case EntryKind.SYMLINK:
+      return "ENTRY_KIND_SYMLINK";
+    default:
+      return undefined;
   }
 }
 
