@@ -1,62 +1,79 @@
-// Zero-dependency gRPC-Web framing and proto3 codecs for Cloudflare Workers
-// gRPC edge interception and transparent passthrough (`cf: { grpcWeb: "convert" }`).
+// Typed gRPC-Web framing, descriptor routing, and protobuf codecs for
+// Cloudflare Workers gRPC edge interception and transparent passthrough
+// (`cf: { grpcWeb: "convert" }`).
 //
 // When gRPC is enabled on the Cloudflare zone, Cloudflare automatically converts
 // inbound native HTTP/2 `application/grpc` requests into `application/grpc-web+proto`
 // before invoking the Worker's `fetch()` handler, and converts outgoing
 // `application/grpc-web+proto` requests with `cf: { grpcWeb: "convert" }` back
 // into native HTTP/2 `application/grpc` to ORIGIN_URL.
+//
+// All service/method descriptors and protobuf wire schemas are generated from
+// `src/proto/core/v1/*.proto` via `buf generate --template buf.gen.workers.yaml`.
+
+import {
+  create,
+  fromBinary,
+  toBinary,
+  type DescMethod,
+  type DescService,
+} from "@bufbuild/protobuf";
+import { Code } from "@connectrpc/connect";
+import { encodeEnvelope } from "@connectrpc/connect/protocol";
+import {
+  BlobService,
+  ReadBlobChunkSchema,
+  ReadBlobStreamRequestSchema,
+  ReadBlobsEntrySchema,
+  ReadBlobsRequestSchema,
+  ReadBlobsResponseSchema,
+  type ReadBlobsEntry,
+} from "./gen/proto/core/v1/blob_pb.ts";
+import { type SliceRef } from "./gen/proto/core/v1/common_pb.ts";
+import {
+  ListReleasesRequestSchema,
+  ReleaseService,
+} from "./gen/proto/core/v1/release_pb.ts";
+
+export {
+  BlobService,
+  Code,
+  ListReleasesRequestSchema,
+  ReadBlobChunkSchema,
+  ReadBlobStreamRequestSchema,
+  ReadBlobsEntrySchema,
+  ReadBlobsRequestSchema,
+  ReadBlobsResponseSchema,
+  ReleaseService,
+  create,
+  fromBinary,
+  toBinary,
+  type ReadBlobsEntry,
+  type SliceRef,
+};
 
 export const GRPC_WEB_PROTO_CONTENT_TYPE = "application/grpc-web+proto";
-
 export const GRPC_STATUS_OK = 0;
-export const GRPC_STATUS_INVALID_ARGUMENT = 3;
-export const GRPC_STATUS_NOT_FOUND = 5;
-export const GRPC_STATUS_PERMISSION_DENIED = 7;
-export const GRPC_STATUS_RESOURCE_EXHAUSTED = 8;
-export const GRPC_STATUS_UNIMPLEMENTED = 12;
-export const GRPC_STATUS_INTERNAL = 13;
-export const GRPC_STATUS_UNAVAILABLE = 14;
-export const GRPC_STATUS_UNAUTHENTICATED = 16;
+
+export function grpcMethodPath(method: DescMethod): string {
+  return `/${method.parent.typeName}/${method.name}`;
+}
+
+export function grpcServicePrefix(service: DescService): string {
+  return `/${service.typeName}/`;
+}
+
+// Compile-time type-safe method paths derived directly from generated proto descriptors.
+export const GRPC_READ_BLOBS_PATH = grpcMethodPath(BlobService.method.readBlobs);
+export const GRPC_READ_BLOB_STREAM_PATH = grpcMethodPath(BlobService.method.readBlobStream);
+export const GRPC_GET_RELEASE_PATH = grpcMethodPath(ReleaseService.method.getRelease);
+export const GRPC_LIST_RELEASES_PATH = grpcMethodPath(ReleaseService.method.listReleases);
 
 export interface RateLimiterLike {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-export interface ListReleasesRequest {
-  slice?: SliceRef;
-  includeDrafts: boolean;
-  limit: number;
-}
-
 export const BLOB_STREAM_CHUNK_BYTES = 256 * 1024;
-
-export interface SliceRef {
-  account: string;
-  slice: string;
-}
-
-export interface ReadBlobsRequest {
-  slice?: SliceRef;
-  contentHashes: string[];
-}
-
-export interface ReadBlobsEntry {
-  contentHash: string;
-  data: Uint8Array;
-}
-
-export interface ReadBlobsResponse {
-  blobs: ReadBlobsEntry[];
-  missingHashes: string[];
-}
-
-export interface ReadBlobStreamRequest {
-  slice?: SliceRef;
-  contentHash: string;
-  offset: number;
-  length: number;
-}
 
 export interface GrpcTrailers {
   status: number;
@@ -84,326 +101,15 @@ export function grpcConvertInit(init: RequestInit & { duplex?: "half" }): Cloudf
   };
 }
 
-// ---------------------------------------------------------------------------
-// Minimal proto3 writer / reader
-// ---------------------------------------------------------------------------
-
-class ProtoWriter {
-  private readonly parts: Uint8Array[] = [];
-  private totalLength = 0;
-
-  writeVarint(value: number | bigint): void {
-    let v = typeof value === "bigint" ? value : BigInt(value);
-    if (v < 0n) {
-      v = BigInt.asUintN(64, v);
-    }
-    const buf: number[] = [];
-    while (v >= 0x80n) {
-      buf.push(Number((v & 0x7fn) | 0x80n));
-      v >>= 7n;
-    }
-    buf.push(Number(v));
-    this.push(new Uint8Array(buf));
-  }
-
-  writeTag(fieldNumber: number, wireType: number): void {
-    this.writeVarint((fieldNumber << 3) | wireType);
-  }
-
-  writeString(fieldNumber: number, value: string | undefined): void {
-    if (!value) return;
-    this.writeBytes(fieldNumber, textEncoder.encode(value));
-  }
-
-  writeBytes(fieldNumber: number, value: Uint8Array | undefined): void {
-    if (!value || value.byteLength === 0) return;
-    this.writeTag(fieldNumber, 2);
-    this.writeVarint(value.byteLength);
-    this.push(value);
-  }
-
-  writeMessage(fieldNumber: number, encoded: Uint8Array): void {
-    this.writeTag(fieldNumber, 2);
-    this.writeVarint(encoded.byteLength);
-    if (encoded.byteLength > 0) {
-      this.push(encoded);
-    }
-  }
-
-  writeInt64(fieldNumber: number, value: number | undefined): void {
-    if (!value) return;
-    this.writeTag(fieldNumber, 0);
-    this.writeVarint(value);
-  }
-
-  private push(chunk: Uint8Array): void {
-    this.parts.push(chunk);
-    this.totalLength += chunk.byteLength;
-  }
-
-  finish(): Uint8Array<ArrayBuffer> {
-    const out = new Uint8Array(new ArrayBuffer(this.totalLength));
-    let offset = 0;
-    for (const part of this.parts) {
-      out.set(part, offset);
-      offset += part.byteLength;
-    }
-    return out;
-  }
-}
-
-class ProtoReader {
-  private readonly data: Uint8Array;
-  private pos = 0;
-
-  constructor(data: Uint8Array) {
-    this.data = data;
-  }
-
-  eof(): boolean {
-    return this.pos >= this.data.byteLength;
-  }
-
-  readVarintBigInt(): bigint {
-    let result = 0n;
-    let shift = 0n;
-    while (this.pos < this.data.byteLength) {
-      const byte = this.data[this.pos++];
-      result |= BigInt(byte & 0x7f) << shift;
-      if ((byte & 0x80) === 0) {
-        return result;
-      }
-      shift += 7n;
-      if (shift > 63n) {
-        throw new Error("protobuf varint overflow");
-      }
-    }
-    throw new Error("truncated protobuf varint");
-  }
-
-  readInt64Number(): number {
-    return Number(BigInt.asIntN(64, this.readVarintBigInt()));
-  }
-
-  readTag(): { fieldNumber: number; wireType: number } {
-    const raw = Number(this.readVarintBigInt());
-    return { fieldNumber: raw >>> 3, wireType: raw & 0x07 };
-  }
-
-  readBytes(): Uint8Array {
-    const len = Number(this.readVarintBigInt());
-    if (len < 0 || this.pos + len > this.data.byteLength) {
-      throw new Error("truncated protobuf length-delimited field");
-    }
-    const slice = this.data.subarray(this.pos, this.pos + len);
-    this.pos += len;
-    return slice;
-  }
-
-  readString(): string {
-    return textDecoder.decode(this.readBytes());
-  }
-
-  skip(wireType: number): void {
-    switch (wireType) {
-      case 0:
-        this.readVarintBigInt();
-        return;
-      case 1:
-        if (this.pos + 8 > this.data.byteLength) throw new Error("truncated protobuf 64-bit field");
-        this.pos += 8;
-        return;
-      case 2:
-        this.readBytes();
-        return;
-      case 5:
-        if (this.pos + 4 > this.data.byteLength) throw new Error("truncated protobuf 32-bit field");
-        this.pos += 4;
-        return;
-      default:
-        throw new Error(`unsupported protobuf wire type ${wireType}`);
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// BlobService protobuf codecs (gitslice.core.v1.BlobService)
-// ---------------------------------------------------------------------------
-
-export function encodeSliceRef(slice: SliceRef): Uint8Array<ArrayBuffer> {
-  const w = new ProtoWriter();
-  w.writeString(1, slice.account);
-  w.writeString(2, slice.slice);
-  return w.finish();
-}
-
-export function decodeSliceRef(raw: Uint8Array): SliceRef {
-  const r = new ProtoReader(raw);
-  let account = "";
-  let slice = "";
-  while (!r.eof()) {
-    const { fieldNumber, wireType } = r.readTag();
-    if (fieldNumber === 1 && wireType === 2) {
-      account = r.readString();
-    } else if (fieldNumber === 2 && wireType === 2) {
-      slice = r.readString();
-    } else {
-      r.skip(wireType);
-    }
-  }
-  return { account, slice };
-}
-
-export function encodeReadBlobsRequest(req: ReadBlobsRequest): Uint8Array<ArrayBuffer> {
-  const w = new ProtoWriter();
-  if (req.slice) {
-    w.writeMessage(1, encodeSliceRef(req.slice));
-  }
-  for (const hash of req.contentHashes) {
-    w.writeString(2, hash);
-  }
-  return w.finish();
-}
-
-export function decodeReadBlobsRequest(raw: Uint8Array): ReadBlobsRequest {
-  const r = new ProtoReader(raw);
-  let slice: SliceRef | undefined;
-  const contentHashes: string[] = [];
-  while (!r.eof()) {
-    const { fieldNumber, wireType } = r.readTag();
-    if (fieldNumber === 1 && wireType === 2) {
-      slice = decodeSliceRef(r.readBytes());
-    } else if (fieldNumber === 2 && wireType === 2) {
-      contentHashes.push(r.readString());
-    } else {
-      r.skip(wireType);
-    }
-  }
-  return { slice, contentHashes };
-}
-
-export function encodeReadBlobsResponse(resp: ReadBlobsResponse): Uint8Array<ArrayBuffer> {
-  const w = new ProtoWriter();
-  for (const blob of resp.blobs) {
-    const entry = new ProtoWriter();
-    entry.writeString(1, blob.contentHash);
-    entry.writeBytes(2, blob.data);
-    w.writeMessage(1, entry.finish());
-  }
-  for (const missing of resp.missingHashes) {
-    w.writeString(2, missing);
-  }
-  return w.finish();
-}
-
-export function decodeReadBlobsResponse(raw: Uint8Array): ReadBlobsResponse {
-  const r = new ProtoReader(raw);
-  const blobs: ReadBlobsEntry[] = [];
-  const missingHashes: string[] = [];
-  while (!r.eof()) {
-    const { fieldNumber, wireType } = r.readTag();
-    if (fieldNumber === 1 && wireType === 2) {
-      const er = new ProtoReader(r.readBytes());
-      let contentHash = "";
-      let data: Uint8Array = new Uint8Array(0);
-      while (!er.eof()) {
-        const ef = er.readTag();
-        if (ef.fieldNumber === 1 && ef.wireType === 2) {
-          contentHash = er.readString();
-        } else if (ef.fieldNumber === 2 && ef.wireType === 2) {
-          data = new Uint8Array(er.readBytes());
-        } else {
-          er.skip(ef.wireType);
-        }
-      }
-      blobs.push({ contentHash, data });
-    } else if (fieldNumber === 2 && wireType === 2) {
-      missingHashes.push(r.readString());
-    } else {
-      r.skip(wireType);
-    }
-  }
-  return { blobs, missingHashes };
-}
-
-export function encodeReadBlobStreamRequest(req: ReadBlobStreamRequest): Uint8Array<ArrayBuffer> {
-  const w = new ProtoWriter();
-  if (req.slice) {
-    w.writeMessage(1, encodeSliceRef(req.slice));
-  }
-  w.writeString(2, req.contentHash);
-  w.writeInt64(3, req.offset);
-  w.writeInt64(4, req.length);
-  return w.finish();
-}
-
-export function decodeReadBlobStreamRequest(raw: Uint8Array): ReadBlobStreamRequest {
-  const r = new ProtoReader(raw);
-  let slice: SliceRef | undefined;
-  let contentHash = "";
-  let offset = 0;
-  let length = 0;
-  while (!r.eof()) {
-    const { fieldNumber, wireType } = r.readTag();
-    if (fieldNumber === 1 && wireType === 2) {
-      slice = decodeSliceRef(r.readBytes());
-    } else if (fieldNumber === 2 && wireType === 2) {
-      contentHash = r.readString();
-    } else if (fieldNumber === 3 && wireType === 0) {
-      offset = r.readInt64Number();
-    } else if (fieldNumber === 4 && wireType === 0) {
-      length = r.readInt64Number();
-    } else {
-      r.skip(wireType);
-    }
-  }
-  return { slice, contentHash, offset, length };
-}
-
-export function encodeReadBlobChunk(data: Uint8Array, offset: number, contentHash: string): Uint8Array<ArrayBuffer> {
-  const w = new ProtoWriter();
-  w.writeBytes(1, data);
-  w.writeInt64(2, offset);
-  w.writeString(3, contentHash);
-  return w.finish();
-}
-
-export function decodeListReleasesRequest(raw: Uint8Array): ListReleasesRequest {
-  const r = new ProtoReader(raw);
-  let slice: SliceRef | undefined;
-  let includeDrafts = false;
-  let limit = 0;
-  while (!r.eof()) {
-    const { fieldNumber, wireType } = r.readTag();
-    if (fieldNumber === 1 && wireType === 2) {
-      slice = decodeSliceRef(r.readBytes());
-    } else if (fieldNumber === 2 && wireType === 0) {
-      includeDrafts = r.readVarintBigInt() !== 0n;
-    } else if (fieldNumber === 3 && wireType === 0) {
-      limit = r.readInt64Number();
-    } else {
-      r.skip(wireType);
-    }
-  }
-  return { slice, includeDrafts, limit };
-}
-
-export function encodeListReleasesRequest(req: {
-  slice?: SliceRef;
-  includeDrafts?: boolean;
-  limit?: number;
-}): Uint8Array<ArrayBuffer> {
-  const w = new ProtoWriter();
-  if (req.slice) {
-    w.writeMessage(1, encodeSliceRef(req.slice));
-  }
-  if (req.includeDrafts) {
-    w.writeInt64(2, 1);
-  }
-  if (req.limit) {
-    w.writeInt64(3, req.limit);
-  }
-  return w.finish();
+export function encodeReadBlobChunkMessage(
+  data: Uint8Array,
+  offset: bigint,
+  contentHash: string,
+): Uint8Array {
+  return toBinary(
+    ReadBlobChunkSchema,
+    create(ReadBlobChunkSchema, { data, offset, contentHash }),
+  );
 }
 
 export function isCompressedGrpcEncoding(headers: Headers): boolean {
@@ -418,7 +124,9 @@ export function hasCompressedGrpcWebFrame(body: Uint8Array): boolean {
 const MAX_AUTH_HEADER_BYTES = 8 * 1024;
 const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 
-export function validateAuthorizationHeader(authHeader: string | null): { ok: true } | { ok: false; reason: string } {
+export function validateAuthorizationHeader(
+  authHeader: string | null,
+): { ok: true } | { ok: false; reason: string } {
   if (authHeader === null) return { ok: true };
   if (authHeader.length > MAX_AUTH_HEADER_BYTES) {
     return { ok: false, reason: "authorization header exceeds maximum length" };
@@ -441,7 +149,9 @@ export function validateAuthorizationHeader(authHeader: string | null): { ok: tr
 
 const routeOverrideCache = new Map<string, Array<{ pattern: string; origin: string }>>();
 
-export function parseGrpcRouteOverrides(raw: string | undefined): Array<{ pattern: string; origin: string }> {
+export function parseGrpcRouteOverrides(
+  raw: string | undefined,
+): Array<{ pattern: string; origin: string }> {
   const trimmed = (raw ?? "").trim();
   if (!trimmed) return [];
   const cached = routeOverrideCache.get(trimmed);
@@ -504,11 +214,10 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 // ---------------------------------------------------------------------------
 
 export function encodeGrpcWebFrame(payload: Uint8Array, flags = 0x00): Uint8Array<ArrayBuffer> {
-  const frame = new Uint8Array(new ArrayBuffer(5 + payload.byteLength));
-  frame[0] = flags;
-  new DataView(frame.buffer).setUint32(1, payload.byteLength, false);
-  frame.set(payload, 5);
-  return frame;
+  const encoded = encodeEnvelope(flags, payload);
+  const out = new Uint8Array(new ArrayBuffer(encoded.byteLength));
+  out.set(encoded);
+  return out;
 }
 
 export function encodeGrpcWebTrailers(status: number, message = ""): Uint8Array<ArrayBuffer> {
@@ -521,7 +230,7 @@ export function encodeGrpcWebTrailers(status: number, message = ""): Uint8Array<
 
 export function parseGrpcWebTrailers(payload: Uint8Array): GrpcTrailers {
   const text = textDecoder.decode(payload);
-  let status = GRPC_STATUS_INTERNAL;
+  let status: number = Code.Internal;
   let message = "";
   for (const line of text.split(/\r?\n/)) {
     const idx = line.indexOf(":");
@@ -637,7 +346,7 @@ export function grpcWebUnaryResponse(
 }
 
 export function grpcWebErrorResponse(
-  grpcStatus: number,
+  grpcStatus: Code,
   message: string,
   extraHeaders?: Record<string, string>,
 ): Response {
@@ -656,5 +365,8 @@ export function grpcWebErrorResponse(
     }
   }
   headers.delete("Content-Length");
-  return new Response(bytesToReadableStream(encodeGrpcWebTrailers(grpcStatus, message)), { status: 200, headers });
+  return new Response(bytesToReadableStream(encodeGrpcWebTrailers(grpcStatus, message)), {
+    status: 200,
+    headers,
+  });
 }

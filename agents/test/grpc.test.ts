@@ -1,22 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
+import { encodeEnvelope } from "@connectrpc/connect/protocol";
 import { Gitslice, GitsliceError } from "../src/gitslice.ts";
+import { BlobService, Code, GRPC_WEB_PROTO_CONTENT_TYPE, RepositoryService } from "../src/grpc.ts";
 import {
-  GRPC_STATUS_NOT_FOUND,
-  GRPC_STATUS_OK,
-  GRPC_STATUS_UNAVAILABLE,
-  GRPC_WEB_PROTO_CONTENT_TYPE,
-  decodeGrpcWebUnary,
-  encodeGrpcWebFrame,
-  encodeGrpcWebTrailers,
-  encodeReadBlobStreamRequest,
-  encodeReadBlobsRequest,
-  encodeReadFileRequest,
-  encodeUploadBlobDataChunk,
-  encodeUploadBlobInitChunk,
-  encodeUploadBlobRequest,
-  encodeUploadBlobsRequest,
-} from "../src/grpc.ts";
+  ReadBlobChunkSchema,
+  ReadBlobStreamRequestSchema,
+  ReadBlobsEntrySchema,
+  ReadBlobsRequestSchema,
+  ReadBlobsResponseSchema,
+  UploadBlobChunkSchema,
+  UploadBlobRequestSchema,
+  UploadBlobResponseSchema,
+  UploadBlobsRequestSchema,
+  UploadBlobsResponseSchema,
+} from "../src/gen/proto/core/v1/blob_pb.ts";
+import { ReadFileRequestSchema, ReadFileResponseSchema } from "../src/gen/proto/core/v1/repository_pb.ts";
 
 function concatBytes(...chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = chunks.reduce((sum, c) => sum + c.byteLength, 0);
@@ -29,31 +29,47 @@ function concatBytes(...chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-function encodeVarint(value: number): Uint8Array {
-  let v = BigInt(value);
-  const out: number[] = [];
-  while (v >= 0x80n) {
-    out.push(Number((v & 0x7fn) | 0x80n));
-    v >>= 7n;
+function grpcWebTrailerFrame(status: number, message = ""): Uint8Array {
+  let lines = `grpc-status:${status}\r\n`;
+  if (message) {
+    lines += `grpc-message:${encodeURIComponent(message)}\r\n`;
   }
-  out.push(Number(v));
-  return new Uint8Array(out);
+  return encodeEnvelope(0x80, new TextEncoder().encode(lines));
 }
 
-function fieldBytes(field: number, bytes: Uint8Array): Uint8Array {
-  return concatBytes(encodeVarint((field << 3) | 2), encodeVarint(bytes.byteLength), bytes);
+function grpcWebOkResponse(messageBytes: Uint8Array): Response {
+  return new Response(
+    concatBytes(encodeEnvelope(0x00, messageBytes), grpcWebTrailerFrame(0)),
+    {
+      status: 200,
+      headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
+    },
+  );
 }
 
-function fieldString(field: number, value: string): Uint8Array {
-  return fieldBytes(field, new TextEncoder().encode(value));
+function splitEnvelopes(body: Uint8Array): Uint8Array[] {
+  const frames: Uint8Array[] = [];
+  let offset = 0;
+  const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
+  while (offset + 5 <= body.byteLength) {
+    const len = view.getUint32(offset + 1, false);
+    offset += 5;
+    frames.push(body.subarray(offset, offset + len));
+    offset += len;
+  }
+  assert.equal(offset, body.byteLength);
+  return frames;
 }
 
-function fieldInt64(field: number, value: number): Uint8Array {
-  return concatBytes(encodeVarint((field << 3) | 0), encodeVarint(value));
-}
+const UPLOAD_BLOB_PATH = `/${BlobService.typeName}/${BlobService.method.uploadBlob.name}`;
+const UPLOAD_BLOBS_PATH = `/${BlobService.typeName}/${BlobService.method.uploadBlobs.name}`;
+const UPLOAD_BLOB_STREAM_PATH = `/${BlobService.typeName}/${BlobService.method.uploadBlobStream.name}`;
+const READ_BLOBS_PATH = `/${BlobService.typeName}/${BlobService.method.readBlobs.name}`;
+const READ_BLOB_STREAM_PATH = `/${BlobService.typeName}/${BlobService.method.readBlobStream.name}`;
+const READ_FILE_PATH = `/${RepositoryService.typeName}/${RepositoryService.method.readFile.name}`;
 
-test("Gitslice uploadBlobBinary and readFileBinary use cf.grpcWeb='convert' without base64", async () => {
-  const calls: Array<{ url: string; contentType: string | null; cf: unknown; body: Uint8Array }> = [];
+test("Gitslice uploadBlobBinary and readFileBinary use typed Connect-ES descriptors and cf.grpcWeb='convert'", async () => {
+  const calls: Array<{ url: string; contentType: string | null; auth: string | null; cf: unknown }> = [];
   const payload = new Uint8Array([0x00, 0xff, 0x10, 0x20, 0xde, 0xad, 0xbe, 0xef]);
 
   const origFetch = globalThis.fetch;
@@ -62,35 +78,44 @@ test("Gitslice uploadBlobBinary and readFileBinary use cf.grpcWeb='convert' with
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       const headers = new Headers(init?.headers);
       const cf = (init as { cf?: unknown } | undefined)?.cf;
-      const body = init?.body instanceof Uint8Array ? init.body : new Uint8Array(await new Response(init?.body).arrayBuffer());
-      calls.push({ url, contentType: headers.get("content-type"), cf, body });
+      const body = new Uint8Array(await new Response(init?.body).arrayBuffer());
+      calls.push({ url, contentType: headers.get("content-type"), auth: headers.get("authorization"), cf });
 
-      if (url.endsWith("/gitslice.core.v1.BlobService/UploadBlob")) {
-        const expectedReq = encodeUploadBlobRequest({ account: "demo", slice: "store" }, payload);
-        assert.deepEqual(body, encodeGrpcWebFrame(expectedReq));
-        const respMsg = concatBytes(
-          fieldString(1, "blob_123"),
-          fieldString(2, "sha256:abc"),
-          fieldInt64(3, payload.byteLength),
+      if (url.endsWith(UPLOAD_BLOB_PATH)) {
+        const [frame] = splitEnvelopes(body);
+        const req = fromBinary(UploadBlobRequestSchema, frame);
+        assert.equal(req.slice?.account, "demo");
+        assert.equal(req.slice?.slice, "store");
+        assert.deepEqual(req.data, payload);
+        return grpcWebOkResponse(
+          toBinary(
+            UploadBlobResponseSchema,
+            create(UploadBlobResponseSchema, {
+              blobId: "blob_123",
+              contentHash: "sha256:abc",
+              size: BigInt(payload.byteLength),
+            }),
+          ),
         );
-        return new Response(concatBytes(encodeGrpcWebFrame(respMsg), encodeGrpcWebTrailers(GRPC_STATUS_OK)), {
-          status: 200,
-          headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
-        });
       }
 
-      if (url.endsWith("/gitslice.core.v1.RepositoryService/ReadFile")) {
-        const expectedReq = encodeReadFileRequest({
-          commitId: "sha256:commit1",
-          path: "/demo/store/bin.dat",
-          slice: { account: "demo", slice: "store" },
-        });
-        assert.deepEqual(body, encodeGrpcWebFrame(expectedReq));
-        const respMsg = concatBytes(fieldBytes(1, payload), fieldInt64(2, 0), fieldString(3, "sha256:abc"));
-        return new Response(concatBytes(encodeGrpcWebFrame(respMsg), encodeGrpcWebTrailers(GRPC_STATUS_OK)), {
-          status: 200,
-          headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
-        });
+      if (url.endsWith(READ_FILE_PATH)) {
+        const [frame] = splitEnvelopes(body);
+        const req = fromBinary(ReadFileRequestSchema, frame);
+        assert.equal(req.commitId, "sha256:commit1");
+        assert.equal(req.path, "/demo/store/bin.dat");
+        assert.equal(req.slice?.account, "demo");
+        assert.equal(req.slice?.slice, "store");
+        return grpcWebOkResponse(
+          toBinary(
+            ReadFileResponseSchema,
+            create(ReadFileResponseSchema, {
+              data: payload,
+              offset: 0n,
+              contentHash: "sha256:abc",
+            }),
+          ),
+        );
       }
 
       throw new Error(`unexpected URL ${url}`);
@@ -106,6 +131,7 @@ test("Gitslice uploadBlobBinary and readFileBinary use cf.grpcWeb='convert' with
     assert.equal(calls.length, 2);
     for (const c of calls) {
       assert.equal(c.contentType, GRPC_WEB_PROTO_CONTENT_TYPE);
+      assert.equal(c.auth, "Bearer tok-123");
       assert.deepEqual(c.cf, { grpcWeb: "convert" });
     }
   } finally {
@@ -145,64 +171,98 @@ test("Gitslice uploadBlobStream, uploadBlobs, readBlobs, and readBlobStream work
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       assert.deepEqual((init as { cf?: unknown } | undefined)?.cf, { grpcWeb: "convert" });
 
-      if (url.endsWith("/gitslice.core.v1.BlobService/UploadBlobStream")) {
+      if (url.endsWith(UPLOAD_BLOB_STREAM_PATH)) {
         const rawBody = new Uint8Array(await new Response(init?.body).arrayBuffer());
-        const expected = concatBytes(
-          encodeGrpcWebFrame(encodeUploadBlobInitChunk({ account: "demo", slice: "store" }, "sha256:stream", 5)),
-          encodeGrpcWebFrame(encodeUploadBlobDataChunk(new TextEncoder().encode("hel"))),
-          encodeGrpcWebFrame(encodeUploadBlobDataChunk(new TextEncoder().encode("lo"))),
+        const chunks = splitEnvelopes(rawBody).map((frame) => fromBinary(UploadBlobChunkSchema, frame));
+        assert.equal(chunks.length, 3);
+        assert.equal(chunks[0].payload.case, "init");
+        assert.equal(chunks[0].payload.value.slice?.account, "demo");
+        assert.equal(chunks[0].payload.value.slice?.slice, "store");
+        assert.equal(chunks[0].payload.value.contentHash, "sha256:stream");
+        assert.equal(chunks[0].payload.value.size, 5n);
+        assert.equal(chunks[1].payload.case, "data");
+        assert.equal(new TextDecoder().decode(chunks[1].payload.value), "hel");
+        assert.equal(chunks[2].payload.case, "data");
+        assert.equal(new TextDecoder().decode(chunks[2].payload.value), "lo");
+        return grpcWebOkResponse(
+          toBinary(
+            UploadBlobResponseSchema,
+            create(UploadBlobResponseSchema, {
+              blobId: "blob_s",
+              contentHash: "sha256:stream",
+              size: 5n,
+            }),
+          ),
         );
-        assert.deepEqual(rawBody, expected);
-        const resp = concatBytes(fieldString(1, "blob_s"), fieldString(2, "sha256:stream"), fieldInt64(3, 5));
-        return new Response(concatBytes(encodeGrpcWebFrame(resp), encodeGrpcWebTrailers(GRPC_STATUS_OK)), {
-          status: 200,
-          headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
-        });
       }
 
-      if (url.endsWith("/gitslice.core.v1.BlobService/UploadBlobs")) {
-        const rawBody = new Uint8Array(await new Response(init?.body).arrayBuffer());
-        const expectedReq = encodeUploadBlobsRequest({ account: "demo", slice: "store" }, [
-          { data: new TextEncoder().encode("a") },
-          { contentHash: "sha256:b", data: new TextEncoder().encode("bb") },
-        ]);
-        assert.deepEqual(rawBody, encodeGrpcWebFrame(expectedReq));
-        const r1 = concatBytes(fieldString(1, "b1"), fieldString(2, "sha256:a"), fieldInt64(3, 1));
-        const r2 = concatBytes(fieldString(1, "b2"), fieldString(2, "sha256:b"), fieldInt64(3, 2));
-        const resp = concatBytes(fieldBytes(1, r1), fieldBytes(1, r2));
-        return new Response(concatBytes(encodeGrpcWebFrame(resp), encodeGrpcWebTrailers(GRPC_STATUS_OK)), {
-          status: 200,
-          headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
-        });
+      if (url.endsWith(UPLOAD_BLOBS_PATH)) {
+        const [frame] = splitEnvelopes(new Uint8Array(await new Response(init?.body).arrayBuffer()));
+        const req = fromBinary(UploadBlobsRequestSchema, frame);
+        assert.equal(req.slice?.account, "demo");
+        assert.equal(req.blobs.length, 2);
+        assert.equal(new TextDecoder().decode(req.blobs[0].data), "a");
+        assert.equal(req.blobs[1].contentHash, "sha256:b");
+        return grpcWebOkResponse(
+          toBinary(
+            UploadBlobsResponseSchema,
+            create(UploadBlobsResponseSchema, {
+              blobs: [
+                create(UploadBlobResponseSchema, { blobId: "b1", contentHash: "sha256:a", size: 1n }),
+                create(UploadBlobResponseSchema, { blobId: "b2", contentHash: "sha256:b", size: 2n }),
+              ],
+            }),
+          ),
+        );
       }
 
-      if (url.endsWith("/gitslice.core.v1.BlobService/ReadBlobs")) {
-        const rawBody = new Uint8Array(await new Response(init?.body).arrayBuffer());
-        assert.deepEqual(
-          rawBody,
-          encodeGrpcWebFrame(encodeReadBlobsRequest({ account: "demo", slice: "store" }, ["sha256:a", "sha256:missing"])),
+      if (url.endsWith(READ_BLOBS_PATH)) {
+        const [frame] = splitEnvelopes(new Uint8Array(await new Response(init?.body).arrayBuffer()));
+        const req = fromBinary(ReadBlobsRequestSchema, frame);
+        assert.deepEqual(req.contentHashes, ["sha256:a", "sha256:missing"]);
+        return grpcWebOkResponse(
+          toBinary(
+            ReadBlobsResponseSchema,
+            create(ReadBlobsResponseSchema, {
+              blobs: [
+                create(ReadBlobsEntrySchema, {
+                  contentHash: "sha256:a",
+                  data: new TextEncoder().encode("alpha"),
+                }),
+              ],
+              missingHashes: ["sha256:missing"],
+            }),
+          ),
         );
-        const e1 = concatBytes(fieldString(1, "sha256:a"), fieldBytes(2, new TextEncoder().encode("alpha")));
-        const resp = concatBytes(fieldBytes(1, e1), fieldString(2, "sha256:missing"));
-        return new Response(concatBytes(encodeGrpcWebFrame(resp), encodeGrpcWebTrailers(GRPC_STATUS_OK)), {
-          status: 200,
-          headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
-        });
       }
 
-      if (url.endsWith("/gitslice.core.v1.BlobService/ReadBlobStream")) {
-        const rawBody = new Uint8Array(await new Response(init?.body).arrayBuffer());
-        assert.deepEqual(
-          rawBody,
-          encodeGrpcWebFrame(encodeReadBlobStreamRequest({ account: "demo", slice: "store" }, "sha256:a", 0, 0)),
+      if (url.endsWith(READ_BLOB_STREAM_PATH)) {
+        const [frame] = splitEnvelopes(new Uint8Array(await new Response(init?.body).arrayBuffer()));
+        const req = fromBinary(ReadBlobStreamRequestSchema, frame);
+        assert.equal(req.contentHash, "sha256:a");
+        assert.equal(req.offset, 0n);
+        assert.equal(req.length, 0n);
+        const c1 = toBinary(
+          ReadBlobChunkSchema,
+          create(ReadBlobChunkSchema, {
+            data: new TextEncoder().encode("abc"),
+            offset: 0n,
+            contentHash: "sha256:a",
+          }),
         );
-        const c1 = concatBytes(fieldBytes(1, new TextEncoder().encode("abc")), fieldInt64(2, 0), fieldString(3, "sha256:a"));
-        const c2 = concatBytes(fieldBytes(1, new TextEncoder().encode("de")), fieldInt64(2, 3), fieldString(3, "sha256:a"));
+        const c2 = toBinary(
+          ReadBlobChunkSchema,
+          create(ReadBlobChunkSchema, {
+            data: new TextEncoder().encode("de"),
+            offset: 3n,
+            contentHash: "sha256:a",
+          }),
+        );
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
-            controller.enqueue(encodeGrpcWebFrame(c1));
-            controller.enqueue(encodeGrpcWebFrame(c2));
-            controller.enqueue(encodeGrpcWebTrailers(GRPC_STATUS_OK));
+            controller.enqueue(encodeEnvelope(0x00, c1));
+            controller.enqueue(encodeEnvelope(0x00, c2));
+            controller.enqueue(grpcWebTrailerFrame(0));
             controller.close();
           },
         });
@@ -246,11 +306,11 @@ test("Gitslice uploadBlobStream, uploadBlobs, readBlobs, and readBlobStream work
   }
 });
 
-test("Gitslice gRPC maps NOT_FOUND to null on readFileBinary and surfaces UNAVAILABLE errors", async () => {
+test("Gitslice gRPC maps NOT_FOUND to null on readFileBinary and retries UNAVAILABLE errors", async () => {
   const origFetch = globalThis.fetch;
   try {
     globalThis.fetch = async () =>
-      new Response(encodeGrpcWebTrailers(GRPC_STATUS_NOT_FOUND, "file not found"), {
+      new Response(grpcWebTrailerFrame(Code.NotFound, "file not found"), {
         status: 200,
         headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
       });
@@ -259,7 +319,7 @@ test("Gitslice gRPC maps NOT_FOUND to null on readFileBinary and surfaces UNAVAI
     const missing = await client.readFileBinary("sha256:c1", "/demo/store/nope", { account: "demo", slice: "store" });
     assert.equal(missing, null);
 
-    // Trailers-only header error (UNAVAILABLE) retries and maps to GitsliceError.
+    // Trailers-only header error (UNAVAILABLE) retries and succeeds on attempt 2.
     let attempts = 0;
     globalThis.fetch = async () => {
       attempts++;
@@ -268,30 +328,28 @@ test("Gitslice gRPC maps NOT_FOUND to null on readFileBinary and surfaces UNAVAI
           status: 200,
           headers: {
             "content-type": GRPC_WEB_PROTO_CONTENT_TYPE,
-            "grpc-status": String(GRPC_STATUS_UNAVAILABLE),
+            "grpc-status": String(Code.Unavailable),
             "grpc-message": "upstream%20restarting",
           },
         });
       }
-      const resp = concatBytes(fieldString(1, "blob_ok"), fieldString(2, "sha256:ok"), fieldInt64(3, 2));
-      return new Response(concatBytes(encodeGrpcWebFrame(resp), encodeGrpcWebTrailers(GRPC_STATUS_OK)), {
-        status: 200,
-        headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
-      });
+      return grpcWebOkResponse(
+        toBinary(
+          UploadBlobResponseSchema,
+          create(UploadBlobResponseSchema, { blobId: "blob_ok", contentHash: "sha256:ok", size: 2n }),
+        ),
+      );
     };
 
     const retried = await client.uploadBlobBinary({ account: "demo", slice: "store" }, new TextEncoder().encode("ok"));
     assert.equal(attempts, 2);
     assert.equal(retried.blobId, "blob_ok");
 
-    // decodeGrpcWebUnary rejects truncated frames cleanly.
-    assert.throws(() => decodeGrpcWebUnary(new Uint8Array([0, 0, 0, 0, 10, 1, 2])), /truncated/);
-
     // Non-retryable permission error surfaces as GitsliceError without retry.
     let permAttempts = 0;
     globalThis.fetch = async () => {
       permAttempts++;
-      return new Response(encodeGrpcWebTrailers(7, "denied"), {
+      return new Response(grpcWebTrailerFrame(Code.PermissionDenied, "denied"), {
         status: 200,
         headers: { "content-type": GRPC_WEB_PROTO_CONTENT_TYPE },
       });

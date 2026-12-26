@@ -2,11 +2,16 @@
   "name": "gitslice-edge-cache",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.5.0",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-transform-types --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.12.1",
+    "@connectrpc/connect": "^2.1.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250501.0",

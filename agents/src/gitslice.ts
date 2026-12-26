@@ -4,29 +4,21 @@
 // avoid base64 payload overhead and unlock streaming BlobService methods.
 
 import {
-  GRPC_STATUS_NOT_FOUND,
-  GRPC_STATUS_UNAVAILABLE,
-  GrpcStatusError,
-  callGrpcWebClientStream,
-  callGrpcWebServerStream,
-  callGrpcWebUnary,
-  decodeReadBlobChunk,
-  decodeReadBlobsResponse,
-  decodeReadFileResponse,
-  decodeUploadBlobResponse,
-  decodeUploadBlobsResponse,
-  encodeReadBlobStreamRequest,
-  encodeReadBlobsRequest,
-  encodeReadFileRequest,
-  encodeUploadBlobDataChunk,
-  encodeUploadBlobInitChunk,
-  encodeUploadBlobRequest,
-  encodeUploadBlobsRequest,
+  Code,
+  ConnectError,
+  connectCodeToString,
+  createGitsliceGrpcClients,
+  extractConnectErrorHttpStatus,
+  type GitsliceGrpcClients,
   type GrpcReadBlobChunk,
   type GrpcReadBlobsResult,
   type GrpcUploadBlobResult,
   type GrpcUploadBlobsEntry,
 } from "./grpc.ts";
+import type { UploadBlobChunk } from "./gen/proto/core/v1/blob_pb.ts";
+import { create } from "@bufbuild/protobuf";
+import { UploadBlobChunkSchema, UploadBlobInitSchema } from "./gen/proto/core/v1/blob_pb.ts";
+import { SliceRefSchema } from "./gen/proto/core/v1/common_pb.ts";
 
 export interface SliceRef {
   account: string;
@@ -201,12 +193,14 @@ export class Gitslice {
   private readonly token: string;
   private readonly useGrpc: boolean;
   private readonly streamChunkBytes: number;
+  private readonly grpc: GitsliceGrpcClients;
 
   constructor(api: string, token: string, opts: GitsliceOptions = {}) {
     this.api = api.replace(/\/+$/, "");
     this.token = token;
     this.useGrpc = opts.useGrpc ?? false;
     this.streamChunkBytes = opts.streamChunkBytes ?? DEFAULT_STREAM_CHUNK_BYTES;
+    this.grpc = createGitsliceGrpcClients({ baseUrl: this.api, token: this.token });
   }
 
   private async callGrpcRetry<T>(fn: () => Promise<T>): Promise<T> {
@@ -215,11 +209,12 @@ export class Gitslice {
       try {
         return await fn();
       } catch (err) {
-        if (err instanceof GrpcStatusError) {
-          const wrapped = new GitsliceError(err.httpStatus, err.code, err.message);
+        if (err instanceof ConnectError) {
+          const httpStatus = extractConnectErrorHttpStatus(err);
+          const code = connectCodeToString(err.code);
+          const wrapped = new GitsliceError(httpStatus, code, err.rawMessage || code);
           lastError = wrapped;
-          const retryable =
-            err.grpcStatus === GRPC_STATUS_UNAVAILABLE || err.httpStatus === 502 || err.httpStatus === 503;
+          const retryable = err.code === Code.Unavailable || httpStatus === 502 || httpStatus === 503;
           if (!retryable || attempt === 3) {
             throw wrapped;
           }
@@ -279,24 +274,19 @@ export class Gitslice {
   // Binary protobuf BlobService/UploadBlob via Cloudflare Workers gRPC conversion (no base64).
   uploadBlobBinary(slice: SliceRef, data: Uint8Array, contentHash = ""): Promise<GrpcUploadBlobResult> {
     return this.callGrpcRetry(async () => {
-      const raw = await callGrpcWebUnary(
-        `${this.api}/gitslice.core.v1.BlobService/UploadBlob`,
-        this.token,
-        encodeUploadBlobRequest(slice, data, contentHash),
-      );
-      return decodeUploadBlobResponse(raw);
+      const res = await this.grpc.blob.uploadBlob({ slice, data, contentHash });
+      return { blobId: res.blobId, contentHash: res.contentHash, size: Number(res.size) };
     });
   }
 
   // Batched binary BlobService/UploadBlobs via Cloudflare Workers gRPC conversion.
   uploadBlobs(slice: SliceRef, blobs: readonly GrpcUploadBlobsEntry[]): Promise<GrpcUploadBlobResult[]> {
     return this.callGrpcRetry(async () => {
-      const raw = await callGrpcWebUnary(
-        `${this.api}/gitslice.core.v1.BlobService/UploadBlobs`,
-        this.token,
-        encodeUploadBlobsRequest(slice, blobs),
-      );
-      return decodeUploadBlobsResponse(raw);
+      const res = await this.grpc.blob.uploadBlobs({
+        slice,
+        blobs: blobs.map((blob) => ({ contentHash: blob.contentHash ?? "", data: blob.data })),
+      });
+      return res.blobs.map((b) => ({ blobId: b.blobId, contentHash: b.contentHash, size: Number(b.size) }));
     });
   }
 
@@ -307,33 +297,39 @@ export class Gitslice {
     contentHash = "",
     size?: number,
   ): Promise<GrpcUploadBlobResult> {
-    const frames = async function* () {
-      yield encodeUploadBlobInitChunk(slice, contentHash, size);
+    const stream = async function* (): AsyncGenerator<UploadBlobChunk, void, void> {
+      yield create(UploadBlobChunkSchema, {
+        payload: {
+          case: "init",
+          value: create(UploadBlobInitSchema, {
+            slice: create(SliceRefSchema, slice),
+            contentHash,
+            ...(size !== undefined ? { size: BigInt(size) } : {}),
+          }),
+        },
+      });
       for await (const part of chunks) {
         if (part.byteLength > 0) {
-          yield encodeUploadBlobDataChunk(part);
+          yield create(UploadBlobChunkSchema, {
+            payload: { case: "data", value: part },
+          });
         }
       }
     };
     return this.callGrpcRetry(async () => {
-      const raw = await callGrpcWebClientStream(
-        `${this.api}/gitslice.core.v1.BlobService/UploadBlobStream`,
-        this.token,
-        frames(),
-      );
-      return decodeUploadBlobResponse(raw);
+      const res = await this.grpc.blob.uploadBlobStream(stream());
+      return { blobId: res.blobId, contentHash: res.contentHash, size: Number(res.size) };
     });
   }
 
   // Batched binary BlobService/ReadBlobs via Cloudflare Workers gRPC conversion.
   readBlobs(slice: SliceRef, contentHashes: readonly string[]): Promise<GrpcReadBlobsResult> {
     return this.callGrpcRetry(async () => {
-      const raw = await callGrpcWebUnary(
-        `${this.api}/gitslice.core.v1.BlobService/ReadBlobs`,
-        this.token,
-        encodeReadBlobsRequest(slice, contentHashes),
-      );
-      return decodeReadBlobsResponse(raw);
+      const res = await this.grpc.blob.readBlobs({ slice, contentHashes: [...contentHashes] });
+      return {
+        blobs: res.blobs.map((b) => ({ contentHash: b.contentHash, data: b.data })),
+        missingHashes: res.missingHashes,
+      };
     });
   }
 
@@ -344,17 +340,23 @@ export class Gitslice {
     opts: { offset?: number; length?: number } = {},
   ): AsyncGenerator<GrpcReadBlobChunk, void, void> {
     try {
-      const stream = callGrpcWebServerStream(
-        `${this.api}/gitslice.core.v1.BlobService/ReadBlobStream`,
-        this.token,
-        encodeReadBlobStreamRequest(slice, contentHash, opts.offset ?? 0, opts.length ?? 0),
-      );
-      for await (const frame of stream) {
-        yield decodeReadBlobChunk(frame);
+      for await (const chunk of this.grpc.blob.readBlobStream({
+        slice,
+        contentHash,
+        offset: BigInt(opts.offset ?? 0),
+        length: BigInt(opts.length ?? 0),
+      })) {
+        yield {
+          data: chunk.data,
+          offset: Number(chunk.offset),
+          contentHash: chunk.contentHash,
+        };
       }
     } catch (err) {
-      if (err instanceof GrpcStatusError) {
-        throw new GitsliceError(err.httpStatus, err.code, err.message);
+      if (err instanceof ConnectError) {
+        const httpStatus = extractConnectErrorHttpStatus(err);
+        const code = connectCodeToString(err.code);
+        throw new GitsliceError(httpStatus, code, err.rawMessage || code);
       }
       throw err;
     }
@@ -369,12 +371,13 @@ export class Gitslice {
   ): Promise<Uint8Array | null> {
     try {
       return await this.callGrpcRetry(async () => {
-        const raw = await callGrpcWebUnary(
-          `${this.api}/gitslice.core.v1.RepositoryService/ReadFile`,
-          this.token,
-          encodeReadFileRequest({ commitId, path, slice, rootTreeId }),
-        );
-        return decodeReadFileResponse(raw).data;
+        const res = await this.grpc.repository.readFile({
+          commitId,
+          path,
+          slice,
+          rootTreeId: rootTreeId ?? "",
+        });
+        return res.data;
       });
     } catch (err) {
       if (
@@ -383,7 +386,7 @@ export class Gitslice {
       ) {
         return null;
       }
-      if (err instanceof GrpcStatusError && err.grpcStatus === GRPC_STATUS_NOT_FOUND) {
+      if (err instanceof ConnectError && err.code === Code.NotFound) {
         return null;
       }
       throw err;

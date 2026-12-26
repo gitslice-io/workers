@@ -1,22 +1,31 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  GRPC_STATUS_INVALID_ARGUMENT,
+  Code,
+  GRPC_LIST_RELEASES_PATH,
+  GRPC_READ_BLOBS_PATH,
+  GRPC_READ_BLOB_STREAM_PATH,
   GRPC_STATUS_OK,
-  GRPC_STATUS_PERMISSION_DENIED,
-  GRPC_STATUS_RESOURCE_EXHAUSTED,
-  GRPC_STATUS_UNAUTHENTICATED,
-  GRPC_STATUS_UNIMPLEMENTED,
   GRPC_WEB_PROTO_CONTENT_TYPE,
+  ListReleasesRequestSchema,
+  ReadBlobChunkSchema,
+  ReadBlobStreamRequestSchema,
+  ReadBlobsRequestSchema,
+  ReadBlobsResponseSchema,
   concatBytes,
+  create,
   decodeGrpcWebUnary,
-  decodeReadBlobsResponse,
   encodeGrpcWebFrame,
   encodeGrpcWebTrailers,
-  encodeListReleasesRequest,
-  encodeReadBlobStreamRequest,
-  encodeReadBlobsRequest,
+  fromBinary,
+  grpcMethodPath,
+  grpcServicePrefix,
+  toBinary,
 } from "../src/grpc.ts";
+import { CodeIntelService } from "../src/gen/proto/core/v1/codeintel_pb.ts";
+import { SliceRefSchema } from "../src/gen/proto/core/v1/common_pb.ts";
+import { RepositoryService } from "../src/gen/proto/core/v1/repository_pb.ts";
+import { RunnerService } from "../src/gen/proto/core/v1/runner_pb.ts";
 import {
   createEdgeCacheHandler,
   deriveEdgeTokenKeyBytes,
@@ -89,7 +98,7 @@ const BLOB_A = `sha256:${"a".repeat(64)}`;
 const BLOB_B = `sha256:${"b".repeat(64)}`;
 const SECRET = "shared-master-secret-key";
 
-test("gRPC BlobService/ReadBlobs serves allowlisted R2 hits, populates shared cache, and batches partial misses via cf.grpcWeb='convert'", async () => {
+test("gRPC BlobService/ReadBlobs serves allowlisted R2 hits, populates shared cache, and fetches partial misses from origin", async () => {
   const nowMs = Date.UTC(2026, 11, 25, 18, 0, 0);
   const nowSec = Math.floor(nowMs / 1000);
   const keyBytes = (await deriveEdgeTokenKeyBytes(SECRET))!;
@@ -154,33 +163,51 @@ test("gRPC BlobService/ReadBlobs serves allowlisted R2 hits, populates shared ca
   };
 
   // 1. Request BLOB_A only -> R2 hit, zero origin calls.
-  const req1 = new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
-    method: "POST",
-    headers: {
-      "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
-      Authorization: `Bearer ${tokA}`,
-    },
-    body: encodeGrpcWebFrame(encodeReadBlobsRequest({ slice: { account: "gitslice", slice: "cli" }, contentHashes: [BLOB_A] })),
-  });
-  const resp1 = await handler.fetch(req1, env, ctx);
-  await drain();
-  assert.equal(resp1.status, 200);
-  assert.equal(resp1.headers.get("X-Gitslice-Cache"), "R2");
-  assert.equal(originCalls.length, 0);
-  assert.equal(r2Gets, 1);
-  const decoded1 = decodeReadBlobsResponse(decodeGrpcWebUnary(new Uint8Array(await resp1.arrayBuffer()), resp1.headers).message);
-  assert.equal(decoded1.blobs.length, 1);
-  assert.equal(new TextDecoder().decode(decoded1.blobs[0].data), "blob-a-from-r2");
-
-  // 2. Request [BLOB_A, BLOB_B] -> BLOB_A hits caches.default, only BLOB_B goes to origin via cf.grpcWeb='convert'.
-  const req2 = new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
+  const req1 = new Request(`https://objects.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
     method: "POST",
     headers: {
       "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
       Authorization: `Bearer ${tokA}`,
     },
     body: encodeGrpcWebFrame(
-      encodeReadBlobsRequest({ slice: { account: "gitslice", slice: "cli" }, contentHashes: [BLOB_A, BLOB_B] }),
+      toBinary(
+        ReadBlobsRequestSchema,
+        create(ReadBlobsRequestSchema, {
+          slice: create(SliceRefSchema, { account: "gitslice", slice: "cli" }),
+          contentHashes: [BLOB_A],
+        }),
+      ),
+    ),
+  });
+  const resp1 = await handler.fetch(req1, env, ctx);
+  await drain();
+  assert.equal(resp1.status, 200);
+  assert.equal(resp1.headers.get("X-Gitslice-Cache"), "R2");
+  assert.equal(resp1.headers.get("Content-Length"), null);
+  assert.equal(originCalls.length, 0);
+  assert.equal(r2Gets, 1);
+  const decoded1 = fromBinary(
+    ReadBlobsResponseSchema,
+    decodeGrpcWebUnary(new Uint8Array(await resp1.arrayBuffer()), resp1.headers).message,
+  );
+  assert.equal(decoded1.blobs.length, 1);
+  assert.equal(new TextDecoder().decode(decoded1.blobs[0].data), "blob-a-from-r2");
+
+  // 2. Request [BLOB_A, BLOB_B] -> BLOB_A hits caches.default, only BLOB_B fetches from origin.
+  const req2 = new Request(`https://objects.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
+      Authorization: `Bearer ${tokA}`,
+    },
+    body: encodeGrpcWebFrame(
+      toBinary(
+        ReadBlobsRequestSchema,
+        create(ReadBlobsRequestSchema, {
+          slice: create(SliceRefSchema, { account: "gitslice", slice: "cli" }),
+          contentHashes: [BLOB_A, BLOB_B],
+        }),
+      ),
     ),
   });
   const resp2 = await handler.fetch(req2, env, ctx);
@@ -191,7 +218,10 @@ test("gRPC BlobService/ReadBlobs serves allowlisted R2 hits, populates shared ca
   assert.equal(originCalls.length, 1);
   assert.equal(originCalls[0].url, `https://api.gitslice.io/v1/objects/blobs/${BLOB_B}`);
   assert.equal(originCalls[0].auth, `Bearer ${tokA}`);
-  const decoded2 = decodeReadBlobsResponse(decodeGrpcWebUnary(new Uint8Array(await resp2.arrayBuffer()), resp2.headers).message);
+  const decoded2 = fromBinary(
+    ReadBlobsResponseSchema,
+    decodeGrpcWebUnary(new Uint8Array(await resp2.arrayBuffer()), resp2.headers).message,
+  );
   assert.deepEqual(
     decoded2.blobs.map((b) => [b.contentHash, new TextDecoder().decode(b.data)]),
     [
@@ -201,14 +231,20 @@ test("gRPC BlobService/ReadBlobs serves allowlisted R2 hits, populates shared ca
   );
 
   // 3. Third request for [BLOB_A, BLOB_B] is 100% edge cache HIT (zero origin, zero extra R2).
-  const req3 = new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
+  const req3 = new Request(`https://objects.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
     method: "POST",
     headers: {
       "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
       Authorization: `Bearer ${tokA}`,
     },
     body: encodeGrpcWebFrame(
-      encodeReadBlobsRequest({ slice: { account: "gitslice", slice: "cli" }, contentHashes: [BLOB_A, BLOB_B] }),
+      toBinary(
+        ReadBlobsRequestSchema,
+        create(ReadBlobsRequestSchema, {
+          slice: create(SliceRefSchema, { account: "gitslice", slice: "cli" }),
+          contentHashes: [BLOB_A, BLOB_B],
+        }),
+      ),
     ),
   });
   const resp3 = await handler.fetch(req3, env, ctx);
@@ -259,15 +295,20 @@ test("gRPC BlobService/ReadBlobs enforces slice isolation, token scope, and hash
     exp: nowSec + 300,
   });
   const rTree = await handler.fetch(
-    new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
+    new Request(`https://objects.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: `Bearer ${treeTok}` },
-      body: encodeGrpcWebFrame(encodeReadBlobsRequest({ contentHashes: [BLOB_A] })),
+      body: encodeGrpcWebFrame(
+        toBinary(ReadBlobsRequestSchema, create(ReadBlobsRequestSchema, { contentHashes: [BLOB_A] })),
+      ),
     }),
     env,
     ctx,
   );
-  assert.equal(decodeGrpcWebUnary(new Uint8Array(await rTree.arrayBuffer()), rTree.headers).trailers.status, GRPC_STATUS_PERMISSION_DENIED);
+  assert.equal(
+    decodeGrpcWebUnary(new Uint8Array(await rTree.arrayBuffer()), rTree.headers).trailers.status,
+    Code.PermissionDenied,
+  );
 
   // Mismatched SliceRef rejected with PERMISSION_DENIED.
   const blobTok = await mintReadToken(keyBytes, {
@@ -280,43 +321,64 @@ test("gRPC BlobService/ReadBlobs enforces slice isolation, token scope, and hash
     exp: nowSec + 300,
   });
   const rMismatch = await handler.fetch(
-    new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
+    new Request(`https://objects.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: `Bearer ${blobTok}` },
-      body: encodeGrpcWebFrame(encodeReadBlobsRequest({ slice: { account: "other", slice: "priv" }, contentHashes: [BLOB_A] })),
+      body: encodeGrpcWebFrame(
+        toBinary(
+          ReadBlobsRequestSchema,
+          create(ReadBlobsRequestSchema, {
+            slice: create(SliceRefSchema, { account: "other", slice: "priv" }),
+            contentHashes: [BLOB_A],
+          }),
+        ),
+      ),
     }),
     env,
     ctx,
   );
-  assert.equal(decodeGrpcWebUnary(new Uint8Array(await rMismatch.arrayBuffer()), rMismatch.headers).trailers.status, GRPC_STATUS_PERMISSION_DENIED);
+  assert.equal(
+    decodeGrpcWebUnary(new Uint8Array(await rMismatch.arrayBuffer()), rMismatch.headers).trailers.status,
+    Code.PermissionDenied,
+  );
 
   // Invalid hash rejected with INVALID_ARGUMENT.
   const rBadHash = await handler.fetch(
-    new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
+    new Request(`https://objects.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: `Bearer ${blobTok}` },
-      body: encodeGrpcWebFrame(encodeReadBlobsRequest({ contentHashes: ["not-a-sha256"] })),
+      body: encodeGrpcWebFrame(
+        toBinary(ReadBlobsRequestSchema, create(ReadBlobsRequestSchema, { contentHashes: ["not-a-sha256"] })),
+      ),
     }),
     env,
     ctx,
   );
-  assert.equal(decodeGrpcWebUnary(new Uint8Array(await rBadHash.arrayBuffer()), rBadHash.headers).trailers.status, GRPC_STATUS_INVALID_ARGUMENT);
+  assert.equal(
+    decodeGrpcWebUnary(new Uint8Array(await rBadHash.arrayBuffer()), rBadHash.headers).trailers.status,
+    Code.InvalidArgument,
+  );
 
   // Missing token rejected with UNAUTHENTICATED when passthrough is disabled.
   const rNoTok = await handler.fetch(
-    new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
+    new Request(`https://objects.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
-      body: encodeGrpcWebFrame(encodeReadBlobsRequest({ contentHashes: [BLOB_A] })),
+      body: encodeGrpcWebFrame(
+        toBinary(ReadBlobsRequestSchema, create(ReadBlobsRequestSchema, { contentHashes: [BLOB_A] })),
+      ),
     }),
     env,
     ctx,
   );
-  assert.equal(decodeGrpcWebUnary(new Uint8Array(await rNoTok.arrayBuffer()), rNoTok.headers).trailers.status, GRPC_STATUS_UNAUTHENTICATED);
+  assert.equal(
+    decodeGrpcWebUnary(new Uint8Array(await rNoTok.arrayBuffer()), rNoTok.headers).trailers.status,
+    Code.Unauthenticated,
+  );
   assert.equal(originCalls, 0);
 });
 
-test("gRPC BlobService/ReadBlobStream serves sliced range chunks from edge cache and proxies misses via cf.grpcWeb='convert'", async () => {
+test("gRPC BlobService/ReadBlobStream serves sliced range chunks from edge cache and streams misses from origin", async () => {
   const nowMs = Date.UTC(2026, 11, 25, 18, 0, 0);
   const nowSec = Math.floor(nowMs / 1000);
   const keyBytes = (await deriveEdgeTokenKeyBytes(SECRET))!;
@@ -371,11 +433,19 @@ test("gRPC BlobService/ReadBlobStream serves sliced range chunks from edge cache
 
   // Edge R2 hit with offset=5, length=8 -> "56789abc".
   const respHit = await handler.fetch(
-    new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobStream", {
+    new Request(`https://objects.gitslice.io${GRPC_READ_BLOB_STREAM_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: `Bearer ${tok}` },
       body: encodeGrpcWebFrame(
-        encodeReadBlobStreamRequest({ slice: { account: "gitslice", slice: "cli" }, contentHash: BLOB_A, offset: 5, length: 8 }),
+        toBinary(
+          ReadBlobStreamRequestSchema,
+          create(ReadBlobStreamRequestSchema, {
+            slice: create(SliceRefSchema, { account: "gitslice", slice: "cli" }),
+            contentHash: BLOB_A,
+            offset: 5n,
+            length: 8n,
+          }),
+        ),
       ),
     }),
     env,
@@ -387,15 +457,26 @@ test("gRPC BlobService/ReadBlobStream serves sliced range chunks from edge cache
   const { dataFrames, trailerStatus } = decodeAllGrpcWebFrames(new Uint8Array(await respHit.arrayBuffer()));
   assert.equal(trailerStatus, GRPC_STATUS_OK);
   assert.equal(dataFrames.length, 1);
-  assert.ok(new TextDecoder().decode(dataFrames[0]).includes("56789abc"));
+  const chunkHit = fromBinary(ReadBlobChunkSchema, dataFrames[0]);
+  assert.equal(chunkHit.offset, 5n);
+  assert.equal(chunkHit.contentHash, BLOB_A);
+  assert.equal(new TextDecoder().decode(chunkHit.data), "56789abc");
 
-  // Miss on BLOB_B streams through origin with cf.grpcWeb='convert'.
+  // Miss on BLOB_B fetches from origin's /v1/objects/blobs/{id} endpoint and streams ReadBlobChunk.
   const respMiss = await handler.fetch(
-    new Request("https://objects.gitslice.io/gitslice.core.v1.BlobService/ReadBlobStream", {
+    new Request(`https://objects.gitslice.io${GRPC_READ_BLOB_STREAM_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: `Bearer ${tok}` },
       body: encodeGrpcWebFrame(
-        encodeReadBlobStreamRequest({ slice: { account: "gitslice", slice: "cli" }, contentHash: BLOB_B, offset: 0, length: 0 }),
+        toBinary(
+          ReadBlobStreamRequestSchema,
+          create(ReadBlobStreamRequestSchema, {
+            slice: create(SliceRefSchema, { account: "gitslice", slice: "cli" }),
+            contentHash: BLOB_B,
+            offset: 0n,
+            length: 0n,
+          }),
+        ),
       ),
     }),
     env,
@@ -406,12 +487,16 @@ test("gRPC BlobService/ReadBlobStream serves sliced range chunks from edge cache
   assert.equal(originStreamUrl, `https://api.gitslice.io/v1/objects/blobs/${BLOB_B}`);
   const missDecoded = decodeAllGrpcWebFrames(new Uint8Array(await respMiss.arrayBuffer()));
   assert.equal(missDecoded.trailerStatus, GRPC_STATUS_OK);
-  assert.ok(new TextDecoder().decode(missDecoded.dataFrames[0]).includes("from-origin"));
+  const chunkMiss = fromBinary(ReadBlobChunkSchema, missDecoded.dataFrames[0]);
+  assert.equal(chunkMiss.offset, 0n);
+  assert.equal(chunkMiss.contentHash, BLOB_B);
+  assert.equal(new TextDecoder().decode(chunkMiss.data), "from-origin");
 });
 
 test("non-intercepted gRPC RPCs fail closed by default and passthrough via cf.grpcWeb='convert' when ENABLE_GRPC_PASSTHROUGH='true'", async () => {
   const { ctx } = makeCtx();
   let proxied: { url: string; cf: unknown; auth: string | null } | null = null;
+  const runnerConnectPath = grpcMethodPath(RunnerService.method.connect);
 
   const handler = createEdgeCacheHandler({
     fetchImpl: async (input, init) => {
@@ -429,7 +514,7 @@ test("non-intercepted gRPC RPCs fail closed by default and passthrough via cf.gr
 
   // Disabled by default -> UNIMPLEMENTED, never calls origin.
   const disabledResp = await handler.fetch(
-    new Request("https://objects.gitslice.io/gitslice.core.v1.RunnerService/Connect", {
+    new Request(`https://objects.gitslice.io${runnerConnectPath}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer regular-api-key" },
       body: encodeGrpcWebFrame(new Uint8Array(0)),
@@ -439,13 +524,13 @@ test("non-intercepted gRPC RPCs fail closed by default and passthrough via cf.gr
   );
   assert.equal(
     decodeGrpcWebUnary(new Uint8Array(await disabledResp.arrayBuffer()), disabledResp.headers).trailers.status,
-    GRPC_STATUS_UNIMPLEMENTED,
+    Code.Unimplemented,
   );
   assert.equal(proxied, null);
 
   // Enabled -> transparently proxies to origin with cf.grpcWeb='convert'.
   const enabledResp = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.RunnerService/Connect", {
+    new Request(`https://api.gitslice.io${runnerConnectPath}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer regular-api-key" },
       body: encodeGrpcWebFrame(new Uint8Array(0)),
@@ -456,7 +541,7 @@ test("non-intercepted gRPC RPCs fail closed by default and passthrough via cf.gr
   assert.equal(enabledResp.status, 200);
   assert.equal(enabledResp.headers.get("X-Gitslice-Cache"), "BYPASS");
   assert.deepEqual(proxied, {
-    url: "https://origin.gitslice.internal/gitslice.core.v1.RunnerService/Connect",
+    url: `https://origin.gitslice.internal${runnerConnectPath}`,
     cf: { grpcWeb: "convert" },
     auth: "Bearer regular-api-key",
   });
@@ -485,12 +570,19 @@ test("gRPC public ReleaseService/ListReleases caches unauthenticated non-draft r
     GRPC_PUBLIC_CACHE_TTL_SEC: "60",
   };
   const publicReqBody = encodeGrpcWebFrame(
-    encodeListReleasesRequest({ slice: { account: "gitslice", slice: "cli" }, includeDrafts: false, limit: 10 }),
+    toBinary(
+      ListReleasesRequestSchema,
+      create(ListReleasesRequestSchema, {
+        slice: create(SliceRefSchema, { account: "gitslice", slice: "cli" }),
+        includeDrafts: false,
+        limit: 10,
+      }),
+    ),
   );
 
-  // 1. First public call -> MISS + cached at edge.
+  // 1. First public call -> MISS + cached at edge (and streaming response with no Content-Length).
   const r1 = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
+    new Request(`https://api.gitslice.io${GRPC_LIST_RELEASES_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
       body: publicReqBody,
@@ -500,11 +592,13 @@ test("gRPC public ReleaseService/ListReleases caches unauthenticated non-draft r
   );
   await drain();
   assert.equal(r1.headers.get("X-Gitslice-Cache"), "MISS");
+  assert.equal(r1.headers.get("Content-Length"), null);
+  assert.equal(r1.headers.get("Cache-Control"), "no-store");
   assert.equal(originCalls, 1);
 
   // 2. Second identical public call -> HIT from edge cache, zero origin call.
   const r2 = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
+    new Request(`https://api.gitslice.io${GRPC_LIST_RELEASES_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
       body: publicReqBody,
@@ -513,6 +607,8 @@ test("gRPC public ReleaseService/ListReleases caches unauthenticated non-draft r
     ctx,
   );
   assert.equal(r2.headers.get("X-Gitslice-Cache"), "HIT");
+  assert.equal(r2.headers.get("Content-Length"), null);
+  assert.equal(r2.headers.get("Cache-Control"), "no-store");
   assert.equal(originCalls, 1);
   assert.equal(
     new TextDecoder().decode(decodeGrpcWebUnary(new Uint8Array(await r2.arrayBuffer()), r2.headers).message),
@@ -521,7 +617,7 @@ test("gRPC public ReleaseService/ListReleases caches unauthenticated non-draft r
 
   // 3. Authenticated request bypasses public cache.
   const rAuth = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
+    new Request(`https://api.gitslice.io${GRPC_LIST_RELEASES_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer user-tok" },
       body: publicReqBody,
@@ -534,10 +630,17 @@ test("gRPC public ReleaseService/ListReleases caches unauthenticated non-draft r
 
   // 4. include_drafts=true bypasses public cache even without Authorization.
   const draftReqBody = encodeGrpcWebFrame(
-    encodeListReleasesRequest({ slice: { account: "gitslice", slice: "cli" }, includeDrafts: true, limit: 10 }),
+    toBinary(
+      ListReleasesRequestSchema,
+      create(ListReleasesRequestSchema, {
+        slice: create(SliceRefSchema, { account: "gitslice", slice: "cli" }),
+        includeDrafts: true,
+        limit: 10,
+      }),
+    ),
   );
   const rDraft = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
+    new Request(`https://api.gitslice.io${GRPC_LIST_RELEASES_PATH}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
       body: draftReqBody,
@@ -556,213 +659,10 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
   const { ctx } = makeCtx();
   const seenOrigins: string[] = [];
 
-  const handler = createEdgeCacheHandler({
-    nowMs: () => nowMs,
-    fetchImpl: async (input) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      seenOrigins.push(url);
-      return new Response(encodeGrpcWebTrailers(GRPC_STATUS_OK), {
-        status: 200,
-        headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
-      });
-    },
-  });
-
-  const env: Env = {
-    ORIGIN_URL: "https://api.gitslice.io",
-    SECRETS_KEY: SECRET,
-    ENABLE_GRPC_PASSTHROUGH: "true",
-    GRPC_ROUTE_OVERRIDES: JSON.stringify({
-      "/gitslice.core.v1.CodeIntelService/": "https://codeintel.internal",
-      "/gitslice.core.v1.RepositoryService/SearchCode": "https://search.internal",
-    }),
-  };
-
-  // 1. Malformed empty Bearer header rejected at edge without calling origin.
-  const rBadAuth = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.RepositoryService/GetRef", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer   " },
-      body: encodeGrpcWebFrame(new Uint8Array(0)),
-    }),
-    env,
-    ctx,
-  );
-  assert.equal(
-    decodeGrpcWebUnary(new Uint8Array(await rBadAuth.arrayBuffer()), rBadAuth.headers).trailers.status,
-    GRPC_STATUS_UNAUTHENTICATED,
-  );
-  assert.equal(seenOrigins.length, 0);
-
-  // 2. Rate limiter rejection returns RESOURCE_EXHAUSTED without calling origin.
-  const rLimited = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.RepositoryService/GetRef", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, "CF-Connecting-IP": "1.2.3.4" },
-      body: encodeGrpcWebFrame(new Uint8Array(0)),
-    }),
-    {
-      ...env,
-      GRPC_RATE_LIMITER: {
-        async limit({ key }) {
-          assert.equal(key, "1.2.3.4:gitslice.core.v1.RepositoryService");
-          return { success: false };
-        },
-      },
-    },
-    ctx,
-  );
-  assert.equal(
-    decodeGrpcWebUnary(new Uint8Array(await rLimited.arrayBuffer()), rLimited.headers).trailers.status,
-    GRPC_STATUS_RESOURCE_EXHAUSTED,
-  );
-  assert.equal(seenOrigins.length, 0);
-
-  // 3. Service prefix & exact method route overrides direct traffic to alternate origins.
-  await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.CodeIntelService/SearchSymbols", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer ok" },
-      body: encodeGrpcWebFrame(new Uint8Array(0)),
-    }),
-    env,
-    ctx,
-  );
-  await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.RepositoryService/SearchCode", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer ok" },
-      body: encodeGrpcWebFrame(new Uint8Array(0)),
-    }),
-    env,
-    ctx,
-  );
-  assert.deepEqual(seenOrigins, [
-    "https://codeintel.internal/gitslice.core.v1.CodeIntelService/SearchSymbols",
-    "https://search.internal/gitslice.core.v1.RepositoryService/SearchCode",
-  ]);
-
-  // 4. Compressed (zstd) BlobService/ReadBlobs cleanly bypasses edge decoding to origin.
-  const tok = await mintReadToken(keyBytes, {
-    v: 1,
-    acct: "gitslice",
-    slc: "cli",
-    sid: "slc_cli",
-    kind: "blobs",
-    iat: nowSec,
-    exp: nowSec + 300,
-  });
-  const rZstd = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
-      method: "POST",
-      headers: {
-        "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
-        "grpc-encoding": "zstd",
-        Authorization: `Bearer ${tok}`,
-      },
-      body: encodeGrpcWebFrame(new Uint8Array([1, 2, 3]), 0x01),
-    }),
-    env,
-    ctx,
-  );
-  assert.equal(rZstd.headers.get("X-Gitslice-Cache"), "BYPASS");
-  assert.equal(seenOrigins.length, 3);
-  assert.equal(seenOrigins[2], "https://api.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs");
-});
-
-test("gRPC public ReleaseService/ListReleases caches unauthenticated non-draft reads and bypasses auth/drafts", async () => {
-  const cache = new MemoryCache();
-  const { ctx, drain } = makeCtx();
-  let originCalls = 0;
-
-  const handler = createEdgeCacheHandler({
-    cache,
-    fetchImpl: async () => {
-      originCalls++;
-      const payload = new TextEncoder().encode(`release-payload-${originCalls}`);
-      return new Response(concatBytes(encodeGrpcWebFrame(payload), encodeGrpcWebTrailers(GRPC_STATUS_OK)), {
-        status: 200,
-        headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
-      });
-    },
-  });
-
-  const env: Env = {
-    ORIGIN_URL: "https://api.gitslice.io",
-    ENABLE_GRPC_PASSTHROUGH: "true",
-    GRPC_PUBLIC_CACHE_TTL_SEC: "60",
-  };
-  const publicReqBody = encodeGrpcWebFrame(
-    encodeListReleasesRequest({ slice: { account: "gitslice", slice: "cli" }, includeDrafts: false, limit: 10 }),
-  );
-
-  // 1. First public call -> MISS + cached at edge.
-  const r1 = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
-      body: publicReqBody,
-    }),
-    env,
-    ctx,
-  );
-  await drain();
-  assert.equal(r1.headers.get("X-Gitslice-Cache"), "MISS");
-  assert.equal(originCalls, 1);
-
-  // 2. Second identical public call -> HIT from edge cache, zero origin call.
-  const r2 = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
-      body: publicReqBody,
-    }),
-    env,
-    ctx,
-  );
-  assert.equal(r2.headers.get("X-Gitslice-Cache"), "HIT");
-  assert.equal(originCalls, 1);
-  assert.equal(
-    new TextDecoder().decode(decodeGrpcWebUnary(new Uint8Array(await r2.arrayBuffer()), r2.headers).message),
-    "release-payload-1",
-  );
-
-  // 3. Authenticated request bypasses public cache.
-  const rAuth = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer user-tok" },
-      body: publicReqBody,
-    }),
-    env,
-    ctx,
-  );
-  assert.equal(rAuth.headers.get("X-Gitslice-Cache"), "BYPASS");
-  assert.equal(originCalls, 2);
-
-  // 4. include_drafts=true bypasses public cache even without Authorization.
-  const draftReqBody = encodeGrpcWebFrame(
-    encodeListReleasesRequest({ slice: { account: "gitslice", slice: "cli" }, includeDrafts: true, limit: 10 }),
-  );
-  const rDraft = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.ReleaseService/ListReleases", {
-      method: "POST",
-      headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE },
-      body: draftReqBody,
-    }),
-    env,
-    ctx,
-  );
-  assert.equal(rDraft.headers.get("X-Gitslice-Cache"), "BYPASS");
-  assert.equal(originCalls, 3);
-});
-
-test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zstd compression bypass", async () => {
-  const nowMs = Date.UTC(2026, 11, 25, 18, 0, 0);
-  const nowSec = Math.floor(nowMs / 1000);
-  const keyBytes = (await deriveEdgeTokenKeyBytes(SECRET))!;
-  const { ctx } = makeCtx();
-  const seenOrigins: string[] = [];
+  const codeIntelPrefix = grpcServicePrefix(CodeIntelService);
+  const searchSymbolsPath = grpcMethodPath(CodeIntelService.method.searchSymbols);
+  const searchCodePath = grpcMethodPath(RepositoryService.method.searchCode);
+  const getRefPath = grpcMethodPath(RepositoryService.method.getRef);
 
   const handler = createEdgeCacheHandler({
     nowMs: () => nowMs,
@@ -781,14 +681,14 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
     SECRETS_KEY: SECRET,
     ENABLE_GRPC_PASSTHROUGH: "true",
     GRPC_ROUTE_OVERRIDES: JSON.stringify({
-      "/gitslice.core.v1.CodeIntelService/": "https://codeintel.internal",
-      "/gitslice.core.v1.RepositoryService/SearchCode": "https://search.internal",
+      [codeIntelPrefix]: "https://codeintel.internal",
+      [searchCodePath]: "https://search.internal",
     }),
   };
 
   // 1. Malformed empty Bearer header rejected at edge without calling origin.
   const rBadAuth = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.RepositoryService/GetRef", {
+    new Request(`https://api.gitslice.io${getRefPath}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer   " },
       body: encodeGrpcWebFrame(new Uint8Array(0)),
@@ -798,13 +698,13 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
   );
   assert.equal(
     decodeGrpcWebUnary(new Uint8Array(await rBadAuth.arrayBuffer()), rBadAuth.headers).trailers.status,
-    GRPC_STATUS_UNAUTHENTICATED,
+    Code.Unauthenticated,
   );
   assert.equal(seenOrigins.length, 0);
 
   // 2. Rate limiter rejection returns RESOURCE_EXHAUSTED without calling origin.
   const rLimited = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.RepositoryService/GetRef", {
+    new Request(`https://api.gitslice.io${getRefPath}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, "CF-Connecting-IP": "1.2.3.4" },
       body: encodeGrpcWebFrame(new Uint8Array(0)),
@@ -813,7 +713,7 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
       ...env,
       GRPC_RATE_LIMITER: {
         async limit({ key }) {
-          assert.equal(key, "1.2.3.4:gitslice.core.v1.RepositoryService");
+          assert.equal(key, `1.2.3.4:${RepositoryService.typeName}`);
           return { success: false };
         },
       },
@@ -822,13 +722,13 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
   );
   assert.equal(
     decodeGrpcWebUnary(new Uint8Array(await rLimited.arrayBuffer()), rLimited.headers).trailers.status,
-    GRPC_STATUS_RESOURCE_EXHAUSTED,
+    Code.ResourceExhausted,
   );
   assert.equal(seenOrigins.length, 0);
 
   // 3. Service prefix & exact method route overrides direct traffic to alternate origins.
   await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.CodeIntelService/SearchSymbols", {
+    new Request(`https://api.gitslice.io${searchSymbolsPath}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer ok" },
       body: encodeGrpcWebFrame(new Uint8Array(0)),
@@ -837,7 +737,7 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
     ctx,
   );
   await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.RepositoryService/SearchCode", {
+    new Request(`https://api.gitslice.io${searchCodePath}`, {
       method: "POST",
       headers: { "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE, Authorization: "Bearer ok" },
       body: encodeGrpcWebFrame(new Uint8Array(0)),
@@ -846,8 +746,8 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
     ctx,
   );
   assert.deepEqual(seenOrigins, [
-    "https://codeintel.internal/gitslice.core.v1.CodeIntelService/SearchSymbols",
-    "https://search.internal/gitslice.core.v1.RepositoryService/SearchCode",
+    `https://codeintel.internal${searchSymbolsPath}`,
+    `https://search.internal${searchCodePath}`,
   ]);
 
   // 4. Compressed (zstd) BlobService/ReadBlobs cleanly bypasses edge decoding to origin.
@@ -861,7 +761,7 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
     exp: nowSec + 300,
   });
   const rZstd = await handler.fetch(
-    new Request("https://api.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs", {
+    new Request(`https://api.gitslice.io${GRPC_READ_BLOBS_PATH}`, {
       method: "POST",
       headers: {
         "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
@@ -875,5 +775,5 @@ test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zst
   );
   assert.equal(rZstd.headers.get("X-Gitslice-Cache"), "BYPASS");
   assert.equal(seenOrigins.length, 3);
-  assert.equal(seenOrigins[2], "https://api.gitslice.io/gitslice.core.v1.BlobService/ReadBlobs");
+  assert.equal(seenOrigins[2], `https://api.gitslice.io${GRPC_READ_BLOBS_PATH}`);
 });
