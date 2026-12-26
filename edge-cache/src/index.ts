@@ -5,45 +5,34 @@
 // from Cloudflare's edge cache (caches.default) and an optional R2 bucket
 // (OBJECTS_BUCKET), and falls back to ORIGIN_URL on miss.
 //
-// Also supports native gRPC over Cloudflare Workers (gRPC <-> gRPC-Web edge
-// conversion): intercepts BlobService/{ReadBlobs,ReadBlobStream} for edge-cached
-// / R2-backed blob reads and optionally proxies all other gRPC RPCs (including
-// full-duplex bidirectional streaming) to ORIGIN_URL via `cf: { grpcWeb: "convert" }`.
+// Also provides thin, stateless native gRPC edge middleware over Cloudflare
+// Workers (gRPC <-> gRPC-Web edge conversion): edge auth header hygiene,
+// optional rate limiting, opaque edge caching for unauthenticated public
+// ReleaseService/{GetRelease,ListReleases} reads, per-service/method route
+// overrides, and optional transparent passthrough (including full-duplex
+// bidirectional streaming) to ORIGIN_URL via `cf: { grpcWeb: "convert" }`.
+// Immutable blob/tree caching stays strictly on HTTP `/v1/objects/*` so there
+// is a single cached object data plane with zero duplicated BlobService logic.
 
 import {
-  BLOB_STREAM_CHUNK_BYTES,
   Code,
   GRPC_GET_RELEASE_PATH,
   GRPC_LIST_RELEASES_PATH,
-  GRPC_READ_BLOBS_PATH,
-  GRPC_READ_BLOB_STREAM_PATH,
   GRPC_STATUS_OK,
   GRPC_WEB_PROTO_CONTENT_TYPE,
   ListReleasesRequestSchema,
-  ReadBlobStreamRequestSchema,
-  ReadBlobsEntrySchema,
-  ReadBlobsRequestSchema,
-  ReadBlobsResponseSchema,
   bytesToReadableStream,
-  create,
   decodeGrpcWebUnary,
-  encodeGrpcWebFrame,
-  encodeGrpcWebTrailers,
-  encodeReadBlobChunkMessage,
   fromBinary,
   grpcConvertInit,
   grpcWebErrorResponse,
-  grpcWebUnaryResponse,
   hasCompressedGrpcWebFrame,
   isCompressedGrpcEncoding,
   isGrpcWebContentType,
   resolveGrpcUpstreamOrigin,
   sha256Hex,
-  toBinary,
   validateAuthorizationHeader,
   type RateLimiterLike,
-  type ReadBlobsEntry,
-  type SliceRef,
 } from "./grpc.ts";
 
 export type EdgeObjectKind = "all" | "blobs" | "trees";
@@ -90,9 +79,8 @@ export interface Env {
   OBJECTS_BUCKET?: R2BucketLike;
   OBJECTS_PREFIX?: string;
   ALLOW_DIRECT_R2_UNSCOPED?: string;
-  // When "true", transparently proxy non-intercepted /gitslice.* gRPC-Web
-  // requests (and BlobService requests carrying standard non-gse1 bearer keys)
-  // to ORIGIN_URL using Cloudflare's `cf: { grpcWeb: "convert" }`.
+  // When "true", transparently proxy non-cached /gitslice.* gRPC-Web
+  // requests to ORIGIN_URL using Cloudflare's `cf: { grpcWeb: "convert" }`.
   ENABLE_GRPC_PASSTHROUGH?: string;
   // Optional JSON map of gRPC method or service prefix -> upstream origin URL
   // (e.g. '{"/gitslice.core.v1.CodeIntelService/":"https://codeintel.internal"}').
@@ -431,7 +419,7 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
       // Native gRPC over Cloudflare Workers (Cloudflare converts inbound HTTP/2
       // `application/grpc` to `application/grpc-web+proto` before calling fetch()).
       if (request.method === "POST" && pathname.startsWith("/gitslice.") && isGrpcWebContentType(request.headers.get("Content-Type"))) {
-        return handleGrpcWebRequest(request, pathname, origin, env, ctx, deps, fetchFn, nowFn);
+        return handleGrpcWebRequest(request, pathname, origin, env, ctx, deps, fetchFn);
       }
 
       // Token mint endpoint: pass straight through to origin with normal auth; never cache.
@@ -718,8 +706,6 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
   };
 }
 
-const MAX_GRPC_READ_BLOBS_COUNT = 1000;
-const MAX_GRPC_CACHED_BLOB_BYTES = 16 * 1024 * 1024;
 const DEFAULT_GRPC_PUBLIC_CACHE_TTL_SEC = 60;
 const MAX_GRPC_PUBLIC_CACHE_TTL_SEC = 600;
 const MAX_GRPC_PUBLIC_CACHE_RESP_BYTES = 2 * 1024 * 1024;
@@ -737,98 +723,6 @@ function grpcRateLimitKey(request: Request, pathname: string): string {
     "unknown";
   const service = pathname.split("/", 3)[1] ?? "gitslice";
   return `${ip}:${service}`;
-}
-
-function sliceRefMatchesClaims(claims: EdgeReadClaims, slice: SliceRef | undefined): boolean {
-  if (!slice) return true;
-  if (slice.account && slice.account.trim() && slice.account.trim() !== claims.acct) {
-    return false;
-  }
-  if (claims.slc && slice.slice && slice.slice.trim() && slice.slice.trim() !== claims.slc) {
-    return false;
-  }
-  return true;
-}
-
-function blobCacheKey(sliceID: string, hash: string): Request {
-  return new Request(
-    `https://edge-cache.gitslice.internal/v1/objects/blobs/${encodeURIComponent(sliceID)}/${hash}`,
-    { method: "GET" },
-  );
-}
-
-async function readR2ObjectBytes(obj: R2ObjectBodyLike): Promise<Uint8Array<ArrayBuffer>> {
-  if (typeof obj.arrayBuffer === "function") {
-    return new Uint8Array(await obj.arrayBuffer());
-  }
-  if (obj.body instanceof Uint8Array) {
-    const out = new Uint8Array(new ArrayBuffer(obj.body.byteLength));
-    out.set(obj.body);
-    return out;
-  }
-  if (obj.body instanceof ArrayBuffer) {
-    return new Uint8Array(obj.body.slice(0));
-  }
-  if (typeof obj.body === "string") {
-    const encoded = textEncoder.encode(obj.body);
-    const out = new Uint8Array(new ArrayBuffer(encoded.byteLength));
-    out.set(encoded);
-    return out;
-  }
-  if (obj.body) {
-    return new Uint8Array(await new Response(obj.body).arrayBuffer());
-  }
-  return new Uint8Array(new ArrayBuffer(0));
-}
-
-function putBlobInEdgeCache(
-  cache: EdgeCacheLike | undefined,
-  ctx: ExecutionContextLike,
-  sliceID: string,
-  hash: string,
-  bytes: Uint8Array,
-): void {
-  if (!cache || bytes.byteLength > MAX_GRPC_CACHED_BLOB_BYTES) return;
-  const copy = new Uint8Array(new ArrayBuffer(bytes.byteLength));
-  copy.set(bytes);
-  const headers = new Headers({
-    "Content-Type": "application/octet-stream",
-    "Cache-Control": INTERNAL_CACHE_CONTROL,
-    ETag: `"${hash}"`,
-    "Content-Length": String(copy.byteLength),
-    Vary: "Accept-Encoding",
-    "X-Content-Type-Options": "nosniff",
-  });
-  ctx.waitUntil(
-    cache.put(blobCacheKey(sliceID, hash), new Response(copy, { status: 200, headers })).catch(() => {}),
-  );
-}
-
-async function lookupBlobAtEdge(
-  hash: string,
-  claims: EdgeReadClaims,
-  env: Env,
-  cache: EdgeCacheLike | undefined,
-  ctx: ExecutionContextLike,
-): Promise<{ data: Uint8Array; source: "HIT" | "R2" } | null> {
-  if (cache) {
-    const cached = await cache.match(blobCacheKey(claims.sid, hash));
-    if (cached && cached.status === 200) {
-      return { data: new Uint8Array(await cached.arrayBuffer()), source: "HIT" };
-    }
-  }
-  const explicitAllowlisted = Array.isArray(claims.objs) && claims.objs.includes(hash);
-  const allowDirectR2 =
-    Boolean(env.OBJECTS_BUCKET) && (explicitAllowlisted || env.ALLOW_DIRECT_R2_UNSCOPED === "true");
-  if (allowDirectR2 && env.OBJECTS_BUCKET) {
-    const obj = await env.OBJECTS_BUCKET.get(objectStorageKey("blobs", hash, env.OBJECTS_PREFIX ?? ""));
-    if (obj) {
-      const data = await readR2ObjectBytes(obj);
-      putBlobInEdgeCache(cache, ctx, claims.sid, hash, data);
-      return { data, source: "R2" };
-    }
-  }
-  return null;
 }
 
 function buildGrpcProxyHeaders(request: Request): Headers {
@@ -890,7 +784,6 @@ async function handleGrpcWebRequest(
   ctx: ExecutionContextLike,
   deps: HandlerDeps,
   fetchFn: typeof fetch,
-  nowFn: () => number,
 ): Promise<Response> {
   // 1. Edge auth header hygiene check before touching rate limits or origin.
   const authCheck = validateAuthorizationHeader(request.headers.get("Authorization"));
@@ -908,15 +801,16 @@ async function handleGrpcWebRequest(
 
   const allowPassthrough = env.ENABLE_GRPC_PASSTHROUGH === "true";
   const targetOrigin = resolveGrpcUpstreamOrigin(pathname, origin, env.GRPC_ROUTE_OVERRIDES);
-  const isBlobRead = pathname === GRPC_READ_BLOBS_PATH || pathname === GRPC_READ_BLOB_STREAM_PATH;
   const isPublicReleaseRead = pathname === GRPC_GET_RELEASE_PATH || pathname === GRPC_LIST_RELEASES_PATH;
-  const token = extractCapabilityToken(request);
+  const hasAuth =
+    Boolean(request.headers.get("Authorization")?.trim()) ||
+    Boolean(request.headers.get("X-Gitslice-Edge-Token")?.trim());
 
-  // 3. Unauthenticated public ReleaseService/{GetRelease,ListReleases} edge caching.
+  // 3. Opaque edge caching for unauthenticated public ReleaseService/{GetRelease,ListReleases}.
   if (isPublicReleaseRead) {
     const publicTtlSec = parsePublicCacheTtlSec(env.GRPC_PUBLIC_CACHE_TTL_SEC);
     const cache = deps.cache ?? defaultEdgeCache();
-    if (!token && publicTtlSec > 0 && !isCompressedGrpcEncoding(request.headers)) {
+    if (!hasAuth && publicTtlSec > 0 && !isCompressedGrpcEncoding(request.headers)) {
       const rawReqBody = new Uint8Array(await request.arrayBuffer());
       if (!hasCompressedGrpcWebFrame(rawReqBody)) {
         let canCache = true;
@@ -1011,288 +905,11 @@ async function handleGrpcWebRequest(
     return grpcWebErrorResponse(Code.Unimplemented, "gRPC passthrough is not enabled on this gateway");
   }
 
-  if (!isBlobRead) {
-    if (allowPassthrough) {
-      return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
-    }
-    return grpcWebErrorResponse(Code.Unimplemented, "gRPC passthrough is not enabled on this gateway");
+  // 4. All other gRPC RPCs transparently proxy when passthrough is enabled, or fail closed.
+  if (allowPassthrough) {
+    return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
   }
-
-  const isCapabilityToken = token.startsWith(`${TOKEN_PREFIX}.`);
-  if (!isCapabilityToken) {
-    if (allowPassthrough) {
-      return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
-    }
-    return grpcWebErrorResponse(Code.Unauthenticated, "missing edge read token");
-  }
-
-  const verified = await verifyReadToken(env, token, nowFn());
-  if (!verified.ok) {
-    return grpcWebErrorResponse(
-      verified.status === 503 ? Code.Unavailable : Code.Unauthenticated,
-      verified.reason,
-    );
-  }
-  const claims = verified.claims;
-  if (!claimsAllowKind(claims, "blobs")) {
-    return grpcWebErrorResponse(Code.PermissionDenied, "token scope does not allow blobs");
-  }
-
-  // If the client uses compressed gRPC framing (e.g. zstd or gzip), bypass edge
-  // protobuf decoding and forward directly to origin when passthrough is enabled.
-  if (isCompressedGrpcEncoding(request.headers)) {
-    if (allowPassthrough) {
-      return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
-    }
-    return grpcWebErrorResponse(Code.Unimplemented, "compressed gRPC-Web request requires passthrough");
-  }
-
-  const rawBody = new Uint8Array(await request.arrayBuffer());
-  if (hasCompressedGrpcWebFrame(rawBody)) {
-    if (allowPassthrough) {
-      const upstreamHeaders = buildGrpcProxyHeaders(request);
-      const resp = await fetchFn(
-        `${targetOrigin}${pathname}`,
-        grpcConvertInit({ method: "POST", headers: upstreamHeaders, body: rawBody }),
-      );
-      const outHeaders = new Headers(resp.headers);
-      outHeaders.delete("Content-Length");
-      outHeaders.set("Cache-Control", "no-store");
-      outHeaders.set("X-Gitslice-Cache", "BYPASS");
-      return new Response(resp.body, { status: resp.status, headers: outHeaders });
-    }
-    return grpcWebErrorResponse(Code.Unimplemented, "compressed gRPC-Web frame requires passthrough");
-  }
-  let message: Uint8Array;
-  try {
-    message = decodeGrpcWebUnary(rawBody).message;
-  } catch (err) {
-    return grpcWebErrorResponse(
-      Code.InvalidArgument,
-      err instanceof Error ? err.message : "invalid gRPC-Web request frame",
-    );
-  }
-
-  const cache = deps.cache ?? defaultEdgeCache();
-
-  if (pathname === GRPC_READ_BLOBS_PATH) {
-    let req;
-    try {
-      req = fromBinary(ReadBlobsRequestSchema, message);
-    } catch (err) {
-      return grpcWebErrorResponse(
-        Code.InvalidArgument,
-        err instanceof Error ? err.message : "invalid ReadBlobsRequest protobuf",
-      );
-    }
-    if (!sliceRefMatchesClaims(claims, req.slice)) {
-      return grpcWebErrorResponse(Code.PermissionDenied, "slice does not match edge read token");
-    }
-    if (req.contentHashes.length > MAX_GRPC_READ_BLOBS_COUNT) {
-      return grpcWebErrorResponse(
-        Code.InvalidArgument,
-        `too many content_hashes (${req.contentHashes.length} > ${MAX_GRPC_READ_BLOBS_COUNT})`,
-      );
-    }
-    for (const hash of req.contentHashes) {
-      if (!isValidObjectID(hash)) {
-        return grpcWebErrorResponse(Code.InvalidArgument, "content_hash must have format sha256:<64-hex>");
-      }
-      if (!claimsAllowObjectID(claims, hash)) {
-        return grpcWebErrorResponse(Code.PermissionDenied, "object is not accessible with this token");
-      }
-    }
-
-    const uniqueHashes: string[] = [];
-    const seen = new Set<string>();
-    for (const h of req.contentHashes) {
-      if (!seen.has(h)) {
-        seen.add(h);
-        uniqueHashes.push(h);
-      }
-    }
-
-    const foundByHash = new Map<string, Uint8Array>();
-    const missedHashes: string[] = [];
-    let cacheHits = 0;
-    let r2Hits = 0;
-
-    for (const hash of uniqueHashes) {
-      const hit = await lookupBlobAtEdge(hash, claims, env, cache, ctx);
-      if (hit) {
-        foundByHash.set(hash, hit.data);
-        if (hit.source === "HIT") cacheHits++;
-        else r2Hits++;
-      } else {
-        missedHashes.push(hash);
-      }
-    }
-
-    const missingFromOrigin: string[] = [];
-    if (missedHashes.length > 0) {
-      // Origin's /v1/objects/blobs/{id} endpoint accepts gse1.* edge capability
-      // tokens directly and enforces full slice-to-blob ACL verification.
-      const fetches = await Promise.all(
-        missedHashes.map(async (hash) => {
-          const resp = await fetchFn(`${targetOrigin}/v1/objects/blobs/${hash}`, {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Accept-Encoding": "identity",
-            },
-            redirect: "manual",
-          });
-          if (resp.status === 200) {
-            const bytes = new Uint8Array(await resp.arrayBuffer());
-            return { hash, status: 200 as const, bytes };
-          }
-          if (resp.body) ctx.waitUntil(resp.body.cancel().catch(() => {}));
-          return { hash, status: resp.status, bytes: null };
-        }),
-      );
-      for (const item of fetches) {
-        if (item.status === 200 && item.bytes) {
-          foundByHash.set(item.hash, item.bytes);
-          putBlobInEdgeCache(cache, ctx, claims.sid, item.hash, item.bytes);
-        } else if (item.status === 404) {
-          missingFromOrigin.push(item.hash);
-        } else {
-          return grpcWebErrorResponse(
-            item.status === 401
-              ? Code.Unauthenticated
-              : item.status === 403
-                ? Code.PermissionDenied
-                : Code.Unavailable,
-            `origin returned HTTP ${item.status}`,
-          );
-        }
-      }
-    }
-
-    const orderedBlobs: ReadBlobsEntry[] = [];
-    for (const hash of req.contentHashes) {
-      const data = foundByHash.get(hash);
-      if (data !== undefined) {
-        orderedBlobs.push(create(ReadBlobsEntrySchema, { contentHash: hash, data }));
-      }
-    }
-    const cacheStatus =
-      missedHashes.length === 0
-        ? r2Hits > 0 && cacheHits === 0
-          ? "R2"
-          : "HIT"
-        : cacheHits + r2Hits > 0
-          ? "PARTIAL"
-          : "MISS";
-
-    const encodedResp = toBinary(
-      ReadBlobsResponseSchema,
-      create(ReadBlobsResponseSchema, {
-        blobs: orderedBlobs,
-        missingHashes: missingFromOrigin,
-      }),
-    );
-    return grpcWebUnaryResponse(encodedResp, { "X-Gitslice-Cache": cacheStatus });
-  }
-
-  // Server-streaming BlobService/ReadBlobStream
-  let streamReq;
-  try {
-    streamReq = fromBinary(ReadBlobStreamRequestSchema, message);
-  } catch (err) {
-    return grpcWebErrorResponse(
-      Code.InvalidArgument,
-      err instanceof Error ? err.message : "invalid ReadBlobStreamRequest protobuf",
-    );
-  }
-  if (!sliceRefMatchesClaims(claims, streamReq.slice)) {
-    return grpcWebErrorResponse(Code.PermissionDenied, "slice does not match edge read token");
-  }
-  if (!isValidObjectID(streamReq.contentHash)) {
-    return grpcWebErrorResponse(Code.InvalidArgument, "content_hash must have format sha256:<64-hex>");
-  }
-  if (!claimsAllowObjectID(claims, streamReq.contentHash)) {
-    return grpcWebErrorResponse(Code.PermissionDenied, "object is not accessible with this token");
-  }
-  if (streamReq.offset < 0n || streamReq.length < 0n) {
-    return grpcWebErrorResponse(Code.InvalidArgument, "offset and length must be non-negative");
-  }
-
-  const streamSliceResponse = (full: Uint8Array, cacheHeader: string): Response => {
-    const start = Number(
-      streamReq.offset > BigInt(full.byteLength) ? BigInt(full.byteLength) : streamReq.offset,
-    );
-    const end =
-      streamReq.length > 0n
-        ? Number(
-            BigInt(start) + streamReq.length > BigInt(full.byteLength)
-              ? BigInt(full.byteLength)
-              : BigInt(start) + streamReq.length,
-          )
-        : full.byteLength;
-    const sliced = full.subarray(start, end);
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        if (sliced.byteLength === 0) {
-          controller.enqueue(
-            encodeGrpcWebFrame(encodeReadBlobChunkMessage(new Uint8Array(0), BigInt(start), streamReq.contentHash)),
-          );
-        } else {
-          for (let pos = 0; pos < sliced.byteLength; pos += BLOB_STREAM_CHUNK_BYTES) {
-            const chunk = sliced.subarray(pos, Math.min(sliced.byteLength, pos + BLOB_STREAM_CHUNK_BYTES));
-            controller.enqueue(
-              encodeGrpcWebFrame(encodeReadBlobChunkMessage(chunk, BigInt(start + pos), streamReq.contentHash)),
-            );
-          }
-        }
-        controller.enqueue(encodeGrpcWebTrailers(GRPC_STATUS_OK));
-        controller.close();
-      },
-    });
-    return new Response(stream, {
-      status: 200,
-      headers: {
-        "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff",
-        "X-Gitslice-Cache": cacheHeader,
-      },
-    });
-  };
-
-  const edgeHit = await lookupBlobAtEdge(streamReq.contentHash, claims, env, cache, ctx);
-  if (edgeHit) {
-    return streamSliceResponse(edgeHit.data, edgeHit.source);
-  }
-
-  // Miss: fetch via origin's gse1-authenticated /v1/objects/blobs/{id} endpoint,
-  // cache immutable bytes at the edge, and stream ReadBlobChunk frames back.
-  const upstreamResp = await fetchFn(`${targetOrigin}/v1/objects/blobs/${streamReq.contentHash}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Accept-Encoding": "identity",
-    },
-    redirect: "manual",
-  });
-  if (upstreamResp.status === 404) {
-    if (upstreamResp.body) ctx.waitUntil(upstreamResp.body.cancel().catch(() => {}));
-    return grpcWebErrorResponse(Code.NotFound, "blob not found");
-  }
-  if (!upstreamResp.ok) {
-    if (upstreamResp.body) ctx.waitUntil(upstreamResp.body.cancel().catch(() => {}));
-    return grpcWebErrorResponse(
-      upstreamResp.status === 401
-        ? Code.Unauthenticated
-        : upstreamResp.status === 403
-          ? Code.PermissionDenied
-          : Code.Unavailable,
-      `origin returned HTTP ${upstreamResp.status}`,
-    );
-  }
-  const full = new Uint8Array(await upstreamResp.arrayBuffer());
-  putBlobInEdgeCache(cache, ctx, claims.sid, streamReq.contentHash, full);
-  return streamSliceResponse(full, "MISS");
+  return grpcWebErrorResponse(Code.Unimplemented, "gRPC passthrough is not enabled on this gateway");
 }
 
 export default createEdgeCacheHandler();

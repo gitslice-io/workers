@@ -1,5 +1,5 @@
-// Typed gRPC-Web framing, descriptor routing, and protobuf codecs for
-// Cloudflare Workers gRPC edge interception and transparent passthrough
+// Typed gRPC-Web framing, descriptor routing, and edge middleware helpers for
+// Cloudflare Workers gRPC interception and transparent passthrough
 // (`cf: { grpcWeb: "convert" }`).
 //
 // When gRPC is enabled on the Cloudflare zone, Cloudflare automatically converts
@@ -8,7 +8,7 @@
 // `application/grpc-web+proto` requests with `cf: { grpcWeb: "convert" }` back
 // into native HTTP/2 `application/grpc` to ORIGIN_URL.
 //
-// All service/method descriptors and protobuf wire schemas are generated from
+// Service/method descriptors and protobuf wire schemas are generated from
 // `src/proto/core/v1/*.proto` via `buf generate --template buf.gen.workers.yaml`.
 
 import {
@@ -21,35 +21,17 @@ import {
 import { Code } from "@connectrpc/connect";
 import { encodeEnvelope } from "@connectrpc/connect/protocol";
 import {
-  BlobService,
-  ReadBlobChunkSchema,
-  ReadBlobStreamRequestSchema,
-  ReadBlobsEntrySchema,
-  ReadBlobsRequestSchema,
-  ReadBlobsResponseSchema,
-  type ReadBlobsEntry,
-} from "./gen/proto/core/v1/blob_pb.ts";
-import { type SliceRef } from "./gen/proto/core/v1/common_pb.ts";
-import {
   ListReleasesRequestSchema,
   ReleaseService,
 } from "./gen/proto/core/v1/release_pb.ts";
 
 export {
-  BlobService,
   Code,
   ListReleasesRequestSchema,
-  ReadBlobChunkSchema,
-  ReadBlobStreamRequestSchema,
-  ReadBlobsEntrySchema,
-  ReadBlobsRequestSchema,
-  ReadBlobsResponseSchema,
   ReleaseService,
   create,
   fromBinary,
   toBinary,
-  type ReadBlobsEntry,
-  type SliceRef,
 };
 
 export const GRPC_WEB_PROTO_CONTENT_TYPE = "application/grpc-web+proto";
@@ -64,16 +46,12 @@ export function grpcServicePrefix(service: DescService): string {
 }
 
 // Compile-time type-safe method paths derived directly from generated proto descriptors.
-export const GRPC_READ_BLOBS_PATH = grpcMethodPath(BlobService.method.readBlobs);
-export const GRPC_READ_BLOB_STREAM_PATH = grpcMethodPath(BlobService.method.readBlobStream);
 export const GRPC_GET_RELEASE_PATH = grpcMethodPath(ReleaseService.method.getRelease);
 export const GRPC_LIST_RELEASES_PATH = grpcMethodPath(ReleaseService.method.listReleases);
 
 export interface RateLimiterLike {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
-
-export const BLOB_STREAM_CHUNK_BYTES = 256 * 1024;
 
 export interface GrpcTrailers {
   status: number;
@@ -99,17 +77,6 @@ export function grpcConvertInit(init: RequestInit & { duplex?: "half" }): Cloudf
     ...init,
     cf: { grpcWeb: "convert" },
   };
-}
-
-export function encodeReadBlobChunkMessage(
-  data: Uint8Array,
-  offset: bigint,
-  contentHash: string,
-): Uint8Array {
-  return toBinary(
-    ReadBlobChunkSchema,
-    create(ReadBlobChunkSchema, { data, offset, contentHash }),
-  );
 }
 
 export function isCompressedGrpcEncoding(headers: Headers): boolean {
@@ -326,25 +293,6 @@ export function bytesToReadableStream(bytes: Uint8Array): ReadableStream<Uint8Ar
 // response (no fixed Content-Length) to strip the 0x80 trailer frame into
 // HTTP/2 trailers; buffered responses with Content-Length leak flag 128 to
 // native gRPC clients.
-export function grpcWebUnaryResponse(
-  message: Uint8Array,
-  extraHeaders?: Record<string, string>,
-): Response {
-  const headers = new Headers({
-    "Content-Type": GRPC_WEB_PROTO_CONTENT_TYPE,
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-  });
-  if (extraHeaders) {
-    for (const [k, v] of Object.entries(extraHeaders)) {
-      headers.set(k, v);
-    }
-  }
-  headers.delete("Content-Length");
-  const body = concatBytes(encodeGrpcWebFrame(message), encodeGrpcWebTrailers(GRPC_STATUS_OK));
-  return new Response(bytesToReadableStream(body), { status: 200, headers });
-}
-
 export function grpcWebErrorResponse(
   grpcStatus: Code,
   message: string,
