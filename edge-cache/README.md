@@ -10,6 +10,8 @@ Cloudflare Worker gateway that offloads immutable content-addressed blob and tre
 4. **Origin Fallback & Batching**: Proxies `POST /v1/objects/token` (never cached) and edge-authenticated `POST /v1/objects/{blobs,trees}:batch` requests directly to `ORIGIN_URL`.
 5. **Native gRPC on Cloudflare Workers (`gRPC <-> gRPC-Web` edge conversion)**: When gRPC is enabled on the Cloudflare zone, Cloudflare converts inbound native HTTP/2 `application/grpc` calls into `application/grpc-web+proto` before invoking `fetch()`:
    - Intercepts `POST /gitslice.core.v1.BlobService/ReadBlobs` and `POST /gitslice.core.v1.BlobService/ReadBlobStream` carrying `gse1.*` capability tokens, serving hits from the same slice-scoped `caches.default` keys and `OBJECTS_BUCKET` (R2) and batching only edge misses to `ORIGIN_URL` with `cf: { grpcWeb: "convert" }`.
+   - Caches unauthenticated public `ReleaseService/{GetRelease,ListReleases}` (with `include_drafts=false`) responses at the edge for `GRPC_PUBLIC_CACHE_TTL_SEC` seconds (default `60s`), offloading `gs upgrade` and runner auto-upgrade checks.
+   - Performs edge auth-header hygiene checks, optional Cloudflare Rate Limiting (`GRPC_RATE_LIMITER`), per-service/method upstream routing (`GRPC_ROUTE_OVERRIDES`), and graceful bypass for compressed (`zstd`/`gzip`) gRPC requests.
    - When `ENABLE_GRPC_PASSTHROUGH = "true"`, transparently proxies all other `/gitslice.*` gRPC methods (including bidirectional streaming) to `ORIGIN_URL` via `cf: { grpcWeb: "convert" }`, allowing this Worker to front `api.gitslice.io` directly.
 
 ## Configuration

@@ -19,6 +19,11 @@ ALLOW_DIRECT_R2_UNSCOPED = "false"
 # all other /gitslice.* gRPC methods (including bidirectional streaming) to
 # ORIGIN_URL using Cloudflare's `cf: { grpcWeb: "convert" }`.
 ENABLE_GRPC_PASSTHROUGH = "false"
+# Short-TTL edge cache (seconds) for unauthenticated public ReleaseService reads
+# (GetRelease / ListReleases with include_drafts=false); "0" disables.
+GRPC_PUBLIC_CACHE_TTL_SEC = "60"
+# Optional JSON map of gRPC method or service prefix -> alternate upstream origin:
+# GRPC_ROUTE_OVERRIDES = '{"/gitslice.core.v1.CodeIntelService/":"https://codeintel-origin.internal"}'
 
 # Direct R2 binding for zero-origin immutable blob & tree reads (for
 # origin-verified `objs` capability tokens).

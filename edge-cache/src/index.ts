@@ -17,11 +17,13 @@ import {
   GRPC_STATUS_NOT_FOUND,
   GRPC_STATUS_OK,
   GRPC_STATUS_PERMISSION_DENIED,
+  GRPC_STATUS_RESOURCE_EXHAUSTED,
   GRPC_STATUS_UNAUTHENTICATED,
   GRPC_STATUS_UNAVAILABLE,
   GRPC_STATUS_UNIMPLEMENTED,
   GRPC_WEB_PROTO_CONTENT_TYPE,
   decodeGrpcWebUnary,
+  decodeListReleasesRequest,
   decodeReadBlobStreamRequest,
   decodeReadBlobsRequest,
   decodeReadBlobsResponse,
@@ -33,7 +35,13 @@ import {
   grpcConvertInit,
   grpcWebErrorResponse,
   grpcWebUnaryResponse,
+  hasCompressedGrpcWebFrame,
+  isCompressedGrpcEncoding,
   isGrpcWebContentType,
+  resolveGrpcUpstreamOrigin,
+  sha256Hex,
+  validateAuthorizationHeader,
+  type RateLimiterLike,
   type ReadBlobsEntry,
   type SliceRef,
 } from "./grpc.ts";
@@ -86,6 +94,14 @@ export interface Env {
   // requests (and BlobService requests carrying standard non-gse1 bearer keys)
   // to ORIGIN_URL using Cloudflare's `cf: { grpcWeb: "convert" }`.
   ENABLE_GRPC_PASSTHROUGH?: string;
+  // Optional JSON map of gRPC method or service prefix -> upstream origin URL
+  // (e.g. '{"/gitslice.core.v1.CodeIntelService/":"https://codeintel.internal"}').
+  GRPC_ROUTE_OVERRIDES?: string;
+  // Edge cache TTL in seconds for unauthenticated public ReleaseService reads
+  // (GetRelease / ListReleases with include_drafts=false). Default 60s; "0" disables.
+  GRPC_PUBLIC_CACHE_TTL_SEC?: string;
+  // Optional Cloudflare Workers Rate Limiting binding for gRPC edge protection.
+  GRPC_RATE_LIMITER?: RateLimiterLike;
 }
 
 export interface HandlerDeps {
@@ -704,8 +720,28 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
 
 const GRPC_READ_BLOBS_PATH = "/gitslice.core.v1.BlobService/ReadBlobs";
 const GRPC_READ_BLOB_STREAM_PATH = "/gitslice.core.v1.BlobService/ReadBlobStream";
+const GRPC_GET_RELEASE_PATH = "/gitslice.core.v1.ReleaseService/GetRelease";
+const GRPC_LIST_RELEASES_PATH = "/gitslice.core.v1.ReleaseService/ListReleases";
 const MAX_GRPC_READ_BLOBS_COUNT = 1000;
 const MAX_GRPC_CACHED_BLOB_BYTES = 16 * 1024 * 1024;
+const DEFAULT_GRPC_PUBLIC_CACHE_TTL_SEC = 60;
+const MAX_GRPC_PUBLIC_CACHE_TTL_SEC = 600;
+const MAX_GRPC_PUBLIC_CACHE_RESP_BYTES = 2 * 1024 * 1024;
+
+function parsePublicCacheTtlSec(raw: string | undefined): number {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed || !/^\d+$/.test(trimmed)) return DEFAULT_GRPC_PUBLIC_CACHE_TTL_SEC;
+  return Math.min(Number(trimmed), MAX_GRPC_PUBLIC_CACHE_TTL_SEC);
+}
+
+function grpcRateLimitKey(request: Request, pathname: string): string {
+  const ip =
+    request.headers.get("CF-Connecting-IP")?.trim() ||
+    request.headers.get("X-Forwarded-For")?.split(",", 1)[0]?.trim() ||
+    "unknown";
+  const service = pathname.split("/", 3)[1] ?? "gitslice";
+  return `${ip}:${service}`;
+}
 
 function sliceRefMatchesClaims(claims: EdgeReadClaims, slice: SliceRef | undefined): boolean {
   if (!slice) return true;
@@ -859,21 +895,132 @@ async function handleGrpcWebRequest(
   fetchFn: typeof fetch,
   nowFn: () => number,
 ): Promise<Response> {
-  const allowPassthrough = env.ENABLE_GRPC_PASSTHROUGH === "true";
-  const isBlobRead = pathname === GRPC_READ_BLOBS_PATH || pathname === GRPC_READ_BLOB_STREAM_PATH;
+  // 1. Edge auth header hygiene check before touching rate limits or origin.
+  const authCheck = validateAuthorizationHeader(request.headers.get("Authorization"));
+  if (!authCheck.ok) {
+    return grpcWebErrorResponse(GRPC_STATUS_UNAUTHENTICATED, authCheck.reason);
+  }
 
-  if (!isBlobRead) {
+  // 2. Optional Cloudflare Rate Limiting binding at the edge.
+  if (env.GRPC_RATE_LIMITER) {
+    const decision = await env.GRPC_RATE_LIMITER.limit({ key: grpcRateLimitKey(request, pathname) });
+    if (!decision.success) {
+      return grpcWebErrorResponse(GRPC_STATUS_RESOURCE_EXHAUSTED, "rate limit exceeded");
+    }
+  }
+
+  const allowPassthrough = env.ENABLE_GRPC_PASSTHROUGH === "true";
+  const targetOrigin = resolveGrpcUpstreamOrigin(pathname, origin, env.GRPC_ROUTE_OVERRIDES);
+  const isBlobRead = pathname === GRPC_READ_BLOBS_PATH || pathname === GRPC_READ_BLOB_STREAM_PATH;
+  const isPublicReleaseRead = pathname === GRPC_GET_RELEASE_PATH || pathname === GRPC_LIST_RELEASES_PATH;
+  const token = extractCapabilityToken(request);
+
+  // 3. Unauthenticated public ReleaseService/{GetRelease,ListReleases} edge caching.
+  if (isPublicReleaseRead) {
+    const publicTtlSec = parsePublicCacheTtlSec(env.GRPC_PUBLIC_CACHE_TTL_SEC);
+    const cache = deps.cache ?? defaultEdgeCache();
+    if (!token && publicTtlSec > 0 && !isCompressedGrpcEncoding(request.headers)) {
+      const rawReqBody = new Uint8Array(await request.arrayBuffer());
+      if (!hasCompressedGrpcWebFrame(rawReqBody)) {
+        let canCache = true;
+        let reqMsg: Uint8Array = new Uint8Array(0);
+        try {
+          reqMsg = decodeGrpcWebUnary(rawReqBody).message;
+          if (pathname === GRPC_LIST_RELEASES_PATH && decodeListReleasesRequest(reqMsg).includeDrafts) {
+            canCache = false;
+          }
+        } catch {
+          canCache = false;
+        }
+        if (canCache) {
+          const digest = await sha256Hex(
+            new Uint8Array([...textEncoder.encode(`${pathname}\0`), ...reqMsg]),
+          );
+          const cacheKey = new Request(
+            `https://edge-cache.gitslice.internal/grpc-public${pathname}/${digest}`,
+            { method: "GET" },
+          );
+          if (cache) {
+            const cached = await cache.match(cacheKey);
+            if (cached && cached.status === 200) {
+              const hitHeaders = new Headers(cached.headers);
+              hitHeaders.set("Cache-Control", `public, max-age=${publicTtlSec}`);
+              hitHeaders.set("X-Gitslice-Cache", "HIT");
+              return new Response(cached.body, { status: 200, headers: hitHeaders });
+            }
+          }
+          const upstreamHeaders = buildGrpcProxyHeaders(request);
+          const upstreamResp = await fetchFn(
+            `${targetOrigin}${pathname}`,
+            grpcConvertInit({
+              method: "POST",
+              headers: upstreamHeaders,
+              body: rawReqBody,
+            }),
+          );
+          const respBytes = new Uint8Array(await upstreamResp.arrayBuffer());
+          let okToCache = false;
+          if (
+            cache &&
+            upstreamResp.status === 200 &&
+            respBytes.byteLength <= MAX_GRPC_PUBLIC_CACHE_RESP_BYTES &&
+            !isCompressedGrpcEncoding(upstreamResp.headers)
+          ) {
+            try {
+              const decoded = decodeGrpcWebUnary(respBytes, upstreamResp.headers);
+              okToCache = decoded.trailers.status === GRPC_STATUS_OK;
+            } catch {
+              okToCache = false;
+            }
+          }
+          const outHeaders = new Headers(upstreamResp.headers);
+          outHeaders.set("X-Gitslice-Cache", "MISS");
+          if (okToCache && cache) {
+            const cacheHeaders = new Headers({
+              "Content-Type": upstreamResp.headers.get("Content-Type") || GRPC_WEB_PROTO_CONTENT_TYPE,
+              "Cache-Control": `public, max-age=${publicTtlSec}`,
+              "X-Content-Type-Options": "nosniff",
+            });
+            ctx.waitUntil(
+              cache.put(cacheKey, new Response(respBytes.slice(0), { status: 200, headers: cacheHeaders })).catch(() => {}),
+            );
+            outHeaders.set("Cache-Control", `public, max-age=${publicTtlSec}`);
+          } else {
+            outHeaders.set("Cache-Control", "no-store");
+          }
+          return new Response(respBytes, { status: upstreamResp.status, headers: outHeaders });
+        }
+      }
+      if (allowPassthrough) {
+        const upstreamHeaders = buildGrpcProxyHeaders(request);
+        const resp = await fetchFn(
+          `${targetOrigin}${pathname}`,
+          grpcConvertInit({ method: "POST", headers: upstreamHeaders, body: rawReqBody }),
+        );
+        const outHeaders = new Headers(resp.headers);
+        outHeaders.set("Cache-Control", "no-store");
+        outHeaders.set("X-Gitslice-Cache", "BYPASS");
+        return new Response(resp.body, { status: resp.status, headers: outHeaders });
+      }
+      return grpcWebErrorResponse(GRPC_STATUS_UNIMPLEMENTED, "gRPC passthrough is not enabled on this gateway");
+    }
     if (allowPassthrough) {
-      return proxyGrpcWebToOrigin(request, pathname, origin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
+      return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
     }
     return grpcWebErrorResponse(GRPC_STATUS_UNIMPLEMENTED, "gRPC passthrough is not enabled on this gateway");
   }
 
-  const token = extractCapabilityToken(request);
+  if (!isBlobRead) {
+    if (allowPassthrough) {
+      return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
+    }
+    return grpcWebErrorResponse(GRPC_STATUS_UNIMPLEMENTED, "gRPC passthrough is not enabled on this gateway");
+  }
+
   const isCapabilityToken = token.startsWith(`${TOKEN_PREFIX}.`);
   if (!isCapabilityToken) {
     if (allowPassthrough) {
-      return proxyGrpcWebToOrigin(request, pathname, origin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
+      return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
     }
     return grpcWebErrorResponse(GRPC_STATUS_UNAUTHENTICATED, "missing edge read token");
   }
@@ -890,7 +1037,30 @@ async function handleGrpcWebRequest(
     return grpcWebErrorResponse(GRPC_STATUS_PERMISSION_DENIED, "token scope does not allow blobs");
   }
 
+  // If the client uses compressed gRPC framing (e.g. zstd or gzip), bypass edge
+  // protobuf decoding and forward directly to origin when passthrough is enabled.
+  if (isCompressedGrpcEncoding(request.headers)) {
+    if (allowPassthrough) {
+      return proxyGrpcWebToOrigin(request, pathname, targetOrigin, fetchFn, { "X-Gitslice-Cache": "BYPASS" });
+    }
+    return grpcWebErrorResponse(GRPC_STATUS_UNIMPLEMENTED, "compressed gRPC-Web request requires passthrough");
+  }
+
   const rawBody = new Uint8Array(await request.arrayBuffer());
+  if (hasCompressedGrpcWebFrame(rawBody)) {
+    if (allowPassthrough) {
+      const upstreamHeaders = buildGrpcProxyHeaders(request);
+      const resp = await fetchFn(
+        `${targetOrigin}${pathname}`,
+        grpcConvertInit({ method: "POST", headers: upstreamHeaders, body: rawBody }),
+      );
+      const outHeaders = new Headers(resp.headers);
+      outHeaders.set("Cache-Control", "no-store");
+      outHeaders.set("X-Gitslice-Cache", "BYPASS");
+      return new Response(resp.body, { status: resp.status, headers: outHeaders });
+    }
+    return grpcWebErrorResponse(GRPC_STATUS_UNIMPLEMENTED, "compressed gRPC-Web frame requires passthrough");
+  }
   let message: Uint8Array;
   try {
     message = decodeGrpcWebUnary(rawBody).message;
@@ -966,7 +1136,7 @@ async function handleGrpcWebRequest(
       upstreamHeaders.set("Authorization", `Bearer ${token}`);
       upstreamHeaders.set("Content-Type", GRPC_WEB_PROTO_CONTENT_TYPE);
       const upstreamResp = await fetchFn(
-        `${origin}${GRPC_READ_BLOBS_PATH}`,
+        `${targetOrigin}${GRPC_READ_BLOBS_PATH}`,
         grpcConvertInit({
           method: "POST",
           headers: upstreamHeaders,
@@ -1087,7 +1257,7 @@ async function handleGrpcWebRequest(
   const upstreamHeaders = buildGrpcProxyHeaders(request);
   upstreamHeaders.set("Authorization", `Bearer ${token}`);
   const upstreamResp = await fetchFn(
-    `${origin}${GRPC_READ_BLOB_STREAM_PATH}`,
+    `${targetOrigin}${GRPC_READ_BLOB_STREAM_PATH}`,
     grpcConvertInit({
       method: "POST",
       headers: upstreamHeaders,

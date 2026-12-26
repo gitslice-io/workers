@@ -13,10 +13,21 @@ export const GRPC_STATUS_OK = 0;
 export const GRPC_STATUS_INVALID_ARGUMENT = 3;
 export const GRPC_STATUS_NOT_FOUND = 5;
 export const GRPC_STATUS_PERMISSION_DENIED = 7;
+export const GRPC_STATUS_RESOURCE_EXHAUSTED = 8;
 export const GRPC_STATUS_UNIMPLEMENTED = 12;
 export const GRPC_STATUS_INTERNAL = 13;
 export const GRPC_STATUS_UNAVAILABLE = 14;
 export const GRPC_STATUS_UNAUTHENTICATED = 16;
+
+export interface RateLimiterLike {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
+export interface ListReleasesRequest {
+  slice?: SliceRef;
+  includeDrafts: boolean;
+  limit: number;
+}
 
 export const BLOB_STREAM_CHUNK_BYTES = 256 * 1024;
 
@@ -355,6 +366,137 @@ export function encodeReadBlobChunk(data: Uint8Array, offset: number, contentHas
   w.writeInt64(2, offset);
   w.writeString(3, contentHash);
   return w.finish();
+}
+
+export function decodeListReleasesRequest(raw: Uint8Array): ListReleasesRequest {
+  const r = new ProtoReader(raw);
+  let slice: SliceRef | undefined;
+  let includeDrafts = false;
+  let limit = 0;
+  while (!r.eof()) {
+    const { fieldNumber, wireType } = r.readTag();
+    if (fieldNumber === 1 && wireType === 2) {
+      slice = decodeSliceRef(r.readBytes());
+    } else if (fieldNumber === 2 && wireType === 0) {
+      includeDrafts = r.readVarintBigInt() !== 0n;
+    } else if (fieldNumber === 3 && wireType === 0) {
+      limit = r.readInt64Number();
+    } else {
+      r.skip(wireType);
+    }
+  }
+  return { slice, includeDrafts, limit };
+}
+
+export function encodeListReleasesRequest(req: {
+  slice?: SliceRef;
+  includeDrafts?: boolean;
+  limit?: number;
+}): Uint8Array<ArrayBuffer> {
+  const w = new ProtoWriter();
+  if (req.slice) {
+    w.writeMessage(1, encodeSliceRef(req.slice));
+  }
+  if (req.includeDrafts) {
+    w.writeInt64(2, 1);
+  }
+  if (req.limit) {
+    w.writeInt64(3, req.limit);
+  }
+  return w.finish();
+}
+
+export function isCompressedGrpcEncoding(headers: Headers): boolean {
+  const enc = (headers.get("grpc-encoding") ?? "").trim().toLowerCase();
+  return enc !== "" && enc !== "identity";
+}
+
+export function hasCompressedGrpcWebFrame(body: Uint8Array): boolean {
+  return body.byteLength >= 5 && (body[0] & 0x01) !== 0;
+}
+
+const MAX_AUTH_HEADER_BYTES = 8 * 1024;
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
+
+export function validateAuthorizationHeader(authHeader: string | null): { ok: true } | { ok: false; reason: string } {
+  if (authHeader === null) return { ok: true };
+  if (authHeader.length > MAX_AUTH_HEADER_BYTES) {
+    return { ok: false, reason: "authorization header exceeds maximum length" };
+  }
+  if (CONTROL_CHAR_RE.test(authHeader)) {
+    return { ok: false, reason: "invalid characters in authorization header" };
+  }
+  const trimmed = authHeader.trim();
+  if (!trimmed) {
+    return { ok: false, reason: "empty authorization header" };
+  }
+  if (trimmed.toLowerCase().startsWith("bearer")) {
+    const rest = trimmed.slice(6).trim();
+    if (!rest) {
+      return { ok: false, reason: "empty bearer token" };
+    }
+  }
+  return { ok: true };
+}
+
+const routeOverrideCache = new Map<string, Array<{ pattern: string; origin: string }>>();
+
+export function parseGrpcRouteOverrides(raw: string | undefined): Array<{ pattern: string; origin: string }> {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return [];
+  const cached = routeOverrideCache.get(trimmed);
+  if (cached) return cached;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return [];
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return [];
+  }
+  const entries: Array<{ pattern: string; origin: string }> = [];
+  for (const [pattern, target] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!pattern.startsWith("/gitslice.") || typeof target !== "string") continue;
+    const cleanTarget = target.trim().replace(/\/+$/g, "");
+    if (!cleanTarget.startsWith("https://") && !cleanTarget.startsWith("http://")) continue;
+    entries.push({ pattern, origin: cleanTarget });
+  }
+  // Longest pattern wins so exact method overrides take precedence over service prefixes.
+  entries.sort((a, b) => b.pattern.length - a.pattern.length);
+  if (routeOverrideCache.size >= 8) {
+    const oldest = routeOverrideCache.keys().next().value;
+    if (oldest !== undefined) routeOverrideCache.delete(oldest);
+  }
+  routeOverrideCache.set(trimmed, entries);
+  return entries;
+}
+
+export function resolveGrpcUpstreamOrigin(
+  pathname: string,
+  defaultOrigin: string,
+  rawOverrides: string | undefined,
+): string {
+  for (const entry of parseGrpcRouteOverrides(rawOverrides)) {
+    if (entry.pattern.endsWith("/")) {
+      if (pathname.startsWith(entry.pattern)) return entry.origin;
+    } else if (pathname === entry.pattern) {
+      return entry.origin;
+    }
+  }
+  return defaultOrigin;
+}
+
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(new ArrayBuffer(bytes.byteLength));
+  copy.set(bytes);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", copy));
+  let hex = "";
+  for (let i = 0; i < digest.byteLength; i++) {
+    hex += digest[i].toString(16).padStart(2, "0");
+  }
+  return hex;
 }
 
 // ---------------------------------------------------------------------------
