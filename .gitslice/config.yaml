@@ -97,7 +97,7 @@ automations:
       with:
         account_id: "02fa014ee5c259f9cb1e01cf224ae197"
         operation: delete-worker
-        protected_workers: "gitslice-web,gitslice-edge-cache,gitslice-doorbell,gitslice-automation-dispatch,gitslice-api"
+        protected_workers: "gitslice-web,gitslice-web-production,gitslice-edge-cache,gitslice-doorbell,gitslice-automation-dispatch,gitslice-trigger-dispatch,gitslice-api"
         version_id: ""
         rollback_message: ""
         zone_id: ""
