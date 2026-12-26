@@ -26,7 +26,8 @@
     "SLICES": "demo/store,demo/storefront",
     "PROTECTED_PATHS": "/src/checkout/payments*",
     "NATIVE_SLICES": "demo/storefront",
-    "BASELINE_DEPTH": ""
+    "BASELINE_DEPTH": "",
+    "GITSLICE_GRPC": "true"
   },
   "observability": { "enabled": true }
 }

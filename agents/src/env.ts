@@ -25,6 +25,9 @@ export interface Env {
   AGENTS_READ_AUTH?: string;
   // Optional comma-separated allowed CORS origins (or "*" for public wildcard).
   CORS_ALLOW_ORIGIN?: string;
+  // When "true"/"1", use Cloudflare Workers gRPC conversion (cf.grpcWeb: "convert")
+  // for binary/streaming blob and file RPCs against GITSLICE_API.
+  GITSLICE_GRPC?: string;
   // Secrets.
   GITSLICE_TOKEN: string; // bridge identity: authors changesets
   GITSLICE_REVIEWER_TOKEN: string; // review identity: approves them

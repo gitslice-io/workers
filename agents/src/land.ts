@@ -5,7 +5,7 @@
 
 import { diffTrees, gitMode, readBlob, type TreeChange } from "./artifacts.ts";
 import type { Env } from "./env.ts";
-import { Gitslice, GitsliceError, sleep, type FileEdit, type SliceRef } from "./gitslice.ts";
+import { Gitslice, GitsliceError, gitsliceOptionsFromEnv, sleep, type FileEdit, type SliceRef } from "./gitslice.ts";
 import { mapLimit, shortPath } from "./hubOverlap.ts";
 import { isText, merge3, type ConflictHunk } from "./merge.ts";
 import { normalizeSlicePath, protectedPatterns } from "./policy.ts";
@@ -50,7 +50,7 @@ export async function landPush(env: Env, hub: HubPort, sessionId: string, commit
 
 async function landClaimed(env: Env, hub: HubPort, session: Session, commit: string): Promise<void> {
   const slice: SliceRef = { account: session.account, slice: session.slice };
-  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN);
+  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN, gitsliceOptionsFromEnv(env));
 
   using repo = await env.ARTIFACTS.get(session.id);
   const meta = await repo.readCommit(commit);
@@ -146,7 +146,7 @@ async function submitAndLand(
   edits: FileEdit[],
   contents: Map<string, Uint8Array>,
 ): Promise<void> {
-  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN);
+  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN, gitsliceOptionsFromEnv(env));
   const reviewer = new Gitslice(env.GITSLICE_API, env.GITSLICE_REVIEWER_TOKEN);
   const changesetId = session.changesetId!;
   let patchsetId = session.patchsetId!;
@@ -272,7 +272,7 @@ async function mergeOntoHead(
 // retryEscalated resubmits a change a human may have approved since.
 export async function retryEscalated(env: Env, hub: HubPort, session: Session): Promise<void> {
   if (!session.changesetId || !session.patchsetId) return;
-  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN);
+  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN, gitsliceOptionsFromEnv(env));
   try {
     await gitslice.submit(session.changesetId, session.patchsetId);
   } catch (err) {

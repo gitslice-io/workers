@@ -1,6 +1,32 @@
-// Minimal Connect-JSON client for the Gitslice API (gitslice.core.v1).
-// The Worker talks to Gitslice exactly like the web app does: unary POSTs with
-// a JSON body, bytes as base64, and a bearer API key.
+// Minimal Connect-JSON + binary gRPC-Web client for the Gitslice API (gitslice.core.v1).
+// Unary JSON RPCs use Connect-JSON; binary/streaming blob and file RPCs can use
+// Cloudflare Workers' native gRPC conversion (`cf: { grpcWeb: "convert" }`) to
+// avoid base64 payload overhead and unlock streaming BlobService methods.
+
+import {
+  GRPC_STATUS_NOT_FOUND,
+  GRPC_STATUS_UNAVAILABLE,
+  GrpcStatusError,
+  callGrpcWebClientStream,
+  callGrpcWebServerStream,
+  callGrpcWebUnary,
+  decodeReadBlobChunk,
+  decodeReadBlobsResponse,
+  decodeReadFileResponse,
+  decodeUploadBlobResponse,
+  decodeUploadBlobsResponse,
+  encodeReadBlobStreamRequest,
+  encodeReadBlobsRequest,
+  encodeReadFileRequest,
+  encodeUploadBlobDataChunk,
+  encodeUploadBlobInitChunk,
+  encodeUploadBlobRequest,
+  encodeUploadBlobsRequest,
+  type GrpcReadBlobChunk,
+  type GrpcReadBlobsResult,
+  type GrpcUploadBlobResult,
+  type GrpcUploadBlobsEntry,
+} from "./grpc.ts";
 
 export interface SliceRef {
   account: string;
@@ -148,13 +174,62 @@ export class GitsliceError extends Error {
   }
 }
 
+export interface GitsliceOptions {
+  /**
+   * Use Cloudflare Workers' native gRPC-Web -> gRPC conversion (`cf: { grpcWeb: "convert" }`)
+   * for binary blob/file RPCs (`uploadBlob`, `readFile`, `readFileInTree`).
+   * Automatically falls back to Connect-JSON if a non-Cloudflare origin responds with HTTP 415.
+   */
+  useGrpc?: boolean;
+  /** Chunk size in bytes for client-streaming `uploadBlobStream` (default 256 KiB). */
+  streamChunkBytes?: number;
+}
+
+const DEFAULT_STREAM_CHUNK_BYTES = 256 * 1024;
+// Automatically stream single blobs above 4 MiB when binary gRPC is enabled.
+const STREAM_UPLOAD_THRESHOLD_BYTES = 4 * 1024 * 1024;
+
+export function gitsliceOptionsFromEnv(env: { GITSLICE_GRPC?: string } | undefined): GitsliceOptions {
+  const raw = (env?.GITSLICE_GRPC ?? "").trim().toLowerCase();
+  return {
+    useGrpc: raw === "1" || raw === "true" || raw === "yes" || raw === "on",
+  };
+}
+
 export class Gitslice {
   private readonly api: string;
   private readonly token: string;
+  private readonly useGrpc: boolean;
+  private readonly streamChunkBytes: number;
 
-  constructor(api: string, token: string) {
-    this.api = api;
+  constructor(api: string, token: string, opts: GitsliceOptions = {}) {
+    this.api = api.replace(/\/+$/, "");
     this.token = token;
+    this.useGrpc = opts.useGrpc ?? false;
+    this.streamChunkBytes = opts.streamChunkBytes ?? DEFAULT_STREAM_CHUNK_BYTES;
+  }
+
+  private async callGrpcRetry<T>(fn: () => Promise<T>): Promise<T> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        return await fn();
+      } catch (err) {
+        if (err instanceof GrpcStatusError) {
+          const wrapped = new GitsliceError(err.httpStatus, err.code, err.message);
+          lastError = wrapped;
+          const retryable =
+            err.grpcStatus === GRPC_STATUS_UNAVAILABLE || err.httpStatus === 502 || err.httpStatus === 503;
+          if (!retryable || attempt === 3) {
+            throw wrapped;
+          }
+          await sleep(250 * 2 ** attempt);
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastError;
   }
 
   async call<T>(service: string, method: string, body: unknown): Promise<T> {
@@ -183,8 +258,136 @@ export class Gitslice {
     throw lastError;
   }
 
-  uploadBlob(slice: SliceRef, data: Uint8Array): Promise<{ blobId: string; contentHash: string }> {
+  async uploadBlob(slice: SliceRef, data: Uint8Array): Promise<{ blobId: string; contentHash: string }> {
+    if (this.useGrpc) {
+      try {
+        if (data.byteLength > STREAM_UPLOAD_THRESHOLD_BYTES) {
+          const res = await this.uploadBlobStream(slice, chunkUint8Array(data, this.streamChunkBytes), "", data.byteLength);
+          return { blobId: res.blobId, contentHash: res.contentHash };
+        }
+        const res = await this.uploadBlobBinary(slice, data);
+        return { blobId: res.blobId, contentHash: res.contentHash };
+      } catch (err) {
+        if (!(err instanceof GitsliceError && err.httpStatus === 415)) {
+          throw err;
+        }
+      }
+    }
     return this.call("BlobService", "UploadBlob", { slice, data: toBase64(data) });
+  }
+
+  // Binary protobuf BlobService/UploadBlob via Cloudflare Workers gRPC conversion (no base64).
+  uploadBlobBinary(slice: SliceRef, data: Uint8Array, contentHash = ""): Promise<GrpcUploadBlobResult> {
+    return this.callGrpcRetry(async () => {
+      const raw = await callGrpcWebUnary(
+        `${this.api}/gitslice.core.v1.BlobService/UploadBlob`,
+        this.token,
+        encodeUploadBlobRequest(slice, data, contentHash),
+      );
+      return decodeUploadBlobResponse(raw);
+    });
+  }
+
+  // Batched binary BlobService/UploadBlobs via Cloudflare Workers gRPC conversion.
+  uploadBlobs(slice: SliceRef, blobs: readonly GrpcUploadBlobsEntry[]): Promise<GrpcUploadBlobResult[]> {
+    return this.callGrpcRetry(async () => {
+      const raw = await callGrpcWebUnary(
+        `${this.api}/gitslice.core.v1.BlobService/UploadBlobs`,
+        this.token,
+        encodeUploadBlobsRequest(slice, blobs),
+      );
+      return decodeUploadBlobsResponse(raw);
+    });
+  }
+
+  // Client-streaming BlobService/UploadBlobStream for large blobs without buffering base64.
+  uploadBlobStream(
+    slice: SliceRef,
+    chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
+    contentHash = "",
+    size?: number,
+  ): Promise<GrpcUploadBlobResult> {
+    const frames = async function* () {
+      yield encodeUploadBlobInitChunk(slice, contentHash, size);
+      for await (const part of chunks) {
+        if (part.byteLength > 0) {
+          yield encodeUploadBlobDataChunk(part);
+        }
+      }
+    };
+    return this.callGrpcRetry(async () => {
+      const raw = await callGrpcWebClientStream(
+        `${this.api}/gitslice.core.v1.BlobService/UploadBlobStream`,
+        this.token,
+        frames(),
+      );
+      return decodeUploadBlobResponse(raw);
+    });
+  }
+
+  // Batched binary BlobService/ReadBlobs via Cloudflare Workers gRPC conversion.
+  readBlobs(slice: SliceRef, contentHashes: readonly string[]): Promise<GrpcReadBlobsResult> {
+    return this.callGrpcRetry(async () => {
+      const raw = await callGrpcWebUnary(
+        `${this.api}/gitslice.core.v1.BlobService/ReadBlobs`,
+        this.token,
+        encodeReadBlobsRequest(slice, contentHashes),
+      );
+      return decodeReadBlobsResponse(raw);
+    });
+  }
+
+  // Server-streaming BlobService/ReadBlobStream yielding raw binary chunks.
+  async *readBlobStream(
+    slice: SliceRef,
+    contentHash: string,
+    opts: { offset?: number; length?: number } = {},
+  ): AsyncGenerator<GrpcReadBlobChunk, void, void> {
+    try {
+      const stream = callGrpcWebServerStream(
+        `${this.api}/gitslice.core.v1.BlobService/ReadBlobStream`,
+        this.token,
+        encodeReadBlobStreamRequest(slice, contentHash, opts.offset ?? 0, opts.length ?? 0),
+      );
+      for await (const frame of stream) {
+        yield decodeReadBlobChunk(frame);
+      }
+    } catch (err) {
+      if (err instanceof GrpcStatusError) {
+        throw new GitsliceError(err.httpStatus, err.code, err.message);
+      }
+      throw err;
+    }
+  }
+
+  // Binary protobuf RepositoryService/ReadFile (no base64). Returns null on NOT_FOUND.
+  async readFileBinary(
+    commitId: string,
+    path: string,
+    slice: SliceRef,
+    rootTreeId?: string,
+  ): Promise<Uint8Array | null> {
+    try {
+      return await this.callGrpcRetry(async () => {
+        const raw = await callGrpcWebUnary(
+          `${this.api}/gitslice.core.v1.RepositoryService/ReadFile`,
+          this.token,
+          encodeReadFileRequest({ commitId, path, slice, rootTreeId }),
+        );
+        return decodeReadFileResponse(raw).data;
+      });
+    } catch (err) {
+      if (
+        err instanceof GitsliceError &&
+        (err.code === "not_found" || err.httpStatus === 404)
+      ) {
+        return null;
+      }
+      if (err instanceof GrpcStatusError && err.grpcStatus === GRPC_STATUS_NOT_FOUND) {
+        return null;
+      }
+      throw err;
+    }
   }
 
   createChangeset(slice: SliceRef, baseCommitId: string, title: string, description: string): Promise<Changeset> {
@@ -233,6 +436,15 @@ export class Gitslice {
   // readFileInTree reads a file from a patchset's result tree (a preview of
   // what the slice would look like), or null when the patchset deletes it.
   async readFileInTree(rootTreeId: string, commitId: string, path: string, slice: SliceRef): Promise<Uint8Array | null> {
+    if (this.useGrpc) {
+      try {
+        return await this.readFileBinary(commitId, path, slice, rootTreeId);
+      } catch (err) {
+        if (!(err instanceof GitsliceError && err.httpStatus === 415)) {
+          throw err;
+        }
+      }
+    }
     try {
       const res = await this.call<{ data?: string }>("RepositoryService", "ReadFile", { commitId, rootTreeId, path, slice });
       return fromBase64(res.data ?? "");
@@ -287,6 +499,15 @@ export class Gitslice {
 
   // readFile returns null when the path does not exist at that commit.
   async readFile(commitId: string, path: string, slice: SliceRef): Promise<Uint8Array | null> {
+    if (this.useGrpc) {
+      try {
+        return await this.readFileBinary(commitId, path, slice);
+      } catch (err) {
+        if (!(err instanceof GitsliceError && err.httpStatus === 415)) {
+          throw err;
+        }
+      }
+    }
     try {
       const res = await this.call<{ data?: string }>("RepositoryService", "ReadFile", { commitId, path, slice });
       return fromBase64(res.data ?? "");
@@ -296,6 +517,13 @@ export class Gitslice {
       }
       throw err;
     }
+  }
+}
+
+function* chunkUint8Array(data: Uint8Array, chunkBytes: number): Generator<Uint8Array> {
+  const size = Math.max(1, chunkBytes);
+  for (let offset = 0; offset < data.byteLength; offset += size) {
+    yield data.subarray(offset, Math.min(data.byteLength, offset + size));
   }
 }
 

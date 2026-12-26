@@ -1,13 +1,13 @@
 name = "gitslice-edge-cache"
 main = "src/index.ts"
-compatibility_date = "2025-05-01"
+compatibility_date = "2026-12-23"
 
 routes = [
   { pattern = "objects.gitslice.io", custom_domain = true }
 ]
 
 [vars]
-# Upstream Gitslice origin serving /v1/objects/*.
+# Upstream Gitslice origin serving /v1/objects/* and native gRPC (/gitslice.core.v1.*).
 ORIGIN_URL = "https://api.gitslice.io"
 # R2 key prefix matching R2_PREFIX on the origin server.
 OBJECTS_PREFIX = "prod"
@@ -15,6 +15,10 @@ OBJECTS_PREFIX = "prod"
 # origin-verified `objs` capability tokens unless explicitly enabled for a
 # dedicated single-tenant bucket.
 ALLOW_DIRECT_R2_UNSCOPED = "false"
+# Set to "true" when fronting api.gitslice.io directly to transparently proxy
+# all other /gitslice.* gRPC methods (including bidirectional streaming) to
+# ORIGIN_URL using Cloudflare's `cf: { grpcWeb: "convert" }`.
+ENABLE_GRPC_PASSTHROUGH = "false"
 
 # Direct R2 binding for zero-origin immutable blob & tree reads (for
 # origin-verified `objs` capability tokens).

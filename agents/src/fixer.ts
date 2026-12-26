@@ -15,7 +15,7 @@ import http from "isomorphic-git/http/web";
 import { createFsFromVolume, Volume } from "memfs";
 import { diffTrees, readBlob } from "./artifacts.ts";
 import type { Env } from "./env.ts";
-import { Gitslice } from "./gitslice.ts";
+import { Gitslice, gitsliceOptionsFromEnv } from "./gitslice.ts";
 import { mapLimit } from "./hubOverlap.ts";
 import { errorMessage } from "./land.ts";
 import { findChange, readNativeFiles, reviewNativeChange, type NativeHub } from "./native.ts";
@@ -96,7 +96,7 @@ export async function fixSession(env: Env, hub: FixerHub, failingId: string): Pr
 // readNativeChanges reads the failing patchset of a change pushed to Gitslice,
 // restricted strictly to repairable paths inside `${account}/${slice}/`.
 async function readNativeChanges(env: Env, failing: Session): Promise<FileContext[]> {
-  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN);
+  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN, gitsliceOptionsFromEnv(env));
   const slice = { account: failing.account, slice: failing.slice };
   const found = await findChange(gitslice, slice, failing.changesetId!);
   if (!found) throw new Error(`changeset ${failing.changesetId} not found`);

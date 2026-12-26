@@ -6,7 +6,7 @@
 // once the reviewer identity has approved it, and the Hub notices the landing.
 
 import type { Env } from "./env.ts";
-import { Gitslice, type Changeset, type PatchsetInfo, type SliceRef } from "./gitslice.ts";
+import { Gitslice, gitsliceOptionsFromEnv, type Changeset, type PatchsetInfo, type SliceRef } from "./gitslice.ts";
 import { mapLimit } from "./hubOverlap.ts";
 import { errorMessage } from "./land.ts";
 import { filterSlicePaths, protectedPatterns } from "./policy.ts";
@@ -46,7 +46,7 @@ export async function findChange(gitslice: Gitslice, slice: SliceRef, idOrHandle
 // Both the poller and an agent's nudge call it; the Hub's registration makes
 // the second call for the same patchset a no-op.
 export async function reviewNativeChange(env: Env, hub: NativeHub, slice: SliceRef, idOrHandle: string, force = false): Promise<void> {
-  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN);
+  const gitslice = new Gitslice(env.GITSLICE_API, env.GITSLICE_TOKEN, gitsliceOptionsFromEnv(env));
   const found = await findChange(gitslice, slice, idOrHandle);
   if (!found || found.cs.status !== "draft") return;
   const { cs, ps } = found;
