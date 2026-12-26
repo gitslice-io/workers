@@ -9,7 +9,6 @@ The hosted edge Workers and container execution helper for [gitslice.io](https:/
 
 | Directory | Purpose | Details |
 | --- | --- | --- |
-| [`agents/`](agents/) | Hosted coding-agent Worker, durable sessions, and swarm orchestration | [agents/README.md](agents/README.md) |
 | [`automation-dispatch/`](automation-dispatch/) | Automation execution dispatcher (`triggers.gitslice.io`), BashRunner container images (`base`, `node`, `python`, `go`, `cloud`), and the pure-stdlib Go `gs-exec` container helper | [automation-dispatch/package.json](automation-dispatch/package.json) |
 | [`doorbell/`](doorbell/) | Low-latency CI runner wake-up doorbell (`doorbell.gitslice.io`) | [doorbell/package.json](doorbell/package.json) |
 | [`edge-cache/`](edge-cache/) | Signed immutable blob and tree edge object cache (`objects.gitslice.io`) | [edge-cache/README.md](edge-cache/README.md) |
@@ -26,7 +25,7 @@ cd gitslice-workers/gitslice/workers
 Run type-checks and unit tests for any Worker:
 
 ```bash
-# TypeScript Workers (agents, automation-dispatch, doorbell)
+# TypeScript Workers (automation-dispatch, doorbell)
 cd automation-dispatch
 pnpm install --frozen-lockfile
 pnpm run check
@@ -53,7 +52,7 @@ cd .. && pnpm run build:exec
 
 ## CI & Deployment Automations
 
-- **Per-worker CI:** Each subdirectory (`agents/`, `automation-dispatch/`, `doorbell/`, `edge-cache/`) has its own `.gitslice/automations.yaml` and `ci/Dockerfile`, so changes to one Worker only run that Worker's checks.
+- **Per-worker CI:** Each subdirectory (`automation-dispatch/`, `doorbell/`, `edge-cache/`) has its own `.gitslice/config.yaml` and `ci/Dockerfile`, so changes to one Worker only run that Worker's checks.
 - **Production deploys (`.gitslice/automations.yaml`):** `deploy-dispatcher`, `deploy-dispatcher-images`, `deploy-doorbell`, and `deploy-edge-cache` live directly in `//gitslice/workers/.gitslice/automations.yaml`.
 
 ## Related Public Slices

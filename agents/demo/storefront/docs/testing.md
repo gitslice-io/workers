@@ -1,3 +1,0 @@
-# Testing
-
-To be written.

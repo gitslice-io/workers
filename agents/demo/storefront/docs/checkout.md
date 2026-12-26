@@ -1,3 +1,0 @@
-# Checkout
-
-To be written.
