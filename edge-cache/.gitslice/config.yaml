@@ -12,4 +12,11 @@ automations:
         build:
           dockerfile: ci/Dockerfile
           inputs: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
-        run: "[ -e node_modules ] || ln -s /deps/node_modules node_modules; pnpm run check && pnpm test"
+        run: |
+          created_nm=0
+          if [ ! -e node_modules ]; then
+            ln -s /deps/node_modules node_modules
+            created_nm=1
+          fi
+          trap '[ "$created_nm" = 1 ] && rm -f node_modules' EXIT
+          pnpm run check && pnpm test

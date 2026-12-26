@@ -34,6 +34,7 @@ pnpm test
 # Edge cache Worker
 cd ../edge-cache
 pnpm install --frozen-lockfile
+pnpm run check
 pnpm test
 ```
 
