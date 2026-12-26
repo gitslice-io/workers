@@ -53,7 +53,7 @@ cd .. && pnpm run build:exec
 ## CI & Deployment Automations
 
 - **Per-worker CI:** Each subdirectory (`automation-dispatch/`, `doorbell/`, `edge-cache/`) has its own `.gitslice/config.yaml` and `ci/Dockerfile`, so changes to one Worker only run that Worker's checks.
-- **Production deploys (`.gitslice/automations.yaml`):** `deploy-dispatcher`, `deploy-dispatcher-images`, `deploy-doorbell`, and `deploy-edge-cache` live directly in `//gitslice/workers/.gitslice/automations.yaml`.
+- **Production deploys & teardown (`.gitslice/config.yaml`):** `deploy-dispatcher`, `deploy-dispatcher-images`, `deploy-doorbell`, `deploy-edge-cache`, and `delete-worker` live directly in `//gitslice/workers/.gitslice/config.yaml`.
 
 ## Related Public Slices
 
