@@ -10,6 +10,7 @@ import {
   prepareBashRun,
   verifyBootstrapNonce,
   type BashBootstrapPayload,
+  type PreparedBashRun,
 } from "./bash_config.ts";
 import type { Env } from "./index.ts";
 import { sanitizeForLog } from "./mask.ts";
@@ -102,7 +103,17 @@ export class BashRunner extends DurableObject<Env> {
     if (this.canceled) return;
 
     const scope = automationScope(start);
-    const prepared = await prepareBashRun(this.env.DISPATCH_SECRET, start, scope);
+    let prepared: PreparedBashRun;
+    try {
+      prepared = await prepareBashRun(this.env.DISPATCH_SECRET, start, scope);
+    } catch (err) {
+      if (this.canceled) return;
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      const msg = sanitizeForLog(rawMsg, [this.env.DISPATCH_SECRET, ...Object.values(start.secrets ?? {})], "[REDACTED]");
+      console.error("prepare bash run", runId, msg);
+      await this.failAndDestroy(api, start.runToken, `invalid bash run config: ${msg}`);
+      return;
+    }
     if (this.canceled) return;
     const nonce = randomHex(32);
 

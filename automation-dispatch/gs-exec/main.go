@@ -39,14 +39,17 @@ const (
 
 // BootstrapPayload is returned once by GET http://gitslice.internal/bootstrap.
 type BootstrapPayload struct {
-	Script      string            `json:"script"`
-	EventJSON   string            `json:"event_json"`
-	Env         map[string]string `json:"env"`
-	SecretFiles map[string]string `json:"secret_files"`
-	Checkout    string            `json:"checkout"`
-	FolderRel   string            `json:"folder_rel"`
-	WorkingDir  string            `json:"working_dir"`
-	TimeoutMs   int64             `json:"timeout_ms"`
+	Script           string            `json:"script"`
+	EventJSON        string            `json:"event_json"`
+	Env              map[string]string `json:"env"`
+	SecretFiles      map[string]string `json:"secret_files"`
+	Checkout         string            `json:"checkout"`
+	CheckoutLayout   string            `json:"checkout_layout,omitempty"`
+	CheckoutPrefixes []string          `json:"checkout_prefixes,omitempty"`
+	PinnedCommitID   string            `json:"pinned_commit_id,omitempty"`
+	FolderRel        string            `json:"folder_rel"`
+	WorkingDir       string            `json:"working_dir"`
+	TimeoutMs        int64             `json:"timeout_ms"`
 }
 
 type logLine struct {
@@ -198,7 +201,10 @@ func executeBootstrap(ctx context.Context, client *http.Client, bridge string, p
 		}
 	}
 
-	workDir := resolveWorkDir(p.workRoot, payload.FolderRel, payload.WorkingDir)
+	workDir, err := resolveBootstrapWorkDir(p.workRoot, payload)
+	if err != nil {
+		return "errored", -1, err
+	}
 	if err := os.MkdirAll(workDir, 0o755); err != nil {
 		return "errored", -1, err
 	}
@@ -305,6 +311,104 @@ func executeBootstrap(ctx context.Context, client *http.Client, bridge string, p
 	}
 	streamer.close()
 	return "succeeded", 0, nil
+}
+
+func resolveBootstrapWorkDir(workRoot string, payload *BootstrapPayload) (string, error) {
+	if strings.EqualFold(strings.TrimSpace(payload.CheckoutLayout), "account_relative") {
+		account := ""
+		if payload.Env != nil {
+			account = payload.Env["GITSLICE_ACCOUNT"]
+		}
+		return resolveAccountRelativeWorkDir(workRoot, account, payload.WorkingDir, payload.CheckoutPrefixes)
+	}
+	return resolveWorkDir(workRoot, payload.FolderRel, payload.WorkingDir), nil
+}
+
+func resolveAccountRelativeWorkDir(workRoot, account, workingDir string, checkoutPrefixes []string) (string, error) {
+	cleanRoot := filepath.Clean(workRoot)
+	raw := strings.TrimSpace(workingDir)
+	if raw == "" || raw == "." {
+		return cleanRoot, nil
+	}
+	if strings.ContainsRune(raw, '\x00') {
+		return "", fmt.Errorf("invalid working_dir %q: contains NUL byte", workingDir)
+	}
+	if strings.ContainsRune(raw, '\\') {
+		return "", fmt.Errorf("invalid working_dir %q: backslashes are not allowed", workingDir)
+	}
+	if strings.HasPrefix(raw, "/") {
+		return "", fmt.Errorf("invalid working_dir %q: must be relative to account checkout root", workingDir)
+	}
+	var segments []string
+	for _, seg := range strings.Split(raw, "/") {
+		if seg == "" || seg == "." {
+			continue
+		}
+		if seg == ".." {
+			return "", fmt.Errorf("invalid working_dir %q: path traversal (\"..\") is not allowed", workingDir)
+		}
+		segments = append(segments, seg)
+	}
+	if len(segments) == 0 {
+		return cleanRoot, nil
+	}
+	relSlash := strings.Join(segments, "/")
+	if len(checkoutPrefixes) > 0 {
+		permitted := false
+		for _, rawPrefix := range checkoutPrefixes {
+			prefix, ok := prefixRelFromAccount(account, rawPrefix)
+			if !ok {
+				continue
+			}
+			if prefix == "" || relSlash == prefix || strings.HasPrefix(relSlash, prefix+"/") {
+				permitted = true
+				break
+			}
+		}
+		if !permitted {
+			return "", fmt.Errorf("invalid working_dir %q: outside authorized checkout_prefixes", workingDir)
+		}
+	}
+	joined := filepath.Join(cleanRoot, filepath.FromSlash(relSlash))
+	rel, err := filepath.Rel(cleanRoot, joined)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("invalid working_dir %q: escapes workspace root", workingDir)
+	}
+	return joined, nil
+}
+
+func prefixRelFromAccount(account, rawPrefix string) (string, bool) {
+	trimmed := strings.TrimSpace(rawPrefix)
+	if trimmed == "" {
+		return "", false
+	}
+	if strings.HasPrefix(trimmed, "/") {
+		cleaned := path.Clean(trimmed)
+		if cleaned == "/" {
+			return "", false
+		}
+		acct := strings.Trim(strings.TrimSpace(account), "/")
+		if acct == "" {
+			return "", false
+		}
+		acctRoot := "/" + strings.ToLower(acct)
+		cleanedLower := strings.ToLower(cleaned)
+		if cleanedLower == acctRoot {
+			return "", true
+		}
+		if strings.HasPrefix(cleanedLower, acctRoot+"/") {
+			return strings.TrimPrefix(cleaned[len(acctRoot)+1:], "/"), true
+		}
+		return "", false
+	}
+	cleaned := path.Clean(trimmed)
+	if cleaned == "." {
+		return "", true
+	}
+	if cleaned == ".." || strings.HasPrefix(cleaned, "../") {
+		return "", false
+	}
+	return cleaned, true
 }
 
 func resolveWorkDir(workRoot, folderRel, workingDir string) string {

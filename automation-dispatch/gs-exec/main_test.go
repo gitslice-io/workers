@@ -186,3 +186,187 @@ func TestHelperCLISetOutputAndDetailsURL(t *testing.T) {
 		t.Fatalf("set-details-url body = %+v", seenBodies[1])
 	}
 }
+
+func TestResolveBootstrapWorkDirLayouts(t *testing.T) {
+	workRoot := filepath.Join(t.TempDir(), "work")
+
+	// Unbound layout keeps folder_rel + working_dir behavior unchanged.
+	unboundDir, err := resolveBootstrapWorkDir(workRoot, &BootstrapPayload{
+		FolderRel:  "infra",
+		WorkingDir: "deploy",
+	})
+	if err != nil {
+		t.Fatalf("unbound resolveBootstrapWorkDir: %v", err)
+	}
+	if want := filepath.Join(workRoot, "infra", "deploy"); unboundDir != want {
+		t.Fatalf("unbound workDir = %q, want %q", unboundDir, want)
+	}
+
+	// Bound account_relative layout ignores disjoint folder_rel and defaults to account root.
+	boundRoot, err := resolveBootstrapWorkDir(workRoot, &BootstrapPayload{
+		CheckoutLayout:   "account_relative",
+		CheckoutPrefixes: []string{"/acme/services/checkout", "/acme/lib/payments"},
+		Env:              map[string]string{"GITSLICE_ACCOUNT": "acme"},
+		FolderRel:        "ops",
+		WorkingDir:       ".",
+	})
+	if err != nil {
+		t.Fatalf("bound default resolveBootstrapWorkDir: %v", err)
+	}
+	if boundRoot != workRoot {
+		t.Fatalf("bound default workDir = %q, want %q", boundRoot, workRoot)
+	}
+
+	// Bound account_relative layout with explicit working_dir inside checkout_prefixes.
+	boundExplicit, err := resolveBootstrapWorkDir(workRoot, &BootstrapPayload{
+		CheckoutLayout:   "account_relative",
+		CheckoutPrefixes: []string{"/acme/services/checkout", "/acme/lib/payments"},
+		Env:              map[string]string{"GITSLICE_ACCOUNT": "acme"},
+		FolderRel:        "ops",
+		WorkingDir:       "./services/checkout/scripts",
+	})
+	if err != nil {
+		t.Fatalf("bound explicit resolveBootstrapWorkDir: %v", err)
+	}
+	if want := filepath.Join(workRoot, "services", "checkout", "scripts"); boundExplicit != want {
+		t.Fatalf("bound explicit workDir = %q, want %q", boundExplicit, want)
+	}
+
+	// Bound account_relative rejects traversal, absolute paths, and out-of-prefix directories.
+	for _, bad := range []string{
+		"..",
+		"../etc",
+		"services/checkout/../../etc",
+		"/etc/passwd",
+		"/acme/services/checkout",
+		`services\checkout`,
+		"ops",
+		"services/checkout-v2",
+	} {
+		_, err := resolveBootstrapWorkDir(workRoot, &BootstrapPayload{
+			CheckoutLayout:   "account_relative",
+			CheckoutPrefixes: []string{"/acme/services/checkout", "/acme/lib/payments"},
+			Env:              map[string]string{"GITSLICE_ACCOUNT": "acme"},
+			FolderRel:        "ops",
+			WorkingDir:       bad,
+		})
+		if err == nil {
+			t.Fatalf("expected error for working_dir %q in account_relative layout", bad)
+		}
+	}
+}
+
+func TestExecuteBootstrapAccountRelativeLayout(t *testing.T) {
+	archiveBytes := makeTarGz(t, map[string]string{
+		"services/checkout/deploy.txt": "checkout-ok",
+		"lib/payments/ver.txt":         "payments-v2",
+	})
+
+	for _, tc := range []struct {
+		name       string
+		workingDir string
+		script     string
+		wantStdout string
+	}{
+		{
+			name:       "default account root",
+			workingDir: ".",
+			script:     `echo "PWD=$(pwd)" && echo "C=$(cat services/checkout/deploy.txt)" && echo "P=$(cat lib/payments/ver.txt)"`,
+			wantStdout: "C=checkout-ok",
+		},
+		{
+			name:       "explicit working_dir in checkout_prefixes",
+			workingDir: "services/checkout",
+			script:     `echo "C=$(cat deploy.txt)"`,
+			wantStdout: "C=checkout-ok",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var logs []logLine
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/archive":
+					w.Header().Set("Content-Type", "application/gzip")
+					_, _ = w.Write(archiveBytes)
+				case "/logs":
+					var req struct {
+						Lines []logLine `json:"lines"`
+					}
+					_ = json.NewDecoder(r.Body).Decode(&req)
+					mu.Lock()
+					logs = append(logs, req.Lines...)
+					mu.Unlock()
+					w.WriteHeader(http.StatusOK)
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer srv.Close()
+
+			tmp := t.TempDir()
+			_ = os.Chmod(filepath.Dir(tmp), 0o755)
+			_ = os.Chmod(tmp, 0o755)
+			workRoot := filepath.Join(tmp, "work")
+
+			payload := &BootstrapPayload{
+				Script:           tc.script,
+				EventJSON:        `{"event":"push"}`,
+				Env:              map[string]string{"GITSLICE_ACCOUNT": "acme"},
+				Checkout:         "folder",
+				CheckoutLayout:   "account_relative",
+				CheckoutPrefixes: []string{"/acme/services/checkout", "/acme/lib/payments"},
+				PinnedCommitID:   "sha256:pinned",
+				FolderRel:        "ops",
+				WorkingDir:       tc.workingDir,
+				TimeoutMs:        15000,
+			}
+
+			outcome, code, err := executeBootstrap(context.Background(), srv.Client(), srv.URL, payload, execPaths{
+				workRoot:  workRoot,
+				runDir:    filepath.Join(tmp, "run"),
+				secretDir: filepath.Join(tmp, "secrets"),
+			})
+			if err != nil || outcome != "succeeded" || code != 0 {
+				t.Fatalf("executeBootstrap = (%q, %d, %v)", outcome, code, err)
+			}
+
+			// Disjoint defining folder "ops" must never be created under workRoot.
+			if _, statErr := os.Stat(filepath.Join(workRoot, "ops")); !os.IsNotExist(statErr) {
+				t.Fatalf("unexpected disjoint folder created at %s (err=%v)", filepath.Join(workRoot, "ops"), statErr)
+			}
+
+			mu.Lock()
+			var stdout []string
+			for _, l := range logs {
+				if l.Stream == "stdout" {
+					stdout = append(stdout, l.Text)
+				}
+			}
+			mu.Unlock()
+			if joined := strings.Join(stdout, "\n"); !strings.Contains(joined, tc.wantStdout) {
+				t.Fatalf("stdout missing %q:\n%s", tc.wantStdout, joined)
+			}
+		})
+	}
+
+	// Traversal working_dir fails closed before running script.
+	tmp := t.TempDir()
+	outcome, code, err := executeBootstrap(context.Background(), http.DefaultClient, "http://127.0.0.1:1", &BootstrapPayload{
+		Script:           "echo should-not-run",
+		Env:              map[string]string{"GITSLICE_ACCOUNT": "acme"},
+		Checkout:         "none",
+		CheckoutLayout:   "account_relative",
+		CheckoutPrefixes: []string{"/acme/services/checkout"},
+		FolderRel:        "ops",
+		WorkingDir:       "../escape",
+		TimeoutMs:        5000,
+	}, execPaths{
+		workRoot:  filepath.Join(tmp, "work"),
+		runDir:    filepath.Join(tmp, "run"),
+		secretDir: filepath.Join(tmp, "secrets"),
+	})
+	if err == nil || outcome != "errored" || code != -1 {
+		t.Fatalf("expected traversal error, got (%q, %d, %v)", outcome, code, err)
+	}
+}

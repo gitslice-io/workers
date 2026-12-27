@@ -68,6 +68,12 @@ export interface AutomationRun {
   commitId?: string;
   definitionCommitId?: string;
   targetRef?: string;
+  targetSliceId?: string;
+  targetSliceHandle?: string;
+  targetSliceVersion?: string | number;
+  checkoutPrefixes?: string[];
+  checkoutScopeHash?: string;
+  pinnedCommitId?: string;
 }
 
 const scopeEncoder = new TextEncoder();
@@ -112,6 +118,9 @@ export interface StartResponse {
   bashEnv?: Record<string, string>;
   inputs?: Record<string, string>;
   timeoutMs?: string | number;
+  checkoutLayout?: string;
+  checkoutPrefixes?: string[];
+  pinnedCommitId?: string;
 }
 
 export interface Annotation {

@@ -6,7 +6,14 @@ import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { StartResponse } from "../src/api.ts";
-import { handleBridgeRequest, inputEnvName, prepareBashRun, type BashBootstrapPayload } from "../src/bash_config.ts";
+import {
+  handleBridgeRequest,
+  inputEnvName,
+  prepareBashRun,
+  resolveCheckoutLayout,
+  validateAccountRelativeWorkingDir,
+  type BashBootstrapPayload,
+} from "../src/bash_config.ts";
 import { openPlaceholders, sealKey } from "../src/crypto.ts";
 import { expandSecretVariants, maskSecrets } from "../src/mask.ts";
 
@@ -97,6 +104,134 @@ describe("prepareBashRun", () => {
   it("maps input names to INPUT_<UPPER_SNAKE>", () => {
     assert.equal(inputEnvName("dry-run"), "INPUT_DRY_RUN");
     assert.equal(inputEnvName("region"), "INPUT_REGION");
+  });
+
+  it("keeps unbound workspace layout unchanged without checkout_layout or slice env vars", async () => {
+    const start = sampleStart({
+      bashWorkingDir: "deploy",
+    });
+    assert.equal(resolveCheckoutLayout(start), "folder_relative");
+    const prepared = await prepareBashRun(DISPATCH_SECRET, start, "acme:/acme/infra:abc123");
+    assert.equal(prepared.bootstrap.checkout_layout, undefined);
+    assert.equal(prepared.bootstrap.checkout_prefixes, undefined);
+    assert.equal(prepared.bootstrap.pinned_commit_id, undefined);
+    assert.equal(prepared.bootstrap.folder_rel, "infra");
+    assert.equal(prepared.bootstrap.working_dir, "deploy");
+    assert.equal(prepared.bootstrap.env.GITSLICE_CHECKOUT_LAYOUT, undefined);
+    assert.equal(prepared.bootstrap.env.GITSLICE_TARGET_SLICE, undefined);
+    assert.equal(prepared.bootstrap.env.GITSLICE_PINNED_COMMIT, undefined);
+  });
+
+  it("propagates account_relative layout for slice-bound runs with default root and disjoint defining folder", async () => {
+    const start = sampleStart({
+      run: {
+        id: "trun_bound_1",
+        account: "acme",
+        automationId: "ops/deploy-checkout",
+        folder: "/acme/ops",
+        status: "running",
+        eventKind: "push",
+        definitionCommitId: "sha256:def",
+        targetRef: "refs/accounts/acme/main",
+        targetSliceId: "sl_checkout",
+        targetSliceHandle: "acme/checkout",
+        targetSliceVersion: "7",
+        checkoutPrefixes: ["/acme/services/checkout", "/acme/lib/payments"],
+        checkoutScopeHash: "sha256:scope123",
+        pinnedCommitId: "sha256:pinned999",
+      },
+      bashWorkingDir: "",
+    });
+
+    assert.equal(resolveCheckoutLayout(start), "account_relative");
+    const prepared = await prepareBashRun(DISPATCH_SECRET, start, "acme:/acme/ops:abc123");
+    assert.equal(prepared.bootstrap.checkout_layout, "account_relative");
+    assert.deepEqual(prepared.bootstrap.checkout_prefixes, ["/acme/services/checkout", "/acme/lib/payments"]);
+    assert.equal(prepared.bootstrap.pinned_commit_id, "sha256:pinned999");
+    assert.equal(prepared.bootstrap.folder_rel, "");
+    assert.equal(prepared.bootstrap.working_dir, ".");
+    assert.equal(prepared.bootstrap.env.GITSLICE_FOLDER, "/acme/ops");
+    assert.equal(prepared.bootstrap.env.GITSLICE_CHECKOUT_LAYOUT, "account_relative");
+    assert.equal(prepared.bootstrap.env.GITSLICE_TARGET_SLICE, "acme/checkout");
+    assert.equal(prepared.bootstrap.env.GITSLICE_TARGET_SLICE_ID, "sl_checkout");
+    assert.equal(prepared.bootstrap.env.GITSLICE_PINNED_COMMIT, "sha256:pinned999");
+    assert.equal(prepared.bootstrap.env.GITSLICE_COMMIT, "sha256:pinned999");
+  });
+
+  it("resolves explicit working_dir relative to account checkout root for bound runs", async () => {
+    const start = sampleStart({
+      run: {
+        id: "trun_bound_2",
+        account: "acme",
+        automationId: "ops/deploy-checkout",
+        folder: "/acme/ops",
+        status: "running",
+        eventKind: "manual",
+        targetSliceId: "sl_checkout",
+        targetSliceHandle: "acme/checkout",
+        checkoutPrefixes: ["/acme/services/checkout", "/acme/lib/payments"],
+      },
+      checkoutLayout: "account_relative",
+      bashWorkingDir: "./services/checkout/scripts/",
+    });
+
+    const prepared = await prepareBashRun(DISPATCH_SECRET, start, "acme:/acme/ops:abc123");
+    assert.equal(prepared.bootstrap.checkout_layout, "account_relative");
+    assert.equal(prepared.bootstrap.folder_rel, "");
+    assert.equal(prepared.bootstrap.working_dir, "services/checkout/scripts");
+
+    // Account-root slice prefix covers any relative subpath.
+    assert.equal(validateAccountRelativeWorkingDir("acme", "services/checkout", ["/acme"]), "services/checkout");
+    assert.equal(validateAccountRelativeWorkingDir("acme", "./", ["/acme/services/checkout"]), ".");
+    assert.equal(
+      validateAccountRelativeWorkingDir("acme", "services/v1..v2", ["/acme/services"]),
+      "services/v1..v2",
+    );
+  });
+
+  it("rejects traversal, absolute paths, and out-of-prefix working_dir in account_relative layout", async () => {
+    const prefixes = ["/acme/services/checkout", "/acme/lib/payments"];
+    for (const bad of [
+      "..",
+      "../etc",
+      "services/checkout/../../etc",
+      "services/../services/checkout",
+      "/etc/passwd",
+      "/acme/services/checkout",
+      "services\\checkout",
+      "services/checkout\0bad",
+    ]) {
+      assert.throws(() => validateAccountRelativeWorkingDir("acme", bad, prefixes), /invalid working_dir/, bad);
+    }
+
+    // Disjoint defining folder and sibling prefix lookalike are rejected.
+    for (const outside of ["ops", "services/checkout-v2", "other/dir"]) {
+      assert.throws(
+        () => validateAccountRelativeWorkingDir("acme", outside, prefixes),
+        /outside authorized checkout_prefixes/,
+        outside,
+      );
+    }
+
+    // Cross-account prefix fails closed.
+    assert.throws(
+      () => validateAccountRelativeWorkingDir("acme", "services/checkout", ["/other/services/checkout"]),
+      /outside authorized checkout_prefixes/,
+    );
+
+    const boundTraversal = sampleStart({
+      run: {
+        id: "trun_bound_bad",
+        account: "acme",
+        automationId: "ops/deploy-checkout",
+        folder: "/acme/ops",
+        status: "running",
+        targetSliceId: "sl_checkout",
+        checkoutPrefixes: prefixes,
+      },
+      bashWorkingDir: "../escape",
+    });
+    await assert.rejects(() => prepareBashRun(DISPATCH_SECRET, boundTraversal, "acme:/acme/ops:abc123"), /path traversal/);
   });
 });
 
@@ -461,6 +596,77 @@ describe("BashRunner lifecycle", () => {
       } finally {
         globalThis.fetch = origFetch;
       }
+    }
+  });
+
+  it("fails run cleanly without starting container when bound working_dir fails validation", async () => {
+    const BashRunner = await loadBashRunnerClass();
+    const finishCalls: unknown[] = [];
+    let containerStartCalls = 0;
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/StartRun")) {
+        return new Response(
+          JSON.stringify(
+            sampleStart({
+              run: {
+                id: "trun_bound_invalid",
+                account: "acme",
+                automationId: "ops/deploy",
+                folder: "/acme/ops",
+                status: "running",
+                targetSliceId: "sl_checkout",
+                checkoutPrefixes: ["/acme/services/checkout"],
+              },
+              bashWorkingDir: "../escape",
+            }),
+          ),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/FinishRun")) {
+        finishCalls.push(JSON.parse(String(init?.body ?? "{}")));
+        return new Response(JSON.stringify({}), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response(JSON.stringify({}), { status: 200, headers: { "content-type": "application/json" } });
+    };
+
+    try {
+      const ctx = {
+        storage: {
+          setAlarm: async () => {},
+          deleteAlarm: async () => {},
+        },
+        waitUntil: () => {},
+        exports: {
+          Gate: () => ({}),
+          GsBridge: () => ({}),
+        },
+        container: {
+          running: false,
+          images: { cloud: "img-cloud", base: "img-base" },
+          interceptOutboundHttp: async () => {},
+          interceptOutboundHttps: async () => {},
+          start: async () => {
+            containerStartCalls++;
+          },
+          destroy: async () => {},
+        },
+      };
+      const runner = new BashRunner(ctx, {
+        GITSLICE_API: "https://api.example.test",
+        DISPATCH_SECRET,
+      });
+
+      await runner.startRun("trun_bound_invalid");
+      assert.equal(containerStartCalls, 0);
+      assert.equal(finishCalls.length, 1);
+      assert.equal((finishCalls[0] as { outcome: string }).outcome, "errored");
+      assert.match((finishCalls[0] as { error: string }).error, /path traversal/);
+    } finally {
+      globalThis.fetch = origFetch;
     }
   });
 });
