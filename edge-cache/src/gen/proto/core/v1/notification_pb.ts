@@ -12,13 +12,17 @@ import type { Changeset } from "./changeset_pb.ts";
 import { file_proto_core_v1_changeset } from "./changeset_pb.ts";
 import type { CheckRun } from "./check_pb.ts";
 import { file_proto_core_v1_check } from "./check_pb.ts";
+import type { SliceRef } from "./common_pb.ts";
+import { file_proto_core_v1_common } from "./common_pb.ts";
+import type { AgentDaemon } from "./runner_types_pb.ts";
+import { file_proto_core_v1_runner_types } from "./runner_types_pb.ts";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file proto/core/v1/notification.proto.
  */
 export const file_proto_core_v1_notification: GenFile = /*@__PURE__*/
-  fileDesc("CiBwcm90by9jb3JlL3YxL25vdGlmaWNhdGlvbi5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSKGAgoMTm90aWZpY2F0aW9uEgoKAmlkGAEgASgJEgwKBGtpbmQYAiABKAkSGAoQYWN0b3Jfc3ViamVjdF9pZBgDIAEoCRIWCg5hY3Rvcl91c2VybmFtZRgEIAEoCRINCgV0aXRsZRgFIAEoCRIMCgRib2R5GAYgASgJEgwKBGhyZWYYByABKAkSFAoMY2hhbmdlc2V0X2lkGAggASgJEhMKC3BhdGNoc2V0X2lkGAkgASgJEg8KB2FjY291bnQYCiABKAkSEAoIc2xpY2VfaWQYCyABKAkSDAoEcmVhZBgMIAEoCBIPCgdyZWFkX2F0GA0gASgJEhIKCmNyZWF0ZWRfYXQYDiABKAkiXAoYTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0EhMKC3VucmVhZF9vbmx5GAEgASgIEg0KBWxpbWl0GAIgASgFEhwKFGluY2x1ZGVfYWN0aW9uX2l0ZW1zGAMgASgIIvwBChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEjUKDW5vdGlmaWNhdGlvbnMYASADKAsyHi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvbhIUCgx1bnJlYWRfY291bnQYAiABKAUSNgoOcGVuZGluZ19jbGFpbXMYAyADKAsyHi5naXRzbGljZS5jb3JlLnYxLlBlbmRpbmdDbGFpbRJAChNwZW5kaW5nX2ludml0YXRpb25zGAQgAygLMiMuZ2l0c2xpY2UuY29yZS52MS5BY2NvdW50SW52aXRhdGlvbhIYChBhY3Rpb25hYmxlX2NvdW50GAUgASgFIikKG01hcmtOb3RpZmljYXRpb25SZWFkUmVxdWVzdBIKCgJpZBgBIAEoCSIhCh9NYXJrQWxsTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0IjkKIE1hcmtBbGxOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlEhUKDXVwZGF0ZWRfY291bnQYASABKAMieAoSV2F0Y2hFdmVudHNSZXF1ZXN0EhUKDWNoYW5nZXNldF9pZHMYASADKAkSGgoSYXV0b21hdGlvbl9ydW5faWRzGAIgAygJEhUKDWluY2x1ZGVfaW5ib3gYAyABKAgSGAoQaW5jbHVkZV9zbmFwc2hvdBgEIAEoCCKyAgoKV2F0Y2hFdmVudBIMCgRraW5kGAEgASgJEhEKCXRpbWVzdGFtcBgCIAEoCRIUCgxjaGFuZ2VzZXRfaWQYAyABKAkSDgoGcnVuX2lkGAQgASgJEg8KB3N1bW1hcnkYBSABKAkSLQoJY2hlY2tfcnVuGAYgASgLMhouZ2l0c2xpY2UuY29yZS52MS5DaGVja1J1bhI3Cg5hdXRvbWF0aW9uX3J1bhgHIAEoCzIfLmdpdHNsaWNlLmNvcmUudjEuQXV0b21hdGlvblJ1bhIuCgljaGFuZ2VzZXQYCCABKAsyGy5naXRzbGljZS5jb3JlLnYxLkNoYW5nZXNldBI0Cgxub3RpZmljYXRpb24YCSABKAsyHi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvbjLDAwoTTm90aWZpY2F0aW9uU2VydmljZRJsChFMaXN0Tm90aWZpY2F0aW9ucxIqLmdpdHNsaWNlLmNvcmUudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0GisuZ2l0c2xpY2UuY29yZS52MS5MaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEmUKFE1hcmtOb3RpZmljYXRpb25SZWFkEi0uZ2l0c2xpY2UuY29yZS52MS5NYXJrTm90aWZpY2F0aW9uUmVhZFJlcXVlc3QaHi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvbhKBAQoYTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkEjEuZ2l0c2xpY2UuY29yZS52MS5NYXJrQWxsTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0GjIuZ2l0c2xpY2UuY29yZS52MS5NYXJrQWxsTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZRJTCgtXYXRjaEV2ZW50cxIkLmdpdHNsaWNlLmNvcmUudjEuV2F0Y2hFdmVudHNSZXF1ZXN0GhwuZ2l0c2xpY2UuY29yZS52MS5XYXRjaEV2ZW50MAFCK1opZ2l0c2xpY2UuaW8vZ2l0c2xpY2UvcHJvdG8vY29yZS92MTtjb3JldjFiBnByb3RvMw", [file_proto_core_v1_auth, file_proto_core_v1_automation, file_proto_core_v1_changeset, file_proto_core_v1_check]);
+  fileDesc("CiBwcm90by9jb3JlL3YxL25vdGlmaWNhdGlvbi5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSKGAgoMTm90aWZpY2F0aW9uEgoKAmlkGAEgASgJEgwKBGtpbmQYAiABKAkSGAoQYWN0b3Jfc3ViamVjdF9pZBgDIAEoCRIWCg5hY3Rvcl91c2VybmFtZRgEIAEoCRINCgV0aXRsZRgFIAEoCRIMCgRib2R5GAYgASgJEgwKBGhyZWYYByABKAkSFAoMY2hhbmdlc2V0X2lkGAggASgJEhMKC3BhdGNoc2V0X2lkGAkgASgJEg8KB2FjY291bnQYCiABKAkSEAoIc2xpY2VfaWQYCyABKAkSDAoEcmVhZBgMIAEoCBIPCgdyZWFkX2F0GA0gASgJEhIKCmNyZWF0ZWRfYXQYDiABKAkiXAoYTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0EhMKC3VucmVhZF9vbmx5GAEgASgIEg0KBWxpbWl0GAIgASgFEhwKFGluY2x1ZGVfYWN0aW9uX2l0ZW1zGAMgASgIIrICChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEjUKDW5vdGlmaWNhdGlvbnMYASADKAsyHi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvbhIUCgx1bnJlYWRfY291bnQYAiABKAUSNgoOcGVuZGluZ19jbGFpbXMYAyADKAsyHi5naXRzbGljZS5jb3JlLnYxLlBlbmRpbmdDbGFpbRJAChNwZW5kaW5nX2ludml0YXRpb25zGAQgAygLMiMuZ2l0c2xpY2UuY29yZS52MS5BY2NvdW50SW52aXRhdGlvbhIYChBhY3Rpb25hYmxlX2NvdW50GAUgASgFEjQKDW1pcnJvcl9hbGVydHMYBiADKAsyHS5naXRzbGljZS5jb3JlLnYxLk1pcnJvckFsZXJ0Il0KC01pcnJvckFsZXJ0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIOCgZyZWFzb24YAiABKAkSEwoLY2FuX2NvbXBhcmUYAyABKAgiKQobTWFya05vdGlmaWNhdGlvblJlYWRSZXF1ZXN0EgoKAmlkGAEgASgJIiEKH01hcmtBbGxOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QiOQogTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2USFQoNdXBkYXRlZF9jb3VudBgBIAEoAyKLAwoSV2F0Y2hFdmVudHNSZXF1ZXN0EhUKDWNoYW5nZXNldF9pZHMYASADKAkSGgoSYXV0b21hdGlvbl9ydW5faWRzGAIgAygJEhUKDWluY2x1ZGVfaW5ib3gYAyABKAgSGAoQaW5jbHVkZV9zbmFwc2hvdBgEIAEoCBIuCgpzbGljZV9yZWZzGAUgAygLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIXCg9hY2NvdW50X3J1bm5lcnMYBiADKAkSEwoLbG9nX3J1bl9pZHMYByADKAkSFAoMc2luY2VfY3Vyc29yGAggASgJEkwKDWxvZ19hZnRlcl9zZXEYCSADKAsyNS5naXRzbGljZS5jb3JlLnYxLldhdGNoRXZlbnRzUmVxdWVzdC5Mb2dBZnRlclNlcUVudHJ5EhsKE2FjY291bnRfYXV0b21hdGlvbnMYCiADKAkaMgoQTG9nQWZ0ZXJTZXFFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAM6AjgBIssECgpXYXRjaEV2ZW50EgwKBGtpbmQYASABKAkSEQoJdGltZXN0YW1wGAIgASgJEhQKDGNoYW5nZXNldF9pZBgDIAEoCRIOCgZydW5faWQYBCABKAkSDwoHc3VtbWFyeRgFIAEoCRItCgljaGVja19ydW4YBiABKAsyGi5naXRzbGljZS5jb3JlLnYxLkNoZWNrUnVuEjcKDmF1dG9tYXRpb25fcnVuGAcgASgLMh8uZ2l0c2xpY2UuY29yZS52MS5BdXRvbWF0aW9uUnVuEi4KCWNoYW5nZXNldBgIIAEoCzIbLmdpdHNsaWNlLmNvcmUudjEuQ2hhbmdlc2V0EjQKDG5vdGlmaWNhdGlvbhgJIAEoCzIeLmdpdHNsaWNlLmNvcmUudjEuTm90aWZpY2F0aW9uEg4KBmN1cnNvchgKIAEoCRIpCgVzbGljZRgLIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDwoHYWNjb3VudBgMIAEoCRIRCgllbnRpdHlfaWQYDSABKAkSLQoGcnVubmVyGA4gASgLMh0uZ2l0c2xpY2UuY29yZS52MS5BZ2VudERhZW1vbhIRCglsb2dfY2h1bmsYDyABKAkSEgoKbG9nX29mZnNldBgQIAEoAxIZChFsb2dfc291cmNlX3J1bl9pZBgRIAEoCRIXCg9sb2dfc291cmNlX2tpbmQYEiABKAkSGgoSbG9nX3NvdXJjZV9hdHRlbXB0GBMgASgFEhIKCmxvZ19zdHJlYW0YFCABKAkywwMKE05vdGlmaWNhdGlvblNlcnZpY2USbAoRTGlzdE5vdGlmaWNhdGlvbnMSKi5naXRzbGljZS5jb3JlLnYxLkxpc3ROb3RpZmljYXRpb25zUmVxdWVzdBorLmdpdHNsaWNlLmNvcmUudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRJlChRNYXJrTm90aWZpY2F0aW9uUmVhZBItLmdpdHNsaWNlLmNvcmUudjEuTWFya05vdGlmaWNhdGlvblJlYWRSZXF1ZXN0Gh4uZ2l0c2xpY2UuY29yZS52MS5Ob3RpZmljYXRpb24SgQEKGE1hcmtBbGxOb3RpZmljYXRpb25zUmVhZBIxLmdpdHNsaWNlLmNvcmUudjEuTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkUmVxdWVzdBoyLmdpdHNsaWNlLmNvcmUudjEuTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2USUwoLV2F0Y2hFdmVudHMSJC5naXRzbGljZS5jb3JlLnYxLldhdGNoRXZlbnRzUmVxdWVzdBocLmdpdHNsaWNlLmNvcmUudjEuV2F0Y2hFdmVudDABQitaKWdpdHNsaWNlLmlvL2dpdHNsaWNlL3Byb3RvL2NvcmUvdjE7Y29yZXYxYgZwcm90bzM", [file_proto_core_v1_auth, file_proto_core_v1_automation, file_proto_core_v1_changeset, file_proto_core_v1_check, file_proto_core_v1_common, file_proto_core_v1_runner_types]);
 
 /**
  * @generated from message gitslice.core.v1.Notification
@@ -31,7 +35,9 @@ export type Notification = Message<"gitslice.core.v1.Notification"> & {
 
   /**
    * "changeset.approved", "changeset.ci_approved", "changeset.submitted",
-   * or "changeset.ci_approval_needed".
+   * "changeset.ci_approval_needed", "changeset.commented",
+   * "changeset.changes_requested", "automation.run.failed",
+   * "automation.run.succeeded", or "automation.run.recovered".
    *
    * @generated from field: string kind = 2;
    */
@@ -120,8 +126,7 @@ export type ListNotificationsRequest = Message<"gitslice.core.v1.ListNotificatio
   limit: number;
 
   /**
-   * When true, also returns live pending agent claims and pending organization
-   * invitations so the top-bar notification center needs only one RPC.
+   * Include pending claims, invitations and current mirror alerts for the inbox.
    *
    * @generated from field: bool include_action_items = 3;
    */
@@ -160,11 +165,18 @@ export type ListNotificationsResponse = Message<"gitslice.core.v1.ListNotificati
   pendingInvitations: AccountInvitation[];
 
   /**
-   * Total badge count: unread_count + pending_claims + pending_invitations.
+   * Unread activity plus each live action item, including mirror alerts.
    *
    * @generated from field: int32 actionable_count = 5;
    */
   actionableCount: number;
+
+  /**
+   * One live item per affected push mirror for account owners and admins.
+   *
+   * @generated from field: repeated gitslice.core.v1.MirrorAlert mirror_alerts = 6;
+   */
+  mirrorAlerts: MirrorAlert[];
 };
 
 /**
@@ -173,6 +185,37 @@ export type ListNotificationsResponse = Message<"gitslice.core.v1.ListNotificati
  */
 export const ListNotificationsResponseSchema: GenMessage<ListNotificationsResponse> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_notification, 2);
+
+/**
+ * @generated from message gitslice.core.v1.MirrorAlert
+ */
+export type MirrorAlert = Message<"gitslice.core.v1.MirrorAlert"> & {
+  /**
+   * @generated from field: gitslice.core.v1.SliceRef slice = 1;
+   */
+  slice?: SliceRef | undefined;
+
+  /**
+   * "diverged", "authentication" or "sync_failed". Never includes Git stderr.
+   *
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+
+  /**
+   * Comparison requires a known previous push and a fresh server-side check.
+   *
+   * @generated from field: bool can_compare = 3;
+   */
+  canCompare: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.MirrorAlert.
+ * Use `create(MirrorAlertSchema)` to create a new message.
+ */
+export const MirrorAlertSchema: GenMessage<MirrorAlert> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_notification, 3);
 
 /**
  * @generated from message gitslice.core.v1.MarkNotificationReadRequest
@@ -189,7 +232,7 @@ export type MarkNotificationReadRequest = Message<"gitslice.core.v1.MarkNotifica
  * Use `create(MarkNotificationReadRequestSchema)` to create a new message.
  */
 export const MarkNotificationReadRequestSchema: GenMessage<MarkNotificationReadRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_notification, 3);
+  messageDesc(file_proto_core_v1_notification, 4);
 
 /**
  * @generated from message gitslice.core.v1.MarkAllNotificationsReadRequest
@@ -202,7 +245,7 @@ export type MarkAllNotificationsReadRequest = Message<"gitslice.core.v1.MarkAllN
  * Use `create(MarkAllNotificationsReadRequestSchema)` to create a new message.
  */
 export const MarkAllNotificationsReadRequestSchema: GenMessage<MarkAllNotificationsReadRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_notification, 4);
+  messageDesc(file_proto_core_v1_notification, 5);
 
 /**
  * @generated from message gitslice.core.v1.MarkAllNotificationsReadResponse
@@ -219,7 +262,7 @@ export type MarkAllNotificationsReadResponse = Message<"gitslice.core.v1.MarkAll
  * Use `create(MarkAllNotificationsReadResponseSchema)` to create a new message.
  */
 export const MarkAllNotificationsReadResponseSchema: GenMessage<MarkAllNotificationsReadResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_notification, 5);
+  messageDesc(file_proto_core_v1_notification, 6);
 
 /**
  * @generated from message gitslice.core.v1.WatchEventsRequest
@@ -253,6 +296,52 @@ export type WatchEventsRequest = Message<"gitslice.core.v1.WatchEventsRequest"> 
    * @generated from field: bool include_snapshot = 4;
    */
   includeSnapshot: boolean;
+
+  /**
+   * Slice references to watch for slice-scoped activity (changesets, reviews,
+   * issues, releases, git mirrors, and slice automations).
+   *
+   * @generated from field: repeated gitslice.core.v1.SliceRef slice_refs = 5;
+   */
+  sliceRefs: SliceRef[];
+
+  /**
+   * Account slugs to watch for runner online/offline transitions, metadata/cache
+   * updates, and job activity for accounts the caller can read.
+   *
+   * @generated from field: repeated string account_runners = 6;
+   */
+  accountRunners: string[];
+
+  /**
+   * Automation or check run IDs to stream incremental live log chunks for.
+   *
+   * @generated from field: repeated string log_run_ids = 7;
+   */
+  logRunIds: string[];
+
+  /**
+   * Optional opaque cursor from a prior WatchEvent.cursor for catch-up on reconnect.
+   *
+   * @generated from field: string since_cursor = 8;
+   */
+  sinceCursor: string;
+
+  /**
+   * Optional per-run log resume cursors (watched run_id -> last consumed log seq)
+   * so reconnects resume contiguously from each watched log's high-water mark.
+   *
+   * @generated from field: map<string, int64> log_after_seq = 9;
+   */
+  logAfterSeq: { [key: string]: bigint };
+
+  /**
+   * Account slugs to watch for top-level automation run creations and status
+   * transitions for accounts/folders the caller is authorized to read (max 8).
+   *
+   * @generated from field: repeated string account_automations = 10;
+   */
+  accountAutomations: string[];
 };
 
 /**
@@ -260,15 +349,18 @@ export type WatchEventsRequest = Message<"gitslice.core.v1.WatchEventsRequest"> 
  * Use `create(WatchEventsRequestSchema)` to create a new message.
  */
 export const WatchEventsRequestSchema: GenMessage<WatchEventsRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_notification, 6);
+  messageDesc(file_proto_core_v1_notification, 7);
 
 /**
  * @generated from message gitslice.core.v1.WatchEvent
  */
 export type WatchEvent = Message<"gitslice.core.v1.WatchEvent"> & {
   /**
-   * Event kind: "heartbeat", "snapshot", "check.updated",
-   * "automation.updated", "changeset.updated", or "notification.created".
+   * Event kind: "heartbeat", "snapshot", "resync", "check.updated",
+   * "automation.updated", "account.automations.updated", "changeset.updated",
+   * "notification.created", "notification.updated", "review.updated",
+   * "issue.updated", "release.updated", "mirror.updated",
+   * "runner.updated", or "run.log".
    *
    * @generated from field: string kind = 1;
    */
@@ -315,6 +407,83 @@ export type WatchEvent = Message<"gitslice.core.v1.WatchEvent"> & {
    * @generated from field: gitslice.core.v1.Notification notification = 9;
    */
   notification?: Notification | undefined;
+
+  /**
+   * Opaque monotonic cursor emitted on non-heartbeat events for reconnect catch-up.
+   *
+   * @generated from field: string cursor = 10;
+   */
+  cursor: string;
+
+  /**
+   * Affected slice for slice-scoped events.
+   *
+   * @generated from field: gitslice.core.v1.SliceRef slice = 11;
+   */
+  slice?: SliceRef | undefined;
+
+  /**
+   * Affected account slug.
+   *
+   * @generated from field: string account = 12;
+   */
+  account: string;
+
+  /**
+   * Affected domain entity ID (issue number/id, thread id, release id, daemon id, etc.).
+   *
+   * @generated from field: string entity_id = 13;
+   */
+  entityId: string;
+
+  /**
+   * Latest authorized runner snapshot for "runner.updated" events.
+   *
+   * @generated from field: gitslice.core.v1.AgentDaemon runner = 14;
+   */
+  runner?: AgentDaemon | undefined;
+
+  /**
+   * Incremental log text chunk for "run.log" events.
+   *
+   * @generated from field: string log_chunk = 15;
+   */
+  logChunk: string;
+
+  /**
+   * Monotonic log sequence/offset for "run.log" events.
+   *
+   * @generated from field: int64 log_offset = 16;
+   */
+  logOffset: bigint;
+
+  /**
+   * Authoritative log source run ID for "run.log" events (e.g. arun_... or linked check run_...).
+   *
+   * @generated from field: string log_source_run_id = 17;
+   */
+  logSourceRunId: string;
+
+  /**
+   * Authoritative log source kind for "run.log" events: "automation" or "check".
+   *
+   * @generated from field: string log_source_kind = 18;
+   */
+  logSourceKind: string;
+
+  /**
+   * Authoritative log source attempt number (e.g. check attempt) for "run.log" events.
+   *
+   * @generated from field: int32 log_source_attempt = 19;
+   */
+  logSourceAttempt: number;
+
+  /**
+   * Output stream for "run.log" events: "stdout" or "stderr".
+   *
+   * @generated from field: string log_stream = 20;
+   */
+  logStream: string;
 };
 
 /**
@@ -322,7 +491,7 @@ export type WatchEvent = Message<"gitslice.core.v1.WatchEvent"> & {
  * Use `create(WatchEventSchema)` to create a new message.
  */
 export const WatchEventSchema: GenMessage<WatchEvent> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_notification, 7);
+  messageDesc(file_proto_core_v1_notification, 8);
 
 /**
  * NotificationService serves the unified user inbox: persisted activity
