@@ -8,7 +8,7 @@ Scoped rules for Gitslice's Cloudflare Workers (`automation-dispatch/`, `doorbel
 - **Generated files:** never hand-edit `edge-cache/src/gen/` — regenerate via `make proto` from sibling `../src/`.
 - **2-step worker retirement:** remove a retiring worker's `.gitslice/config.yaml` on `main` first, then delete its directory in a follow-up changeset (CI reads required checks from `main`).
 - **Edge & Node stream traps:**
-  - Never set fixed `Content-Length` on streamed gRPC-Web responses (`edge-cache/src/grpc.ts` / `index.ts`).
+  - Never set fixed `Content-Length` on streamed gRPC-Web responses (`edge-cache/src/grpc.ts` / `grpc_proxy.ts`).
   - Cancel both branches of `tee()` / `clone()` on error or early exit to avoid Worker deadlock warnings.
   - Pass `duplex: "half"` when sending a `ReadableStream` body to `fetch()`.
   - Check each worker's `wrangler.*` `name` for deployed Worker names (`gitslice-trigger-dispatch`, `gitslice-doorbell`, `gitslice-edge-cache`).
