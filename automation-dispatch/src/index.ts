@@ -19,7 +19,7 @@ import {
   type DiffChangesetResult,
   type StartResponse,
 } from "./api.ts";
-import { PlaceholderError, seal, sealKey, verifyDispatch } from "./crypto.ts";
+import { parseSignedDispatch, PlaceholderError, seal, sealKey } from "./crypto.ts";
 import { ENTRY_MODULE, entrySource, MAX_RUN_LOG_LINE_CHARS, MAX_RUN_LOG_LINES } from "./entry.ts";
 import {
   buildGateFetchInit,
@@ -379,44 +379,26 @@ async function callback(env: Env, ctx: ExecutionContext, request: Request, runId
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (request.method === "POST" && url.pathname === "/run") {
+    if (request.method === "POST" && (url.pathname === "/run" || url.pathname === "/cancel")) {
       const body = await request.text();
-      if (!(await verifyDispatch(env.DISPATCH_SECRET, body, request.headers.get("x-gitslice-dispatch-signature")))) {
-        return new Response("bad signature", { status: 401 });
+      const parsed = await parseSignedDispatch(
+        env.DISPATCH_SECRET,
+        body,
+        request.headers.get("x-gitslice-dispatch-signature"),
+      );
+      if (!parsed.ok) {
+        return new Response(parsed.message, { status: parsed.status });
       }
-      let msg: { run_id?: string; action?: string; ts?: number };
-      try {
-        msg = JSON.parse(body);
-      } catch {
-        return new Response("bad body", { status: 400 });
-      }
-      if (!msg.run_id || !msg.ts || Math.abs(Date.now() / 1000 - msg.ts) > 300) {
-        return new Response("stale or incomplete post", { status: 400 });
-      }
-      if (msg.action === "bash") {
+      const { msg } = parsed;
+      if (url.pathname === "/cancel") {
+        const stub = env.BASH_RUNNER.get(env.BASH_RUNNER.idFromName(msg.run_id));
+        ctx.waitUntil(stub.cancelRun());
+      } else if (msg.action === "bash") {
         const stub = env.BASH_RUNNER.get(env.BASH_RUNNER.idFromName(msg.run_id));
         ctx.waitUntil(stub.startRun(msg.run_id));
       } else {
         ctx.waitUntil(startEvent(env, ctx, msg.run_id));
       }
-      return new Response(null, { status: 202 });
-    }
-    if (request.method === "POST" && url.pathname === "/cancel") {
-      const body = await request.text();
-      if (!(await verifyDispatch(env.DISPATCH_SECRET, body, request.headers.get("x-gitslice-dispatch-signature")))) {
-        return new Response("bad signature", { status: 401 });
-      }
-      let msg: { run_id?: string; ts?: number };
-      try {
-        msg = JSON.parse(body);
-      } catch {
-        return new Response("bad body", { status: 400 });
-      }
-      if (!msg.run_id || !msg.ts || Math.abs(Date.now() / 1000 - msg.ts) > 300) {
-        return new Response("stale or incomplete post", { status: 400 });
-      }
-      const stub = env.BASH_RUNNER.get(env.BASH_RUNNER.idFromName(msg.run_id));
-      ctx.waitUntil(stub.cancelRun());
       return new Response(null, { status: 202 });
     }
     const cb = url.pathname.match(/^\/cb\/((?:a|t)run_[A-Za-z0-9]+)\/([0-9a-f]{32})$/);

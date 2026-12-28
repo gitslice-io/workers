@@ -24,47 +24,8 @@ import { GetReleaseRequestSchema } from "../src/gen/proto/core/v1/release_pb.ts"
 import { RepositoryService } from "../src/gen/proto/core/v1/repository_pb.ts";
 import { RunnerService } from "../src/gen/proto/core/v1/runner_pb.ts";
 import { ResolveSliceRequestSchema } from "../src/gen/proto/core/v1/slice_pb.ts";
-import {
-  createEdgeCacheHandler,
-  type EdgeCacheLike,
-  type Env,
-  type ExecutionContextLike,
-} from "../src/index.ts";
-
-class MemoryCache implements EdgeCacheLike {
-  private entries = new Map<string, { status: number; headers: [string, string][]; body: ArrayBuffer }>();
-
-  async match(request: RequestInfo | URL): Promise<Response | undefined> {
-    const key = typeof request === "string" ? request : request instanceof URL ? request.toString() : request.url;
-    const hit = this.entries.get(key);
-    if (!hit) return undefined;
-    return new Response(hit.body.slice(0), { status: hit.status, headers: hit.headers });
-  }
-
-  async put(request: RequestInfo | URL, response: Response): Promise<void> {
-    const key = typeof request === "string" ? request : request instanceof URL ? request.toString() : request.url;
-    const body = await response.arrayBuffer();
-    const headers: [string, string][] = [];
-    response.headers.forEach((value, name) => {
-      headers.push([name, value]);
-    });
-    this.entries.set(key, { status: response.status, headers, body });
-  }
-}
-
-function makeCtx(): { ctx: ExecutionContextLike; drain: () => Promise<void> } {
-  const pending: Promise<unknown>[] = [];
-  return {
-    ctx: {
-      waitUntil(p: Promise<unknown>) {
-        pending.push(p);
-      },
-    },
-    async drain() {
-      await Promise.all(pending.splice(0));
-    },
-  };
-}
+import { createEdgeCacheHandler, type Env } from "../src/index.ts";
+import { MemoryCache, makeCtx } from "./helpers.ts";
 
 const SECRET = "shared-master-secret-key";
 

@@ -57,10 +57,63 @@ export function sameString(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// verifyDispatch checks the server's signature on a POST /run body.
+export const MAX_DISPATCH_SKEW_S = 300;
+
+export interface SignedDispatchMessage {
+  run_id: string;
+  action?: string;
+  ts: number;
+}
+
+export type SignedDispatchResult =
+  | { ok: true; msg: SignedDispatchMessage }
+  | { ok: false; status: 400 | 401; message: string };
+
+// verifyDispatch checks the server's signature on a POST /run or /cancel body.
 export async function verifyDispatch(secret: string, body: string, signature: string | null): Promise<boolean> {
   if (!secret || !signature) return false;
   return sameString(await sign(secret, "dispatch", body), signature);
+}
+
+// parseSignedDispatch verifies the dispatch HMAC signature, parses the JSON
+// envelope, and checks run_id presence and timestamp freshness.
+export async function parseSignedDispatch(
+  secret: string,
+  body: string,
+  signature: string | null,
+  nowMs = Date.now(),
+): Promise<SignedDispatchResult> {
+  if (!(await verifyDispatch(secret, body, signature))) {
+    return { ok: false, status: 401, message: "bad signature" };
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(body);
+  } catch {
+    return { ok: false, status: 400, message: "bad body" };
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, status: 400, message: "stale or incomplete post" };
+  }
+  const msg = raw as { run_id?: unknown; action?: unknown; ts?: unknown };
+  if (
+    typeof msg.run_id !== "string" ||
+    !msg.run_id ||
+    typeof msg.ts !== "number" ||
+    !Number.isFinite(msg.ts) ||
+    msg.ts <= 0 ||
+    Math.abs(nowMs / 1000 - msg.ts) > MAX_DISPATCH_SKEW_S
+  ) {
+    return { ok: false, status: 400, message: "stale or incomplete post" };
+  }
+  return {
+    ok: true,
+    msg: {
+      run_id: msg.run_id,
+      action: typeof msg.action === "string" ? msg.action : undefined,
+      ts: msg.ts,
+    },
+  };
 }
 
 // A placeholder holds a secret sealed with AES-GCM under a key derived from

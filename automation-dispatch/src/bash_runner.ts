@@ -12,8 +12,13 @@ import {
   type BashBootstrapPayload,
   type PreparedBashRun,
 } from "./bash_config.ts";
-import type { Env } from "./index.ts";
 import { sanitizeForLog } from "./mask.ts";
+
+export interface BashRunnerEnv {
+  BASH_RUNNER: DurableObjectNamespace<BashRunner>;
+  GITSLICE_API: string;
+  DISPATCH_SECRET: string;
+}
 
 interface BridgeProps {
   runId: string;
@@ -56,7 +61,7 @@ function randomHex(bytesLen: number): string {
 // GsBridge intercepts http://gitslice.internal/* calls from inside a bash
 // container, handling one-time secret bootstrap, checkout archive streaming,
 // secret-masked log flushing, gs-auto helper calls, and teardown.
-export class GsBridge extends WorkerEntrypoint<Env, BridgeProps> {
+export class GsBridge extends WorkerEntrypoint<BashRunnerEnv, BridgeProps> {
   async fetch(request: Request): Promise<Response> {
     const { runId, runToken, secretValues } = this.ctx.props;
     const api = new Api(this.env.GITSLICE_API);
@@ -75,7 +80,7 @@ export class GsBridge extends WorkerEntrypoint<Env, BridgeProps> {
 
 // BashRunner owns one ephemeral Cloudflare Container per automation runId.
 // Secrets and bootstrap payloads stay strictly in RAM (never DO SQLite).
-export class BashRunner extends DurableObject<Env> {
+export class BashRunner extends DurableObject<BashRunnerEnv> {
   private active: ActiveBashState | null = null;
   private canceled = false;
 

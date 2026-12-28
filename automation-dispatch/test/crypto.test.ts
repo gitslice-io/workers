@@ -3,7 +3,16 @@ import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
 import { loaderIsolateKey, automationScope } from "../src/api.ts";
-import { openPlaceholders, PlaceholderError, seal, sealKey, sign, verifyDispatch } from "../src/crypto.ts";
+import {
+  MAX_DISPATCH_SKEW_S,
+  openPlaceholders,
+  parseSignedDispatch,
+  PlaceholderError,
+  seal,
+  sealKey,
+  sign,
+  verifyDispatch,
+} from "../src/crypto.ts";
 import {
   appendLogLine,
   entrySource,
@@ -30,6 +39,40 @@ test("sign matches the server's HMAC layout", async () => {
   assert.ok(await verifyDispatch("secret", '{"run_id":"trun_1"}', want));
   assert.equal(await verifyDispatch("secret", "{}", "00"), false);
   assert.equal(await verifyDispatch("", "{}", "00"), false);
+});
+
+test("parseSignedDispatch verifies signature, JSON payload, and timestamp freshness", async () => {
+  const nowSec = 1_700_000_000;
+  const nowMs = nowSec * 1000;
+
+  const okBody = JSON.stringify({ run_id: "arun_123", action: "bash", ts: nowSec - 10 });
+  const okSig = await sign("secret", "dispatch", okBody);
+  const ok = await parseSignedDispatch("secret", okBody, okSig, nowMs);
+  assert.deepEqual(ok, { ok: true, msg: { run_id: "arun_123", action: "bash", ts: nowSec - 10 } });
+
+  // Bad signature -> 401.
+  const badSig = await parseSignedDispatch("secret", okBody, "00", nowMs);
+  assert.deepEqual(badSig, { ok: false, status: 401, message: "bad signature" });
+
+  // Signed malformed JSON -> 400 bad body.
+  const badJsonSig = await sign("secret", "dispatch", "{not-json");
+  const badJson = await parseSignedDispatch("secret", "{not-json", badJsonSig, nowMs);
+  assert.deepEqual(badJson, { ok: false, status: 400, message: "bad body" });
+
+  // Signed missing run_id -> 400 stale or incomplete post.
+  const noIdBody = JSON.stringify({ ts: nowSec });
+  const noId = await parseSignedDispatch("secret", noIdBody, await sign("secret", "dispatch", noIdBody), nowMs);
+  assert.deepEqual(noId, { ok: false, status: 400, message: "stale or incomplete post" });
+
+  // Signed stale timestamp beyond MAX_DISPATCH_SKEW_S -> 400.
+  const staleBody = JSON.stringify({ run_id: "arun_123", ts: nowSec - MAX_DISPATCH_SKEW_S - 1 });
+  const stale = await parseSignedDispatch("secret", staleBody, await sign("secret", "dispatch", staleBody), nowMs);
+  assert.deepEqual(stale, { ok: false, status: 400, message: "stale or incomplete post" });
+
+  // Signed future timestamp beyond MAX_DISPATCH_SKEW_S -> 400.
+  const futureBody = JSON.stringify({ run_id: "arun_123", ts: nowSec + MAX_DISPATCH_SKEW_S + 1 });
+  const future = await parseSignedDispatch("secret", futureBody, await sign("secret", "dispatch", futureBody), nowMs);
+  assert.deepEqual(future, { ok: false, status: 400, message: "stale or incomplete post" });
 });
 
 test("sealKey caches derived CryptoKey per secret", async () => {

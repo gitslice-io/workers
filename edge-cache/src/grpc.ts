@@ -25,6 +25,9 @@ import {
   ReleaseService,
 } from "./gen/proto/core/v1/release_pb.ts";
 import { SliceService } from "./gen/proto/core/v1/slice_pb.ts";
+import type { RateLimiterLike } from "./types.ts";
+
+export type { RateLimiterLike };
 
 export {
   Code,
@@ -51,10 +54,6 @@ export function grpcServicePrefix(service: DescService): string {
 export const GRPC_GET_RELEASE_PATH = grpcMethodPath(ReleaseService.method.getRelease);
 export const GRPC_LIST_RELEASES_PATH = grpcMethodPath(ReleaseService.method.listReleases);
 export const GRPC_RESOLVE_SLICE_PATH = grpcMethodPath(SliceService.method.resolveSlice);
-
-export interface RateLimiterLike {
-  limit(options: { key: string }): Promise<{ success: boolean }>;
-}
 
 export interface GrpcTrailers {
   status: number;
