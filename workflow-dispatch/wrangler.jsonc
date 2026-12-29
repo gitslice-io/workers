@@ -2,11 +2,11 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Runs JS worker workflows via Dynamic Workers and bash workflows via
   // single-run Cloudflare Containers (scheduling_policy: durable_object).
-  "name": "gitslice-workflow-dispatch",
+  "name": "gitslice-trigger-dispatch",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-18",
   "compatibility_flags": ["nodejs_compat", "enable_ctx_exports"],
-  "routes": [{ "pattern": "workflows.gitslice.io", "custom_domain": true }],
+  "routes": [{ "pattern": "triggers.gitslice.io", "custom_domain": true }],
   // Each worker script runs in an isolate keyed by its code hash.
   "worker_loaders": [{ "binding": "LOADER" }],
   "durable_objects": {
