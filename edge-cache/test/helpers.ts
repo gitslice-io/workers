@@ -3,6 +3,10 @@ import type { EdgeCacheLike, ExecutionContextLike } from "../src/types.ts";
 export class MemoryCache implements EdgeCacheLike {
   private entries = new Map<string, { status: number; headers: [string, string][]; body: ArrayBuffer }>();
 
+  keys(): string[] {
+    return [...this.entries.keys()];
+  }
+
   async match(request: RequestInfo | URL): Promise<Response | undefined> {
     const key = typeof request === "string" ? request : request instanceof URL ? request.toString() : request.url;
     const hit = this.entries.get(key);

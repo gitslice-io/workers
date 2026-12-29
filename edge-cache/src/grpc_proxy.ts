@@ -103,6 +103,7 @@ async function proxyGrpcWebToOrigin(
 
 export async function handleGrpcWebRequest(
   request: Request,
+  url: URL,
   pathname: string,
   origin: string,
   env: Env,
@@ -157,11 +158,16 @@ export async function handleGrpcWebRequest(
             new Uint8Array([...textEncoder.encode(`${pathname}\0`), ...reqMsg]),
           );
           const cacheKey = new Request(
-            `https://edge-cache.gitslice.internal/grpc-public${pathname}/${digest}`,
+            `${url.origin}/__edge-cache/grpc-public${pathname}/${digest}`,
             { method: "GET" },
           );
           if (cache) {
-            const cached = await cache.match(cacheKey);
+            let cached: Response | undefined;
+            try {
+              cached = await cache.match(cacheKey);
+            } catch (err) {
+              console.warn(`[edge-cache] cache.match failed for ${cacheKey.url}:`, err);
+            }
             if (cached && cached.status === 200) {
               const cachedBytes = new Uint8Array(await cached.arrayBuffer());
               const hitHeaders = new Headers({
@@ -208,7 +214,11 @@ export async function handleGrpcWebRequest(
               "X-Content-Type-Options": "nosniff",
             });
             ctx.waitUntil(
-              cache.put(cacheKey, new Response(respBytes.slice(0), { status: 200, headers: cacheHeaders })).catch(() => {}),
+              cache
+                .put(cacheKey, new Response(respBytes.slice(0), { status: 200, headers: cacheHeaders }))
+                .catch((err) => {
+                  console.warn(`[edge-cache] cache.put failed for ${cacheKey.url}:`, err);
+                }),
             );
           }
           return new Response(bytesToReadableStream(respBytes), { status: upstreamResp.status, headers: outHeaders });

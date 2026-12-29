@@ -72,7 +72,7 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
         pathname.startsWith("/gitslice.") &&
         isGrpcWebContentType(request.headers.get("Content-Type"))
       ) {
-        return handleGrpcWebRequest(request, pathname, origin, env, ctx, deps, fetchFn);
+        return handleGrpcWebRequest(request, url, pathname, origin, env, ctx, deps, fetchFn);
       }
 
       // Token mint endpoint: pass straight through to origin with normal auth; never cache.
@@ -80,9 +80,10 @@ export function createEdgeCacheHandler(deps: HandlerDeps = {}) {
         return handleTokenMint(request, origin, fetchFn);
       }
 
-      // Batched fetch endpoints: verify token & kind at the edge, then proxy to origin.
+      // Batched fetch endpoints: verify token & kind at the edge, serve cached items
+      // from caches.default, and fetch only misses from origin.
       if (pathname === "/v1/objects/blobs:batch" || pathname === "/v1/objects/trees:batch") {
-        return handleObjectBatch(request, pathname, origin, env, fetchFn, nowFn);
+        return handleObjectBatch(request, url, pathname, origin, env, ctx, deps, fetchFn, nowFn);
       }
 
       // Single immutable blob or tree read: GET / HEAD /v1/objects/{blobs|trees}/{id}

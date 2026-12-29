@@ -273,6 +273,14 @@ test("gRPC public ReleaseService/{GetRelease,ListReleases} caches unauthenticate
   );
   assert.equal(sAuth.headers.get("X-Gitslice-Cache"), "BYPASS");
   assert.equal(originCalls, 6);
+
+  // Verify every gRPC public cache key uses the request's url.origin (never .internal).
+  assert.equal(cache.keys().length, 3);
+  assert.ok(
+    cache.keys().every(
+      (k) => k.startsWith("https://api.gitslice.io/__edge-cache/grpc-public/") && !k.includes(".internal"),
+    ),
+  );
 });
 
 test("gRPC edge auth hygiene, rate limiting, per-method route overrides, and zstd compression bypass", async () => {
