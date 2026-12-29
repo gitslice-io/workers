@@ -445,7 +445,7 @@ export default {
       ctx.waitUntil(stub.cancelRun());
       return new Response(null, { status: 202 });
     }
-    const cb = url.pathname.match(/^\/cb\/(run_[A-Za-z0-9]+)\/([A-Za-z0-9_-]{32,128})$/);
+    const cb = url.pathname.match(/^\/cb\/(w?run_[A-Za-z0-9]+)\/([A-Za-z0-9_-]{32,128})$/);
     if (cb) {
       return callback(env, ctx, request, cb[1], cb[2]);
     }
