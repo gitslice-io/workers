@@ -1,0 +1,21 @@
+# Rebuild gs-exec and the 5 Cloudflare BashRunner container images via Cloud Build (Docker) and deploy workflows.gitslice.io.
+version: 2
+description: Rebuild gs-exec and the 5 Cloudflare BashRunner container images via Cloud Build (Docker) and deploy workflows.gitslice.io
+on:
+  push: {}
+  manual:
+    roles: [admin, writer]
+    confirm: "Rebuild all BashRunner container images and deploy workflows.gitslice.io from main?"
+paths:
+  - workflow-dispatch/gs-exec/**
+  - workflow-dispatch/containers/*.Dockerfile
+secrets: [OPS_WEBHOOK_QUERY]
+network: [cloudbuild.googleapis.com]
+concurrency:
+  group: prod-dispatcher
+  scope: workflow
+  policy: collapse-queued
+timeout: 40m
+runs_on: hosted
+worker:
+  entry: ops/runbook.js

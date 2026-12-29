@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { ActorAttribution, RunMetrics } from "./common_pb.ts";
+import type { ActorAttribution } from "./common_pb.ts";
 import { file_proto_core_v1_common } from "./common_pb.ts";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,144 +12,13 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file proto/core/v1/check.proto.
  */
 export const file_proto_core_v1_check: GenFile = /*@__PURE__*/
-  fileDesc("Chlwcm90by9jb3JlL3YxL2NoZWNrLnByb3RvEhBnaXRzbGljZS5jb3JlLnYxIvMDCghDaGVja1J1bhIKCgJpZBgBIAEoCRIUCgxjaGFuZ2VzZXRfaWQYAiABKAkSEwoLcGF0Y2hzZXRfaWQYAyABKAkSEgoKY2hlY2tfbmFtZRgEIAEoCRIRCglkYWVtb25faWQYBSABKAkSEgoKcHJvdmVuYW5jZRgGIAEoCRIPCgdhdHRlbXB0GAcgASgFEg4KBnN0YXR1cxgIIAEoCRIRCglleGl0X2NvZGUYCSABKAUSDwoHc3VtbWFyeRgKIAEoCRISCgpzdGFydGVkX2F0GAsgASgJEhMKC2ZpbmlzaGVkX2F0GAwgASgJEhMKC2R1cmF0aW9uX21zGA0gASgDEhIKCmNyZWF0ZWRfYXQYDiABKAkSEwoLZGFlbW9uX25hbWUYDyABKAkSFQoNZGFlbW9uX29ubGluZRgQIAEoCBIbChNkYWVtb25fbGFzdF9zZWVuX2F0GBEgASgJEhkKEWF1dG9tYXRpb25fcnVuX2lkGBIgASgJEhMKC2RldGFpbHNfdXJsGBMgASgJEjYKC2Fubm90YXRpb25zGBQgAygLMiEuZ2l0c2xpY2UuY29yZS52MS5DaGVja0Fubm90YXRpb24SLQoHbWV0cmljcxgVIAEoCzIcLmdpdHNsaWNlLmNvcmUudjEuUnVuTWV0cmljcyJlCg9DaGVja0Fubm90YXRpb24SDAoEcGF0aBgBIAEoCRISCgpzdGFydF9saW5lGAIgASgFEhAKCGVuZF9saW5lGAMgASgFEg0KBWxldmVsGAQgASgJEg8KB21lc3NhZ2UYBSABKAkiXQoLQ2hlY2tSdW5Mb2cSDgoGcnVuX2lkGAEgASgJEgsKA3NlcRgCIAEoAxIOCgZzdHJlYW0YAyABKAkSDQoFY2h1bmsYBCABKAkSEgoKY3JlYXRlZF9hdBgFIAEoCSJBChRMaXN0Q2hlY2tSdW5zUmVxdWVzdBIUCgxjaGFuZ2VzZXRfaWQYASABKAkSEwoLcGF0Y2hzZXRfaWQYAiABKAkiQQoVTGlzdENoZWNrUnVuc1Jlc3BvbnNlEigKBHJ1bnMYASADKAsyGi5naXRzbGljZS5jb3JlLnYxLkNoZWNrUnVuIiQKEkdldENoZWNrUnVuUmVxdWVzdBIOCgZydW5faWQYASABKAkiIwoRUmVydW5DaGVja1JlcXVlc3QSDgoGcnVuX2lkGAEgASgJIjoKFVN0cmVhbUNoZWNrUnVuUmVxdWVzdBIOCgZydW5faWQYASABKAkSEQoJYWZ0ZXJfc2VxGAIgASgDIkgKG0FsbG93UGF0Y2hzZXRTZWNyZXRzUmVxdWVzdBIUCgxjaGFuZ2VzZXRfaWQYASABKAkSEwoLcGF0Y2hzZXRfaWQYAiABKAki5wEKHEFsbG93UGF0Y2hzZXRTZWNyZXRzUmVzcG9uc2USFAoMY2hhbmdlc2V0X2lkGAEgASgJEhMKC3BhdGNoc2V0X2lkGAIgASgJEh0KFWFsbG93ZWRfYnlfc3ViamVjdF9pZBgDIAEoCRISCgphbGxvd2VkX2F0GAQgASgJEjAKDHJlcnVuX2NoZWNrcxgFIAMoCzIaLmdpdHNsaWNlLmNvcmUudjEuQ2hlY2tSdW4SNwoLYXR0cmlidXRpb24YBiABKAsyIi5naXRzbGljZS5jb3JlLnYxLkFjdG9yQXR0cmlidXRpb24iRQoYQXBwcm92ZVBhdGNoc2V0Q0lSZXF1ZXN0EhQKDGNoYW5nZXNldF9pZBgBIAEoCRITCgtwYXRjaHNldF9pZBgCIAEoCSL2AQoZQXBwcm92ZVBhdGNoc2V0Q0lSZXNwb25zZRIUCgxjaGFuZ2VzZXRfaWQYASABKAkSEwoLcGF0Y2hzZXRfaWQYAiABKAkSHQoVYWxsb3dlZF9ieV9zdWJqZWN0X2lkGAMgASgJEhIKCmFsbG93ZWRfYXQYBCABKAkSMQoNcXVldWVkX2NoZWNrcxgFIAMoCzIaLmdpdHNsaWNlLmNvcmUudjEuQ2hlY2tSdW4SNwoLYXR0cmlidXRpb24YBiABKAsyIi5naXRzbGljZS5jb3JlLnYxLkFjdG9yQXR0cmlidXRpb24SDwoHY3JlYXRlZBgHIAEoCDLRBAoMQ2hlY2tTZXJ2aWNlEmAKDUxpc3RDaGVja1J1bnMSJi5naXRzbGljZS5jb3JlLnYxLkxpc3RDaGVja1J1bnNSZXF1ZXN0GicuZ2l0c2xpY2UuY29yZS52MS5MaXN0Q2hlY2tSdW5zUmVzcG9uc2USTwoLR2V0Q2hlY2tSdW4SJC5naXRzbGljZS5jb3JlLnYxLkdldENoZWNrUnVuUmVxdWVzdBoaLmdpdHNsaWNlLmNvcmUudjEuQ2hlY2tSdW4STQoKUmVydW5DaGVjaxIjLmdpdHNsaWNlLmNvcmUudjEuUmVydW5DaGVja1JlcXVlc3QaGi5naXRzbGljZS5jb3JlLnYxLkNoZWNrUnVuEloKDlN0cmVhbUNoZWNrUnVuEicuZ2l0c2xpY2UuY29yZS52MS5TdHJlYW1DaGVja1J1blJlcXVlc3QaHS5naXRzbGljZS5jb3JlLnYxLkNoZWNrUnVuTG9nMAESdQoUQWxsb3dQYXRjaHNldFNlY3JldHMSLS5naXRzbGljZS5jb3JlLnYxLkFsbG93UGF0Y2hzZXRTZWNyZXRzUmVxdWVzdBouLmdpdHNsaWNlLmNvcmUudjEuQWxsb3dQYXRjaHNldFNlY3JldHNSZXNwb25zZRJsChFBcHByb3ZlUGF0Y2hzZXRDSRIqLmdpdHNsaWNlLmNvcmUudjEuQXBwcm92ZVBhdGNoc2V0Q0lSZXF1ZXN0GisuZ2l0c2xpY2UuY29yZS52MS5BcHByb3ZlUGF0Y2hzZXRDSVJlc3BvbnNlQitaKWdpdHNsaWNlLmlvL2dpdHNsaWNlL3Byb3RvL2NvcmUvdjE7Y29yZXYxYgZwcm90bzM", [file_proto_core_v1_common]);
+  fileDesc("Chlwcm90by9jb3JlL3YxL2NoZWNrLnByb3RvEhBnaXRzbGljZS5jb3JlLnYxImUKD0NoZWNrQW5ub3RhdGlvbhIMCgRwYXRoGAEgASgJEhIKCnN0YXJ0X2xpbmUYAiABKAUSEAoIZW5kX2xpbmUYAyABKAUSDQoFbGV2ZWwYBCABKAkSDwoHbWVzc2FnZRgFIAEoCSKABAoNQ2hlY2tFdmlkZW5jZRIKCgJpZBgBIAEoCRISCgpzdWJqZWN0X2lkGAIgASgJEhoKEnJlcXVpcmVtZW50X3NldF9pZBgDIAEoCRIRCgljaGVja19rZXkYBCABKAkSFQoNZXZpZGVuY2Vfa2luZBgFIAEoCRIXCg9yZXBvcnRlZF9zdGF0dXMYBiABKAkSEgoKY29uY2x1c2lvbhgHIAEoCRIOCgZyZWFzb24YCCABKAkSFQoNaW52b2NhdGlvbl9pZBgJIAEoCRIOCgZydW5faWQYCiABKAkSFwoPZXhlY3V0aW9uX2Vwb2NoGAsgASgFEg8KB3N1bW1hcnkYDCABKAkSEwoLZGV0YWlsc191cmwYDSABKAkSNgoLYW5ub3RhdGlvbnMYDiADKAsyIS5naXRzbGljZS5jb3JlLnYxLkNoZWNrQW5ub3RhdGlvbhIPCgdoYXNfbG9nGA8gASgIEhgKEGxvY2FsX3Byb29mX2pzb24YECABKAkSHAoUZXZpZGVuY2VfZmluZ2VycHJpbnQYESABKAkSHgoWcmV1c2VkX2Zyb21fc3ViamVjdF9pZBgSIAEoCRIYChBhY3Rvcl9zdWJqZWN0X2lkGBMgASgJEhcKD292ZXJyaWRlX3JlYXNvbhgUIAEoCRISCgpjcmVhdGVkX2F0GBUgASgJIpcECgxDaGVja1ZlcmRpY3QSEQoJY2hlY2tfa2V5GAEgASgJEhoKEnJlcXVpcmVtZW50X3NldF9pZBgCIAEoCRISCgpzdWJqZWN0X2lkGAMgASgJEhQKDGNoYW5nZXNldF9pZBgEIAEoCRITCgtwYXRjaHNldF9pZBgFIAEoCRIOCgZzdGF0dXMYBiABKAkSEAoIcmVxdWlyZWQYByABKAgSEAoIbG9jYWxfY2kYCCABKAkSFQoNYXBwbGljYWJpbGl0eRgJIAEoCRIcChRhcHBsaWNhYmlsaXR5X3JlYXNvbhgKIAEoCRIcChRwcm9kdWNlcl93b3JrZmxvd19pZBgLIAEoCRIVCg1wcm9kdWNlcl9tb2RlGAwgASgJEhoKEnZlcmRpY3RfZ2VuZXJhdGlvbhgNIAEoAxI4Cg9hY3RpdmVfZXZpZGVuY2UYDiABKAsyHy5naXRzbGljZS5jb3JlLnYxLkNoZWNrRXZpZGVuY2USOgoRb3ZlcnJpZGVfZXZpZGVuY2UYDyABKAsyHy5naXRzbGljZS5jb3JlLnYxLkNoZWNrRXZpZGVuY2USHgoWZXZpZGVuY2VfaGlzdG9yeV9jb3VudBgQIAEoBRISCgp1cGRhdGVkX2F0GBEgASgJEhQKDGNhbl9vdmVycmlkZRgSIAEoCBIfChdjYW5fYXBwcm92ZV9hdHRlc3RhdGlvbhgTIAEoCCJSChFMaXN0Q2hlY2tzUmVxdWVzdBIUCgxjaGFuZ2VzZXRfaWQYASABKAkSEwoLcGF0Y2hzZXRfaWQYAiABKAkSEgoKc3ViamVjdF9pZBgDIAEoCSK+AgoSTGlzdENoZWNrc1Jlc3BvbnNlEhIKCnN1YmplY3RfaWQYASABKAkSFAoMc3ViamVjdF9raW5kGAIgASgJEhoKEnJlcXVpcmVtZW50X3NldF9pZBgDIAEoCRIYChBwb2xpY3lfY29tbWl0X2lkGAQgASgJEh0KFWV2YWx1YXRpb25fZ2VuZXJhdGlvbhgFIAEoAxIZChFldmFsdWF0aW9uX3N0YXR1cxgGIAEoCRIVCg1lcnJvcl9tZXNzYWdlGAcgASgJEi4KBmNoZWNrcxgIIAMoCzIeLmdpdHNsaWNlLmNvcmUudjEuQ2hlY2tWZXJkaWN0EhYKDmNhbl9hcHByb3ZlX2NpGAkgASgIEhkKEWNhbl9hbGxvd19zZWNyZXRzGAogASgIEhQKDGNhbl9vdmVycmlkZRgLIAEoCCJWChpHZXRDaGVja0V2aWRlbmNlTG9nUmVxdWVzdBITCgtldmlkZW5jZV9pZBgBIAEoCRIOCgZvZmZzZXQYAiABKAMSEwoLbGltaXRfYnl0ZXMYAyABKAUiawobR2V0Q2hlY2tFdmlkZW5jZUxvZ1Jlc3BvbnNlEhMKC2V2aWRlbmNlX2lkGAEgASgJEg8KB2NvbnRlbnQYAiABKAkSEwoLdG90YWxfYnl0ZXMYAyABKAMSEQoJdHJ1bmNhdGVkGAQgASgIIoYCChpSZXBvcnRFeHRlcm5hbENoZWNrUmVxdWVzdBIUCgxjaGFuZ2VzZXRfaWQYASABKAkSEwoLcGF0Y2hzZXRfaWQYAiABKAkSEQoJY2hlY2tfa2V5GAMgASgJEg4KBnN0YXR1cxgEIAEoCRIPCgdzdW1tYXJ5GAUgASgJEhMKC2RldGFpbHNfdXJsGAYgASgJEjYKC2Fubm90YXRpb25zGAcgAygLMiEuZ2l0c2xpY2UuY29yZS52MS5DaGVja0Fubm90YXRpb24SCwoDbG9nGAggASgJEhYKDmFkbWluX292ZXJyaWRlGAkgASgIEhcKD292ZXJyaWRlX3JlYXNvbhgKIAEoCSJzCh5BcHByb3ZlTG9jYWxBdHRlc3RhdGlvblJlcXVlc3QSFAoMY2hhbmdlc2V0X2lkGAEgASgJEhMKC3BhdGNoc2V0X2lkGAIgASgJEhEKCWNoZWNrX2tleRgDIAEoCRITCgtldmlkZW5jZV9pZBgEIAEoCSJIChtBbGxvd1BhdGNoc2V0U2VjcmV0c1JlcXVlc3QSFAoMY2hhbmdlc2V0X2lkGAEgASgJEhMKC3BhdGNoc2V0X2lkGAIgASgJItIBChxBbGxvd1BhdGNoc2V0U2VjcmV0c1Jlc3BvbnNlEhQKDGNoYW5nZXNldF9pZBgBIAEoCRITCgtwYXRjaHNldF9pZBgCIAEoCRIdChVhbGxvd2VkX2J5X3N1YmplY3RfaWQYAyABKAkSEgoKYWxsb3dlZF9hdBgEIAEoCRIbChNyZXRyaWdnZXJlZF9ydW5faWRzGAUgAygJEjcKC2F0dHJpYnV0aW9uGAYgASgLMiIuZ2l0c2xpY2UuY29yZS52MS5BY3RvckF0dHJpYnV0aW9uIkUKGEFwcHJvdmVQYXRjaHNldENJUmVxdWVzdBIUCgxjaGFuZ2VzZXRfaWQYASABKAkSEwoLcGF0Y2hzZXRfaWQYAiABKAki2wEKGUFwcHJvdmVQYXRjaHNldENJUmVzcG9uc2USFAoMY2hhbmdlc2V0X2lkGAEgASgJEhMKC3BhdGNoc2V0X2lkGAIgASgJEh0KFWFsbG93ZWRfYnlfc3ViamVjdF9pZBgDIAEoCRISCgphbGxvd2VkX2F0GAQgASgJEhYKDnF1ZXVlZF9ydW5faWRzGAUgAygJEjcKC2F0dHJpYnV0aW9uGAYgASgLMiIuZ2l0c2xpY2UuY29yZS52MS5BY3RvckF0dHJpYnV0aW9uEg8KB2NyZWF0ZWQYByABKAgyigUKDENoZWNrU2VydmljZRJXCgpMaXN0Q2hlY2tzEiMuZ2l0c2xpY2UuY29yZS52MS5MaXN0Q2hlY2tzUmVxdWVzdBokLmdpdHNsaWNlLmNvcmUudjEuTGlzdENoZWNrc1Jlc3BvbnNlEnIKE0dldENoZWNrRXZpZGVuY2VMb2cSLC5naXRzbGljZS5jb3JlLnYxLkdldENoZWNrRXZpZGVuY2VMb2dSZXF1ZXN0Gi0uZ2l0c2xpY2UuY29yZS52MS5HZXRDaGVja0V2aWRlbmNlTG9nUmVzcG9uc2USWwoLUmVwb3J0Q2hlY2sSLC5naXRzbGljZS5jb3JlLnYxLlJlcG9ydEV4dGVybmFsQ2hlY2tSZXF1ZXN0Gh4uZ2l0c2xpY2UuY29yZS52MS5DaGVja1ZlcmRpY3QSawoXQXBwcm92ZUxvY2FsQXR0ZXN0YXRpb24SMC5naXRzbGljZS5jb3JlLnYxLkFwcHJvdmVMb2NhbEF0dGVzdGF0aW9uUmVxdWVzdBoeLmdpdHNsaWNlLmNvcmUudjEuQ2hlY2tWZXJkaWN0EnUKFEFsbG93UGF0Y2hzZXRTZWNyZXRzEi0uZ2l0c2xpY2UuY29yZS52MS5BbGxvd1BhdGNoc2V0U2VjcmV0c1JlcXVlc3QaLi5naXRzbGljZS5jb3JlLnYxLkFsbG93UGF0Y2hzZXRTZWNyZXRzUmVzcG9uc2USbAoRQXBwcm92ZVBhdGNoc2V0Q0kSKi5naXRzbGljZS5jb3JlLnYxLkFwcHJvdmVQYXRjaHNldENJUmVxdWVzdBorLmdpdHNsaWNlLmNvcmUudjEuQXBwcm92ZVBhdGNoc2V0Q0lSZXNwb25zZUIrWilnaXRzbGljZS5pby9naXRzbGljZS9wcm90by9jb3JlL3YxO2NvcmV2MWIGcHJvdG8z", [file_proto_core_v1_common]);
 
 /**
- * @generated from message gitslice.core.v1.CheckRun
- */
-export type CheckRun = Message<"gitslice.core.v1.CheckRun"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string changeset_id = 2;
-   */
-  changesetId: string;
-
-  /**
-   * @generated from field: string patchset_id = 3;
-   */
-  patchsetId: string;
-
-  /**
-   * @generated from field: string check_name = 4;
-   */
-  checkName: string;
-
-  /**
-   * @generated from field: string daemon_id = 5;
-   */
-  daemonId: string;
-
-  /**
-   * @generated from field: string provenance = 6;
-   */
-  provenance: string;
-
-  /**
-   * @generated from field: int32 attempt = 7;
-   */
-  attempt: number;
-
-  /**
-   * @generated from field: string status = 8;
-   */
-  status: string;
-
-  /**
-   * @generated from field: int32 exit_code = 9;
-   */
-  exitCode: number;
-
-  /**
-   * @generated from field: string summary = 10;
-   */
-  summary: string;
-
-  /**
-   * @generated from field: string started_at = 11;
-   */
-  startedAt: string;
-
-  /**
-   * @generated from field: string finished_at = 12;
-   */
-  finishedAt: string;
-
-  /**
-   * @generated from field: int64 duration_ms = 13;
-   */
-  durationMs: bigint;
-
-  /**
-   * @generated from field: string created_at = 14;
-   */
-  createdAt: string;
-
-  /**
-   * daemon_name is the name daemon_id is shown by; "" when there is none.
-   *
-   * @generated from field: string daemon_name = 15;
-   */
-  daemonName: string;
-
-  /**
-   * daemon_online says whether daemon_id is connected now, and
-   * daemon_last_seen_at when it last was, so a queued run can say what it
-   * waits for.
-   *
-   * @generated from field: bool daemon_online = 16;
-   */
-  daemonOnline: boolean;
-
-  /**
-   * @generated from field: string daemon_last_seen_at = 17;
-   */
-  daemonLastSeenAt: string;
-
-  /**
-   * Set when an automation reports the check (design/34 & design/37): the run
-   * that reports it, a link to more detail, and findings on lines of files.
-   * provenance is then "trigger" (legacy) or "automation".
-   *
-   * @generated from field: string automation_run_id = 18;
-   */
-  automationRunId: string;
-
-  /**
-   * @generated from field: string details_url = 19;
-   */
-  detailsUrl: string;
-
-  /**
-   * @generated from field: repeated gitslice.core.v1.CheckAnnotation annotations = 20;
-   */
-  annotations: CheckAnnotation[];
-
-  /**
-   * @generated from field: gitslice.core.v1.RunMetrics metrics = 21;
-   */
-  metrics?: RunMetrics | undefined;
-};
-
-/**
- * Describes the message gitslice.core.v1.CheckRun.
- * Use `create(CheckRunSchema)` to create a new message.
- */
-export const CheckRunSchema: GenMessage<CheckRun> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 0);
-
-/**
- * CheckAnnotation points a check's finding at lines of a file.
- *
  * @generated from message gitslice.core.v1.CheckAnnotation
  */
 export type CheckAnnotation = Message<"gitslice.core.v1.CheckAnnotation"> & {
   /**
-   * Canonical path, such as /acme/web/src/app.ts.
-   *
    * @generated from field: string path = 1;
    */
   path: string;
@@ -165,7 +34,7 @@ export type CheckAnnotation = Message<"gitslice.core.v1.CheckAnnotation"> & {
   endLine: number;
 
   /**
-   * notice, warning or failure.
+   * "notice", "warning", or "failure".
    *
    * @generated from field: string level = 4;
    */
@@ -182,144 +51,249 @@ export type CheckAnnotation = Message<"gitslice.core.v1.CheckAnnotation"> & {
  * Use `create(CheckAnnotationSchema)` to create a new message.
  */
 export const CheckAnnotationSchema: GenMessage<CheckAnnotation> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 1);
+  messageDesc(file_proto_core_v1_check, 0);
 
 /**
- * @generated from message gitslice.core.v1.CheckRunLog
+ * @generated from message gitslice.core.v1.CheckEvidence
  */
-export type CheckRunLog = Message<"gitslice.core.v1.CheckRunLog"> & {
+export type CheckEvidence = Message<"gitslice.core.v1.CheckEvidence"> & {
   /**
-   * @generated from field: string run_id = 1;
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string subject_id = 2;
+   */
+  subjectId: string;
+
+  /**
+   * @generated from field: string requirement_set_id = 3;
+   */
+  requirementSetId: string;
+
+  /**
+   * @generated from field: string check_key = 4;
+   */
+  checkKey: string;
+
+  /**
+   * "platform_execution", "runner_execution", "user_attestation",
+   * "external_attestation", or "administrative_override".
+   *
+   * @generated from field: string evidence_kind = 5;
+   */
+  evidenceKind: string;
+
+  /**
+   * Immutable reported status: "running", "passed", "failed", "skipped".
+   *
+   * @generated from field: string reported_status = 6;
+   */
+  reportedStatus: string;
+
+  /**
+   * @generated from field: string conclusion = 7;
+   */
+  conclusion: string;
+
+  /**
+   * @generated from field: string reason = 8;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string invocation_id = 9;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string run_id = 10;
    */
   runId: string;
 
   /**
-   * @generated from field: int64 seq = 2;
+   * @generated from field: int32 execution_epoch = 11;
    */
-  seq: bigint;
+  executionEpoch: number;
 
   /**
-   * @generated from field: string stream = 3;
+   * @generated from field: string summary = 12;
    */
-  stream: string;
+  summary: string;
 
   /**
-   * @generated from field: string chunk = 4;
+   * @generated from field: string details_url = 13;
    */
-  chunk: string;
+  detailsUrl: string;
 
   /**
-   * @generated from field: string created_at = 5;
+   * @generated from field: repeated gitslice.core.v1.CheckAnnotation annotations = 14;
+   */
+  annotations: CheckAnnotation[];
+
+  /**
+   * @generated from field: bool has_log = 15;
+   */
+  hasLog: boolean;
+
+  /**
+   * @generated from field: string local_proof_json = 16;
+   */
+  localProofJson: string;
+
+  /**
+   * @generated from field: string evidence_fingerprint = 17;
+   */
+  evidenceFingerprint: string;
+
+  /**
+   * @generated from field: string reused_from_subject_id = 18;
+   */
+  reusedFromSubjectId: string;
+
+  /**
+   * @generated from field: string actor_subject_id = 19;
+   */
+  actorSubjectId: string;
+
+  /**
+   * @generated from field: string override_reason = 20;
+   */
+  overrideReason: string;
+
+  /**
+   * @generated from field: string created_at = 21;
    */
   createdAt: string;
 };
 
 /**
- * Describes the message gitslice.core.v1.CheckRunLog.
- * Use `create(CheckRunLogSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.CheckEvidence.
+ * Use `create(CheckEvidenceSchema)` to create a new message.
  */
-export const CheckRunLogSchema: GenMessage<CheckRunLog> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 2);
+export const CheckEvidenceSchema: GenMessage<CheckEvidence> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 1);
 
 /**
- * @generated from message gitslice.core.v1.ListCheckRunsRequest
+ * @generated from message gitslice.core.v1.CheckVerdict
  */
-export type ListCheckRunsRequest = Message<"gitslice.core.v1.ListCheckRunsRequest"> & {
+export type CheckVerdict = Message<"gitslice.core.v1.CheckVerdict"> & {
   /**
-   * @generated from field: string changeset_id = 1;
+   * @generated from field: string check_key = 1;
+   */
+  checkKey: string;
+
+  /**
+   * @generated from field: string requirement_set_id = 2;
+   */
+  requirementSetId: string;
+
+  /**
+   * @generated from field: string subject_id = 3;
+   */
+  subjectId: string;
+
+  /**
+   * @generated from field: string changeset_id = 4;
    */
   changesetId: string;
 
   /**
-   * @generated from field: string patchset_id = 2;
+   * @generated from field: string patchset_id = 5;
    */
   patchsetId: string;
+
+  /**
+   * "pending", "running", "passed", "failed", "skipped", "not_applicable", or "overridden".
+   *
+   * @generated from field: string status = 6;
+   */
+  status: string;
+
+  /**
+   * @generated from field: bool required = 7;
+   */
+  required: boolean;
+
+  /**
+   * "trusted", "review", or "disabled".
+   *
+   * @generated from field: string local_ci = 8;
+   */
+  localCi: string;
+
+  /**
+   * "applicable" or "not_applicable".
+   *
+   * @generated from field: string applicability = 9;
+   */
+  applicability: string;
+
+  /**
+   * @generated from field: string applicability_reason = 10;
+   */
+  applicabilityReason: string;
+
+  /**
+   * @generated from field: string producer_workflow_id = 11;
+   */
+  producerWorkflowId: string;
+
+  /**
+   * "workflow", "steps.<id>", "explicit", or "external".
+   *
+   * @generated from field: string producer_mode = 12;
+   */
+  producerMode: string;
+
+  /**
+   * @generated from field: int64 verdict_generation = 13;
+   */
+  verdictGeneration: bigint;
+
+  /**
+   * @generated from field: gitslice.core.v1.CheckEvidence active_evidence = 14;
+   */
+  activeEvidence?: CheckEvidence | undefined;
+
+  /**
+   * @generated from field: gitslice.core.v1.CheckEvidence override_evidence = 15;
+   */
+  overrideEvidence?: CheckEvidence | undefined;
+
+  /**
+   * @generated from field: int32 evidence_history_count = 16;
+   */
+  evidenceHistoryCount: number;
+
+  /**
+   * @generated from field: string updated_at = 17;
+   */
+  updatedAt: string;
+
+  /**
+   * @generated from field: bool can_override = 18;
+   */
+  canOverride: boolean;
+
+  /**
+   * @generated from field: bool can_approve_attestation = 19;
+   */
+  canApproveAttestation: boolean;
 };
 
 /**
- * Describes the message gitslice.core.v1.ListCheckRunsRequest.
- * Use `create(ListCheckRunsRequestSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.CheckVerdict.
+ * Use `create(CheckVerdictSchema)` to create a new message.
  */
-export const ListCheckRunsRequestSchema: GenMessage<ListCheckRunsRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 3);
+export const CheckVerdictSchema: GenMessage<CheckVerdict> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 2);
 
 /**
- * @generated from message gitslice.core.v1.ListCheckRunsResponse
+ * @generated from message gitslice.core.v1.ListChecksRequest
  */
-export type ListCheckRunsResponse = Message<"gitslice.core.v1.ListCheckRunsResponse"> & {
-  /**
-   * @generated from field: repeated gitslice.core.v1.CheckRun runs = 1;
-   */
-  runs: CheckRun[];
-};
-
-/**
- * Describes the message gitslice.core.v1.ListCheckRunsResponse.
- * Use `create(ListCheckRunsResponseSchema)` to create a new message.
- */
-export const ListCheckRunsResponseSchema: GenMessage<ListCheckRunsResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 4);
-
-/**
- * @generated from message gitslice.core.v1.GetCheckRunRequest
- */
-export type GetCheckRunRequest = Message<"gitslice.core.v1.GetCheckRunRequest"> & {
-  /**
-   * @generated from field: string run_id = 1;
-   */
-  runId: string;
-};
-
-/**
- * Describes the message gitslice.core.v1.GetCheckRunRequest.
- * Use `create(GetCheckRunRequestSchema)` to create a new message.
- */
-export const GetCheckRunRequestSchema: GenMessage<GetCheckRunRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 5);
-
-/**
- * @generated from message gitslice.core.v1.RerunCheckRequest
- */
-export type RerunCheckRequest = Message<"gitslice.core.v1.RerunCheckRequest"> & {
-  /**
-   * @generated from field: string run_id = 1;
-   */
-  runId: string;
-};
-
-/**
- * Describes the message gitslice.core.v1.RerunCheckRequest.
- * Use `create(RerunCheckRequestSchema)` to create a new message.
- */
-export const RerunCheckRequestSchema: GenMessage<RerunCheckRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 6);
-
-/**
- * @generated from message gitslice.core.v1.StreamCheckRunRequest
- */
-export type StreamCheckRunRequest = Message<"gitslice.core.v1.StreamCheckRunRequest"> & {
-  /**
-   * @generated from field: string run_id = 1;
-   */
-  runId: string;
-
-  /**
-   * @generated from field: int64 after_seq = 2;
-   */
-  afterSeq: bigint;
-};
-
-/**
- * Describes the message gitslice.core.v1.StreamCheckRunRequest.
- * Use `create(StreamCheckRunRequestSchema)` to create a new message.
- */
-export const StreamCheckRunRequestSchema: GenMessage<StreamCheckRunRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 7);
-
-/**
- * @generated from message gitslice.core.v1.AllowPatchsetSecretsRequest
- */
-export type AllowPatchsetSecretsRequest = Message<"gitslice.core.v1.AllowPatchsetSecretsRequest"> & {
+export type ListChecksRequest = Message<"gitslice.core.v1.ListChecksRequest"> & {
   /**
    * @generated from field: string changeset_id = 1;
    */
@@ -331,6 +305,262 @@ export type AllowPatchsetSecretsRequest = Message<"gitslice.core.v1.AllowPatchse
    * @generated from field: string patchset_id = 2;
    */
   patchsetId: string;
+
+  /**
+   * Optional direct ValidationSubject ID (supports speculative_batch / merge_candidate).
+   *
+   * @generated from field: string subject_id = 3;
+   */
+  subjectId: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ListChecksRequest.
+ * Use `create(ListChecksRequestSchema)` to create a new message.
+ */
+export const ListChecksRequestSchema: GenMessage<ListChecksRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 3);
+
+/**
+ * @generated from message gitslice.core.v1.ListChecksResponse
+ */
+export type ListChecksResponse = Message<"gitslice.core.v1.ListChecksResponse"> & {
+  /**
+   * @generated from field: string subject_id = 1;
+   */
+  subjectId: string;
+
+  /**
+   * @generated from field: string subject_kind = 2;
+   */
+  subjectKind: string;
+
+  /**
+   * @generated from field: string requirement_set_id = 3;
+   */
+  requirementSetId: string;
+
+  /**
+   * @generated from field: string policy_commit_id = 4;
+   */
+  policyCommitId: string;
+
+  /**
+   * @generated from field: int64 evaluation_generation = 5;
+   */
+  evaluationGeneration: bigint;
+
+  /**
+   * "ok" or "config_error".
+   *
+   * @generated from field: string evaluation_status = 6;
+   */
+  evaluationStatus: string;
+
+  /**
+   * @generated from field: string error_message = 7;
+   */
+  errorMessage: string;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.CheckVerdict checks = 8;
+   */
+  checks: CheckVerdict[];
+
+  /**
+   * @generated from field: bool can_approve_ci = 9;
+   */
+  canApproveCi: boolean;
+
+  /**
+   * @generated from field: bool can_allow_secrets = 10;
+   */
+  canAllowSecrets: boolean;
+
+  /**
+   * @generated from field: bool can_override = 11;
+   */
+  canOverride: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ListChecksResponse.
+ * Use `create(ListChecksResponseSchema)` to create a new message.
+ */
+export const ListChecksResponseSchema: GenMessage<ListChecksResponse> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 4);
+
+/**
+ * @generated from message gitslice.core.v1.GetCheckEvidenceLogRequest
+ */
+export type GetCheckEvidenceLogRequest = Message<"gitslice.core.v1.GetCheckEvidenceLogRequest"> & {
+  /**
+   * @generated from field: string evidence_id = 1;
+   */
+  evidenceId: string;
+
+  /**
+   * @generated from field: int64 offset = 2;
+   */
+  offset: bigint;
+
+  /**
+   * @generated from field: int32 limit_bytes = 3;
+   */
+  limitBytes: number;
+};
+
+/**
+ * Describes the message gitslice.core.v1.GetCheckEvidenceLogRequest.
+ * Use `create(GetCheckEvidenceLogRequestSchema)` to create a new message.
+ */
+export const GetCheckEvidenceLogRequestSchema: GenMessage<GetCheckEvidenceLogRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 5);
+
+/**
+ * @generated from message gitslice.core.v1.GetCheckEvidenceLogResponse
+ */
+export type GetCheckEvidenceLogResponse = Message<"gitslice.core.v1.GetCheckEvidenceLogResponse"> & {
+  /**
+   * @generated from field: string evidence_id = 1;
+   */
+  evidenceId: string;
+
+  /**
+   * @generated from field: string content = 2;
+   */
+  content: string;
+
+  /**
+   * @generated from field: int64 total_bytes = 3;
+   */
+  totalBytes: bigint;
+
+  /**
+   * @generated from field: bool truncated = 4;
+   */
+  truncated: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.GetCheckEvidenceLogResponse.
+ * Use `create(GetCheckEvidenceLogResponseSchema)` to create a new message.
+ */
+export const GetCheckEvidenceLogResponseSchema: GenMessage<GetCheckEvidenceLogResponse> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 6);
+
+/**
+ * @generated from message gitslice.core.v1.ReportExternalCheckRequest
+ */
+export type ReportExternalCheckRequest = Message<"gitslice.core.v1.ReportExternalCheckRequest"> & {
+  /**
+   * @generated from field: string changeset_id = 1;
+   */
+  changesetId: string;
+
+  /**
+   * @generated from field: string patchset_id = 2;
+   */
+  patchsetId: string;
+
+  /**
+   * @generated from field: string check_key = 3;
+   */
+  checkKey: string;
+
+  /**
+   * "running", "passed", "failed", or "skipped".
+   *
+   * @generated from field: string status = 4;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string summary = 5;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: string details_url = 6;
+   */
+  detailsUrl: string;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.CheckAnnotation annotations = 7;
+   */
+  annotations: CheckAnnotation[];
+
+  /**
+   * @generated from field: string log = 8;
+   */
+  log: string;
+
+  /**
+   * When true, account admin records an administrative_override evidence row
+   * preserving underlying failed evidence rather than overwriting it.
+   *
+   * @generated from field: bool admin_override = 9;
+   */
+  adminOverride: boolean;
+
+  /**
+   * @generated from field: string override_reason = 10;
+   */
+  overrideReason: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ReportExternalCheckRequest.
+ * Use `create(ReportExternalCheckRequestSchema)` to create a new message.
+ */
+export const ReportExternalCheckRequestSchema: GenMessage<ReportExternalCheckRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 7);
+
+/**
+ * @generated from message gitslice.core.v1.ApproveLocalAttestationRequest
+ */
+export type ApproveLocalAttestationRequest = Message<"gitslice.core.v1.ApproveLocalAttestationRequest"> & {
+  /**
+   * @generated from field: string changeset_id = 1;
+   */
+  changesetId: string;
+
+  /**
+   * @generated from field: string patchset_id = 2;
+   */
+  patchsetId: string;
+
+  /**
+   * @generated from field: string check_key = 3;
+   */
+  checkKey: string;
+
+  /**
+   * @generated from field: string evidence_id = 4;
+   */
+  evidenceId: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ApproveLocalAttestationRequest.
+ * Use `create(ApproveLocalAttestationRequestSchema)` to create a new message.
+ */
+export const ApproveLocalAttestationRequestSchema: GenMessage<ApproveLocalAttestationRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_check, 8);
+
+/**
+ * @generated from message gitslice.core.v1.AllowPatchsetSecretsRequest
+ */
+export type AllowPatchsetSecretsRequest = Message<"gitslice.core.v1.AllowPatchsetSecretsRequest"> & {
+  /**
+   * @generated from field: string changeset_id = 1;
+   */
+  changesetId: string;
+
+  /**
+   * @generated from field: string patchset_id = 2;
+   */
+  patchsetId: string;
 };
 
 /**
@@ -338,7 +568,7 @@ export type AllowPatchsetSecretsRequest = Message<"gitslice.core.v1.AllowPatchse
  * Use `create(AllowPatchsetSecretsRequestSchema)` to create a new message.
  */
 export const AllowPatchsetSecretsRequestSchema: GenMessage<AllowPatchsetSecretsRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 8);
+  messageDesc(file_proto_core_v1_check, 9);
 
 /**
  * @generated from message gitslice.core.v1.AllowPatchsetSecretsResponse
@@ -365,9 +595,9 @@ export type AllowPatchsetSecretsResponse = Message<"gitslice.core.v1.AllowPatchs
   allowedAt: string;
 
   /**
-   * @generated from field: repeated gitslice.core.v1.CheckRun rerun_checks = 5;
+   * @generated from field: repeated string retriggered_run_ids = 5;
    */
-  rerunChecks: CheckRun[];
+  retriggeredRunIds: string[];
 
   /**
    * @generated from field: gitslice.core.v1.ActorAttribution attribution = 6;
@@ -380,12 +610,9 @@ export type AllowPatchsetSecretsResponse = Message<"gitslice.core.v1.AllowPatchs
  * Use `create(AllowPatchsetSecretsResponseSchema)` to create a new message.
  */
 export const AllowPatchsetSecretsResponseSchema: GenMessage<AllowPatchsetSecretsResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 9);
+  messageDesc(file_proto_core_v1_check, 10);
 
 /**
- * ApprovePatchsetCIRequest authorizes secretless CI checks, folder automations,
- * and draft branch mirroring for one external public-slice patchset.
- *
  * @generated from message gitslice.core.v1.ApprovePatchsetCIRequest
  */
 export type ApprovePatchsetCIRequest = Message<"gitslice.core.v1.ApprovePatchsetCIRequest"> & {
@@ -395,8 +622,6 @@ export type ApprovePatchsetCIRequest = Message<"gitslice.core.v1.ApprovePatchset
   changesetId: string;
 
   /**
-   * Optional; defaults to the changeset's current patchset.
-   *
    * @generated from field: string patchset_id = 2;
    */
   patchsetId: string;
@@ -407,7 +632,7 @@ export type ApprovePatchsetCIRequest = Message<"gitslice.core.v1.ApprovePatchset
  * Use `create(ApprovePatchsetCIRequestSchema)` to create a new message.
  */
 export const ApprovePatchsetCIRequestSchema: GenMessage<ApprovePatchsetCIRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 10);
+  messageDesc(file_proto_core_v1_check, 11);
 
 /**
  * @generated from message gitslice.core.v1.ApprovePatchsetCIResponse
@@ -434,9 +659,9 @@ export type ApprovePatchsetCIResponse = Message<"gitslice.core.v1.ApprovePatchse
   allowedAt: string;
 
   /**
-   * @generated from field: repeated gitslice.core.v1.CheckRun queued_checks = 5;
+   * @generated from field: repeated string queued_run_ids = 5;
    */
-  queuedChecks: CheckRun[];
+  queuedRunIds: string[];
 
   /**
    * @generated from field: gitslice.core.v1.ActorAttribution attribution = 6;
@@ -454,48 +679,68 @@ export type ApprovePatchsetCIResponse = Message<"gitslice.core.v1.ApprovePatchse
  * Use `create(ApprovePatchsetCIResponseSchema)` to create a new message.
  */
 export const ApprovePatchsetCIResponseSchema: GenMessage<ApprovePatchsetCIResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_check, 11);
+  messageDesc(file_proto_core_v1_check, 12);
 
 /**
- * CheckService queries and reports CI check runs, artifacts, and logs attached
- * to changeset patchsets.
+ * CheckService manages check verdicts, immutable evidence, local CI attestation
+ * approvals, and patchset CI/secrets trust authorization
+ * (docs/design/34_workflows_and_checks.md).
+ * Checks never own execution lifecycle: all server/runner execution lives on
+ * WorkflowService / WorkflowRun.
  *
  * @generated from service gitslice.core.v1.CheckService
  */
 export const CheckService: GenService<{
   /**
-   * @generated from rpc gitslice.core.v1.CheckService.ListCheckRuns
+   * ListChecks returns the snapshotted CheckRequirementSet and current
+   * CheckVerdicts for a changeset patchset or ValidationSubject.
+   *
+   * @generated from rpc gitslice.core.v1.CheckService.ListChecks
    */
-  listCheckRuns: {
+  listChecks: {
     methodKind: "unary";
-    input: typeof ListCheckRunsRequestSchema;
-    output: typeof ListCheckRunsResponseSchema;
+    input: typeof ListChecksRequestSchema;
+    output: typeof ListChecksResponseSchema;
   },
   /**
-   * @generated from rpc gitslice.core.v1.CheckService.GetCheckRun
+   * GetCheckEvidenceLog returns log text attached to a CheckEvidence row
+   * (for example a local `gs ci` user_attestation or external attestation that
+   * has no WorkflowRun).
+   *
+   * @generated from rpc gitslice.core.v1.CheckService.GetCheckEvidenceLog
    */
-  getCheckRun: {
+  getCheckEvidenceLog: {
     methodKind: "unary";
-    input: typeof GetCheckRunRequestSchema;
-    output: typeof CheckRunSchema;
+    input: typeof GetCheckEvidenceLogRequestSchema;
+    output: typeof GetCheckEvidenceLogResponseSchema;
   },
   /**
-   * @generated from rpc gitslice.core.v1.CheckService.RerunCheck
+   * ReportCheck records external_attestation evidence (for external CI systems
+   * on external-owned checks) or administrative_override evidence (account
+   * owners/admins only, preserving failed underlying evidence).
+   *
+   * @generated from rpc gitslice.core.v1.CheckService.ReportCheck
    */
-  rerunCheck: {
+  reportCheck: {
     methodKind: "unary";
-    input: typeof RerunCheckRequestSchema;
-    output: typeof CheckRunSchema;
+    input: typeof ReportExternalCheckRequestSchema;
+    output: typeof CheckVerdictSchema;
   },
   /**
-   * @generated from rpc gitslice.core.v1.CheckService.StreamCheckRun
+   * ApproveLocalAttestation accepts a user_attestation check evidence row when
+   * folder policy requires explicit reviewer/admin acceptance (local_ci: review).
+   *
+   * @generated from rpc gitslice.core.v1.CheckService.ApproveLocalAttestation
    */
-  streamCheckRun: {
-    methodKind: "server_streaming";
-    input: typeof StreamCheckRunRequestSchema;
-    output: typeof CheckRunLogSchema;
+  approveLocalAttestation: {
+    methodKind: "unary";
+    input: typeof ApproveLocalAttestationRequestSchema;
+    output: typeof CheckVerdictSchema;
   },
   /**
+   * AllowPatchsetSecrets authorizes folder/account secrets for CI workflows on
+   * a patchset and re-triggers waiting/secretless workflows.
+   *
    * @generated from rpc gitslice.core.v1.CheckService.AllowPatchsetSecrets
    */
   allowPatchsetSecrets: {
@@ -504,6 +749,9 @@ export const CheckService: GenService<{
     output: typeof AllowPatchsetSecretsResponseSchema;
   },
   /**
+   * ApprovePatchsetCI authorizes secretless CI workflows for an external
+   * contributor's patchset on a public slice.
+   *
    * @generated from rpc gitslice.core.v1.CheckService.ApprovePatchsetCI
    */
   approvePatchsetCI: {

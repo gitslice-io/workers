@@ -12,12 +12,15 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file proto/core/v1/runner_types.proto.
  */
 export const file_proto_core_v1_runner_types: GenFile = /*@__PURE__*/
-  fileDesc("CiBwcm90by9jb3JlL3YxL3J1bm5lcl90eXBlcy5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSLNAwoLQWdlbnREYWVtb24SCgoCaWQYASABKAkSDwoHYWNjb3VudBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB3J1bnRpbWUYBCABKAkSDwoHdmVyc2lvbhgFIAEoCRIOCgZzdGF0dXMYBiABKAkSFAoMbGFzdF9zZWVuX2F0GAcgASgJEhIKCmNyZWF0ZWRfYXQYCCABKAkSFAoMZGlzcGxheV9uYW1lGAkgASgJEi0KCWNpX3NsaWNlcxgKIAMoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDAoEbWluZRgLIAEoCBISCgptYW5hZ2VhYmxlGA0gASgIEi4KCmV4cG9zZWRfdG8YDCADKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhMKC2NpX2FjY291bnRzGA4gAygJEjIKCG1ldGFkYXRhGA8gASgLMiAuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJNZXRhZGF0YRIOCgZsYWJlbHMYECADKAkSDgoGZ3JvdXBzGBEgAygJEjcKCXN0YXRzXzI0aBgSIAEoCzIkLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyU3RhdHNTdW1tYXJ5ItEECg5SdW5uZXJNZXRhZGF0YRIKCgJvcxgBIAEoCRIMCgRhcmNoGAIgASgJEhIKCm9zX3ZlcnNpb24YAyABKAkSEQoJY3B1X2NvcmVzGAQgASgFEhEKCWNwdV9tb2RlbBgFIAEoCRIUCgxtZW1vcnlfYnl0ZXMYBiABKAMSFwoPZGlza19mcmVlX2J5dGVzGAcgASgDEhoKEmNvbnRhaW5lcl9ydW50aW1lcxgIIAMoCRIXCg9hbGxvd19ob3N0X2V4ZWMYCSABKAgSGQoRY2hlY2tfY29uY3VycmVuY3kYCiABKAUSDgoGbGFiZWxzGAsgAygJEhAKCGhvc3RuYW1lGAwgASgJEhYKDnVwdGltZV9zZWNvbmRzGA0gASgDEhcKD2FnZW50X2hhcm5lc3NlcxgOIAMoCRIVCg1hZ2VudF9zYW5kYm94GA8gASgJEiIKFWNoZWNrX2NhY2hlX21heF9ieXRlcxgQIAEoA0gAiAEBEiMKFmNoZWNrX2NhY2hlX3VzZWRfYnl0ZXMYESABKANIAYgBARIkChdidWlsZGVyX2NhY2hlX21heF9ieXRlcxgSIAEoA0gCiAEBEiUKGGJ1aWxkZXJfY2FjaGVfdXNlZF9ieXRlcxgTIAEoA0gDiAEBQhgKFl9jaGVja19jYWNoZV9tYXhfYnl0ZXNCGQoXX2NoZWNrX2NhY2hlX3VzZWRfYnl0ZXNCGgoYX2J1aWxkZXJfY2FjaGVfbWF4X2J5dGVzQhsKGV9idWlsZGVyX2NhY2hlX3VzZWRfYnl0ZXMihAMKElJ1bm5lclN0YXRzU3VtbWFyeRISCgp0b3RhbF9ydW5zGAEgASgFEhMKC3Bhc3NlZF9ydW5zGAIgASgFEhMKC2ZhaWxlZF9ydW5zGAMgASgFEhQKDGVycm9yZWRfcnVucxgEIAEoBRIVCg1jYW5jZWxlZF9ydW5zGAUgASgFEhQKDHJ1bm5pbmdfcnVucxgGIAEoBRITCgtxdWV1ZWRfcnVucxgHIAEoBRIUCgxxdWV1ZV9wNTBfbXMYCCABKAMSFAoMcXVldWVfcDk1X21zGAkgASgDEhUKDXF1ZXVlX21lYW5fbXMYCiABKAMSEgoKcnVuX3A1MF9tcxgLIAEoAxISCgpydW5fcDk1X21zGAwgASgDEhMKC3J1bl9tZWFuX21zGA0gASgDEhQKDHRvdGFsX3A1MF9tcxgOIAEoAxIUCgx0b3RhbF9wOTVfbXMYDyABKAMSFQoNdG90YWxfbWVhbl9tcxgQIAEoAxIVCg10b3RhbF9leGVjX21zGBEgASgDQitaKWdpdHNsaWNlLmlvL2dpdHNsaWNlL3Byb3RvL2NvcmUvdjE7Y29yZXYxYgZwcm90bzM", [file_proto_core_v1_common]);
+  fileDesc("CiBwcm90by9jb3JlL3YxL3J1bm5lcl90eXBlcy5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSLMAwoGUnVubmVyEgoKAmlkGAEgASgJEg8KB2FjY291bnQYAiABKAkSDAoEbmFtZRgDIAEoCRIPCgdydW50aW1lGAQgASgJEg8KB3ZlcnNpb24YBSABKAkSDgoGc3RhdHVzGAYgASgJEhQKDGxhc3Rfc2Vlbl9hdBgHIAEoCRISCgpjcmVhdGVkX2F0GAggASgJEhQKDGRpc3BsYXlfbmFtZRgJIAEoCRIvCgtwb29sX3NsaWNlcxgKIAMoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDAoEbWluZRgLIAEoCBIuCgpleHBvc2VkX3RvGAwgAygLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhISCgptYW5hZ2VhYmxlGA0gASgIEhUKDXBvb2xfYWNjb3VudHMYDiADKAkSMgoIbWV0YWRhdGEYDyABKAsyIC5naXRzbGljZS5jb3JlLnYxLlJ1bm5lck1ldGFkYXRhEg4KBmxhYmVscxgQIAMoCRIOCgZncm91cHMYESADKAkSNwoJc3RhdHNfMjRoGBIgASgLMiQuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJTdGF0c1N1bW1hcnkiywQKDlJ1bm5lck1ldGFkYXRhEgoKAm9zGAEgASgJEgwKBGFyY2gYAiABKAkSEgoKb3NfdmVyc2lvbhgDIAEoCRIRCgljcHVfY29yZXMYBCABKAUSEQoJY3B1X21vZGVsGAUgASgJEhQKDG1lbW9yeV9ieXRlcxgGIAEoAxIXCg9kaXNrX2ZyZWVfYnl0ZXMYByABKAMSGgoSY29udGFpbmVyX3J1bnRpbWVzGAggAygJEhcKD2FsbG93X2hvc3RfZXhlYxgJIAEoCBITCgtjb25jdXJyZW5jeRgKIAEoBRIOCgZsYWJlbHMYCyADKAkSEAoIaG9zdG5hbWUYDCABKAkSFgoOdXB0aW1lX3NlY29uZHMYDSABKAMSFwoPYWdlbnRfaGFybmVzc2VzGA4gAygJEhUKDWFnZW50X3NhbmRib3gYDyABKAkSIgoVY2hlY2tfY2FjaGVfbWF4X2J5dGVzGBAgASgDSACIAQESIwoWY2hlY2tfY2FjaGVfdXNlZF9ieXRlcxgRIAEoA0gBiAEBEiQKF2J1aWxkZXJfY2FjaGVfbWF4X2J5dGVzGBIgASgDSAKIAQESJQoYYnVpbGRlcl9jYWNoZV91c2VkX2J5dGVzGBMgASgDSAOIAQFCGAoWX2NoZWNrX2NhY2hlX21heF9ieXRlc0IZChdfY2hlY2tfY2FjaGVfdXNlZF9ieXRlc0IaChhfYnVpbGRlcl9jYWNoZV9tYXhfYnl0ZXNCGwoZX2J1aWxkZXJfY2FjaGVfdXNlZF9ieXRlcyKEAwoSUnVubmVyU3RhdHNTdW1tYXJ5EhIKCnRvdGFsX3J1bnMYASABKAUSEwoLcGFzc2VkX3J1bnMYAiABKAUSEwoLZmFpbGVkX3J1bnMYAyABKAUSFAoMZXJyb3JlZF9ydW5zGAQgASgFEhUKDWNhbmNlbGVkX3J1bnMYBSABKAUSFAoMcnVubmluZ19ydW5zGAYgASgFEhMKC3F1ZXVlZF9ydW5zGAcgASgFEhQKDHF1ZXVlX3A1MF9tcxgIIAEoAxIUCgxxdWV1ZV9wOTVfbXMYCSABKAMSFQoNcXVldWVfbWVhbl9tcxgKIAEoAxISCgpydW5fcDUwX21zGAsgASgDEhIKCnJ1bl9wOTVfbXMYDCABKAMSEwoLcnVuX21lYW5fbXMYDSABKAMSFAoMdG90YWxfcDUwX21zGA4gASgDEhQKDHRvdGFsX3A5NV9tcxgPIAEoAxIVCg10b3RhbF9tZWFuX21zGBAgASgDEhUKDXRvdGFsX2V4ZWNfbXMYESABKANCK1opZ2l0c2xpY2UuaW8vZ2l0c2xpY2UvcHJvdG8vY29yZS92MTtjb3JldjFiBnByb3RvMw", [file_proto_core_v1_common]);
 
 /**
- * @generated from message gitslice.core.v1.AgentDaemon
+ * Runner represents a registered self-hosted workflow & event runner
+ * (`gs runner start`).
+ *
+ * @generated from message gitslice.core.v1.Runner
  */
-export type AgentDaemon = Message<"gitslice.core.v1.AgentDaemon"> & {
+export type Runner = Message<"gitslice.core.v1.Runner"> & {
   /**
    * @generated from field: string id = 1;
    */
@@ -34,8 +37,6 @@ export type AgentDaemon = Message<"gitslice.core.v1.AgentDaemon"> & {
   name: string;
 
   /**
-   * e.g. "automation", "ci", or "runner"
-   *
    * @generated from field: string runtime = 4;
    */
   runtime: string;
@@ -46,7 +47,7 @@ export type AgentDaemon = Message<"gitslice.core.v1.AgentDaemon"> & {
   version: string;
 
   /**
-   * "online" | "offline"
+   * "online" or "offline".
    *
    * @generated from field: string status = 6;
    */
@@ -63,116 +64,80 @@ export type AgentDaemon = Message<"gitslice.core.v1.AgentDaemon"> & {
   createdAt: string;
 
   /**
-   * display_name is what RenameDaemon set, "" if never renamed. Show
-   * display_name when set, else name.
-   *
    * @generated from field: string display_name = 9;
    */
   displayName: string;
 
   /**
-   * ci_slices are the slices that use this daemon as their CI daemon, among
-   * those the caller can read.
-   *
-   * @generated from field: repeated gitslice.core.v1.SliceRef ci_slices = 10;
+   * @generated from field: repeated gitslice.core.v1.SliceRef pool_slices = 10;
    */
-  ciSlices: SliceRef[];
+  poolSlices: SliceRef[];
 
   /**
-   * mine is true when the caller registered the daemon.
-   *
    * @generated from field: bool mine = 11;
    */
   mine: boolean;
 
   /**
-   * manageable is true when the caller may rename the daemon and choose which
-   * slices it is exposed to: they registered it, or own or administer its
-   * account.
-   *
-   * @generated from field: bool manageable = 13;
-   */
-  manageable: boolean;
-
-  /**
-   * exposed_to are the slices the daemon is exposed to, among those the caller
-   * can read. Only filled in for daemons the caller manages.
-   *
    * @generated from field: repeated gitslice.core.v1.SliceRef exposed_to = 12;
    */
   exposedTo: SliceRef[];
 
   /**
-   * ci_accounts are the accounts that use this daemon in their account-level
-   * CI runner pool, among accounts the caller can read.
-   *
-   * @generated from field: repeated string ci_accounts = 14;
+   * @generated from field: bool manageable = 13;
    */
-  ciAccounts: string[];
+  manageable: boolean;
 
   /**
-   * metadata holds the machine specs, OS version, container runtimes, and
-   * CLI-reported labels from the runner.
-   *
+   * @generated from field: repeated string pool_accounts = 14;
+   */
+  poolAccounts: string[];
+
+  /**
    * @generated from field: gitslice.core.v1.RunnerMetadata metadata = 15;
    */
   metadata?: RunnerMetadata | undefined;
 
   /**
-   * labels are server-managed purpose labels set via SetDaemonLabels (trusted
-   * for automation routing).
+   * Server-managed purpose labels (trusted for runs_on & pool routing).
    *
    * @generated from field: repeated string labels = 16;
    */
   labels: string[];
 
   /**
-   * groups are the @account/group handles this runner's identity belongs to,
-   * among accounts the caller can read.
-   *
    * @generated from field: repeated string groups = 17;
    */
   groups: string[];
 
   /**
-   * stats_24h summarizes check run activity for this runner over the last 24 hours.
-   *
    * @generated from field: gitslice.core.v1.RunnerStatsSummary stats_24h = 18;
    */
   stats24h?: RunnerStatsSummary | undefined;
 };
 
 /**
- * Describes the message gitslice.core.v1.AgentDaemon.
- * Use `create(AgentDaemonSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.Runner.
+ * Use `create(RunnerSchema)` to create a new message.
  */
-export const AgentDaemonSchema: GenMessage<AgentDaemon> = /*@__PURE__*/
+export const RunnerSchema: GenMessage<Runner> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_runner_types, 0);
 
 /**
- * RunnerMetadata describes the machine specs, OS, capabilities, and labels
- * reported by a runner (`gs runner start` or `gs runner poll`).
- *
  * @generated from message gitslice.core.v1.RunnerMetadata
  */
 export type RunnerMetadata = Message<"gitslice.core.v1.RunnerMetadata"> & {
   /**
-   * e.g. "darwin", "linux", "windows"
-   *
    * @generated from field: string os = 1;
    */
   os: string;
 
   /**
-   * e.g. "arm64", "amd64"
-   *
    * @generated from field: string arch = 2;
    */
   arch: string;
 
   /**
-   * e.g. "macOS 15.3", "Ubuntu 24.04.2 LTS"
-   *
    * @generated from field: string os_version = 3;
    */
   osVersion: string;
@@ -208,9 +173,9 @@ export type RunnerMetadata = Message<"gitslice.core.v1.RunnerMetadata"> & {
   allowHostExec: boolean;
 
   /**
-   * @generated from field: int32 check_concurrency = 10;
+   * @generated from field: int32 concurrency = 10;
    */
-  checkConcurrency: number;
+  concurrency: number;
 
   /**
    * @generated from field: repeated string labels = 11;
@@ -228,49 +193,31 @@ export type RunnerMetadata = Message<"gitslice.core.v1.RunnerMetadata"> & {
   uptimeSeconds: bigint;
 
   /**
-   * agent_harnesses lists local agent CLIs this runner opts in to executing
-   * (e.g. "claude", "codex", "opencode", "agy", "custom"). Empty means this
-   * runner never claims action.agent jobs.
-   *
    * @generated from field: repeated string agent_harnesses = 14;
    */
   agentHarnesses: string[];
 
   /**
-   * agent_sandbox reports the agent execution sandbox mode ("host" or "container").
-   *
    * @generated from field: string agent_sandbox = 15;
    */
   agentSandbox: string;
 
   /**
-   * check_cache_max_bytes is the configured check-cache byte cap
-   * (0 means unlimited/off; unset means unreported by an older runner).
-   *
    * @generated from field: optional int64 check_cache_max_bytes = 16;
    */
   checkCacheMaxBytes?: bigint | undefined;
 
   /**
-   * check_cache_used_bytes is the current regular-file bytes under the
-   * runner's check-cache directory (unset when unreported).
-   *
    * @generated from field: optional int64 check_cache_used_bytes = 17;
    */
   checkCacheUsedBytes?: bigint | undefined;
 
   /**
-   * builder_cache_max_bytes is the configured container builder cache byte cap
-   * (0 means unlimited/off; unset means unreported by an older runner).
-   *
    * @generated from field: optional int64 builder_cache_max_bytes = 18;
    */
   builderCacheMaxBytes?: bigint | undefined;
 
   /**
-   * builder_cache_used_bytes is the current container builder cache usage in
-   * bytes (unset when unavailable or unreported).
-   *
    * @generated from field: optional int64 builder_cache_used_bytes = 19;
    */
   builderCacheUsedBytes?: bigint | undefined;

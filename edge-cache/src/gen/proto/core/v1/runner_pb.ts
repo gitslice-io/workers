@@ -8,388 +8,24 @@ import type { RunMetrics, SliceRef } from "./common_pb.ts";
 import { file_proto_core_v1_common } from "./common_pb.ts";
 import type { WatchEvent } from "./notification_pb.ts";
 import { file_proto_core_v1_notification } from "./notification_pb.ts";
+import type { Runner, RunnerMetadata, RunnerSchema, RunnerStatsSummary } from "./runner_types_pb.ts";
+import { file_proto_core_v1_runner_types } from "./runner_types_pb.ts";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file proto/core/v1/runner.proto.
  */
 export const file_proto_core_v1_runner: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90by9jb3JlL3YxL3J1bm5lci5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSLNAwoLQWdlbnREYWVtb24SCgoCaWQYASABKAkSDwoHYWNjb3VudBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB3J1bnRpbWUYBCABKAkSDwoHdmVyc2lvbhgFIAEoCRIOCgZzdGF0dXMYBiABKAkSFAoMbGFzdF9zZWVuX2F0GAcgASgJEhIKCmNyZWF0ZWRfYXQYCCABKAkSFAoMZGlzcGxheV9uYW1lGAkgASgJEi0KCWNpX3NsaWNlcxgKIAMoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDAoEbWluZRgLIAEoCBISCgptYW5hZ2VhYmxlGA0gASgIEi4KCmV4cG9zZWRfdG8YDCADKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhMKC2NpX2FjY291bnRzGA4gAygJEjIKCG1ldGFkYXRhGA8gASgLMiAuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJNZXRhZGF0YRIOCgZsYWJlbHMYECADKAkSDgoGZ3JvdXBzGBEgAygJEjcKCXN0YXRzXzI0aBgSIAEoCzIkLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyU3RhdHNTdW1tYXJ5ItEECg5SdW5uZXJNZXRhZGF0YRIKCgJvcxgBIAEoCRIMCgRhcmNoGAIgASgJEhIKCm9zX3ZlcnNpb24YAyABKAkSEQoJY3B1X2NvcmVzGAQgASgFEhEKCWNwdV9tb2RlbBgFIAEoCRIUCgxtZW1vcnlfYnl0ZXMYBiABKAMSFwoPZGlza19mcmVlX2J5dGVzGAcgASgDEhoKEmNvbnRhaW5lcl9ydW50aW1lcxgIIAMoCRIXCg9hbGxvd19ob3N0X2V4ZWMYCSABKAgSGQoRY2hlY2tfY29uY3VycmVuY3kYCiABKAUSDgoGbGFiZWxzGAsgAygJEhAKCGhvc3RuYW1lGAwgASgJEhYKDnVwdGltZV9zZWNvbmRzGA0gASgDEhcKD2FnZW50X2hhcm5lc3NlcxgOIAMoCRIVCg1hZ2VudF9zYW5kYm94GA8gASgJEiIKFWNoZWNrX2NhY2hlX21heF9ieXRlcxgQIAEoA0gAiAEBEiMKFmNoZWNrX2NhY2hlX3VzZWRfYnl0ZXMYESABKANIAYgBARIkChdidWlsZGVyX2NhY2hlX21heF9ieXRlcxgSIAEoA0gCiAEBEiUKGGJ1aWxkZXJfY2FjaGVfdXNlZF9ieXRlcxgTIAEoA0gDiAEBQhgKFl9jaGVja19jYWNoZV9tYXhfYnl0ZXNCGQoXX2NoZWNrX2NhY2hlX3VzZWRfYnl0ZXNCGgoYX2J1aWxkZXJfY2FjaGVfbWF4X2J5dGVzQhsKGV9idWlsZGVyX2NhY2hlX3VzZWRfYnl0ZXMihAMKElJ1bm5lclN0YXRzU3VtbWFyeRISCgp0b3RhbF9ydW5zGAEgASgFEhMKC3Bhc3NlZF9ydW5zGAIgASgFEhMKC2ZhaWxlZF9ydW5zGAMgASgFEhQKDGVycm9yZWRfcnVucxgEIAEoBRIVCg1jYW5jZWxlZF9ydW5zGAUgASgFEhQKDHJ1bm5pbmdfcnVucxgGIAEoBRITCgtxdWV1ZWRfcnVucxgHIAEoBRIUCgxxdWV1ZV9wNTBfbXMYCCABKAMSFAoMcXVldWVfcDk1X21zGAkgASgDEhUKDXF1ZXVlX21lYW5fbXMYCiABKAMSEgoKcnVuX3A1MF9tcxgLIAEoAxISCgpydW5fcDk1X21zGAwgASgDEhMKC3J1bl9tZWFuX21zGA0gASgDEhQKDHRvdGFsX3A1MF9tcxgOIAEoAxIUCgx0b3RhbF9wOTVfbXMYDyABKAMSFQoNdG90YWxfbWVhbl9tcxgQIAEoAxIVCg10b3RhbF9leGVjX21zGBEgASgDIvsBCg9SdW5uZXJDaGVja1N0YXQSEgoKY2hlY2tfbmFtZRgBIAEoCRISCgp0b3RhbF9ydW5zGAIgASgFEhMKC3Bhc3NlZF9ydW5zGAMgASgFEhMKC2ZhaWxlZF9ydW5zGAQgASgFEhQKDGVycm9yZWRfcnVucxgFIAEoBRIVCg1jYW5jZWxlZF9ydW5zGAYgASgFEhQKDHF1ZXVlX3A1MF9tcxgHIAEoAxIUCgxxdWV1ZV9wOTVfbXMYCCABKAMSEgoKcnVuX3A1MF9tcxgJIAEoAxISCgpydW5fcDk1X21zGAogASgDEhUKDXRvdGFsX2V4ZWNfbXMYCyABKAMipwEKEVJ1bm5lclN0YXRzQnVja2V0EhQKDGJ1Y2tldF9zdGFydBgBIAEoCRISCgp0b3RhbF9ydW5zGAIgASgFEhMKC3Bhc3NlZF9ydW5zGAMgASgFEhMKC2ZhaWxlZF9ydW5zGAQgASgFEhQKDGVycm9yZWRfcnVucxgFIAEoBRIUCgxxdWV1ZV9wNTBfbXMYBiABKAMSEgoKcnVuX3A1MF9tcxgHIAEoAyLQAQoPUnVubmVyUmVjZW50UnVuEgoKAmlkGAEgASgJEhQKDGNoYW5nZXNldF9pZBgCIAEoCRITCgtwYXRjaHNldF9pZBgDIAEoCRISCgpjaGVja19uYW1lGAQgASgJEg4KBnN0YXR1cxgFIAEoCRIQCghxdWV1ZV9tcxgGIAEoAxITCgtkdXJhdGlvbl9tcxgHIAEoAxISCgpjcmVhdGVkX2F0GAggASgJEhIKCnN0YXJ0ZWRfYXQYCSABKAkSEwoLZmluaXNoZWRfYXQYCiABKAkiOgoVR2V0RGFlbW9uU3RhdHNSZXF1ZXN0EhEKCWRhZW1vbl9pZBgBIAEoCRIOCgZ3aW5kb3cYAiABKAkizQIKFkdldERhZW1vblN0YXRzUmVzcG9uc2USLQoGZGFlbW9uGAEgASgLMh0uZ2l0c2xpY2UuY29yZS52MS5BZ2VudERhZW1vbhIOCgZ3aW5kb3cYAiABKAkSDQoFc2luY2UYAyABKAkSDQoFdW50aWwYBCABKAkSNQoHc3VtbWFyeRgFIAEoCzIkLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyU3RhdHNTdW1tYXJ5EjEKBmNoZWNrcxgGIAMoCzIhLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyQ2hlY2tTdGF0EjQKB2J1Y2tldHMYByADKAsyIy5naXRzbGljZS5jb3JlLnYxLlJ1bm5lclN0YXRzQnVja2V0EjYKC3JlY2VudF9ydW5zGAggAygLMiEuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJSZWNlbnRSdW4iPgoTUmVuYW1lRGFlbW9uUmVxdWVzdBIRCglkYWVtb25faWQYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJIjsKFlNldERhZW1vbkxhYmVsc1JlcXVlc3QSEQoJZGFlbW9uX2lkGAEgASgJEg4KBmxhYmVscxgCIAMoCSLDAgoNRGFlbW9uTWVzc2FnZRI0CghyZWdpc3RlchgBIAEoCzIgLmdpdHNsaWNlLmNvcmUudjEuUmVnaXN0ZXJEYWVtb25IABIwCgloZWFydGJlYXQYAiABKAsyGy5naXRzbGljZS5jb3JlLnYxLkhlYXJ0YmVhdEgAEjgKDGNoZWNrX3VwZGF0ZRgFIAEoCzIgLmdpdHNsaWNlLmNvcmUudjEuQ2hlY2tSdW5VcGRhdGVIABIqCgZkZXRhY2gYBiABKAsyGC5naXRzbGljZS5jb3JlLnYxLkRldGFjaEgAEj0KEHN1YnNjcmliZV9ldmVudHMYByABKAsyIS5naXRzbGljZS5jb3JlLnYxLlN1YnNjcmliZUV2ZW50c0gAQgkKB3BheWxvYWRKBAgDEARKBAgEEAVSBWV2ZW50UgdzdGFydGVkIlsKD1N1YnNjcmliZUV2ZW50cxIVCg1jaGFuZ2VzZXRfaWRzGAEgAygJEhoKEmF1dG9tYXRpb25fcnVuX2lkcxgCIAMoCRIVCg1pbmNsdWRlX2luYm94GAMgASgIIggKBkRldGFjaCLZAQoSU3RhbmRieVBvbGxSZXF1ZXN0EgwKBG5hbWUYASABKAkSDwoHcnVudGltZRgCIAEoCRIPCgd2ZXJzaW9uGAMgASgJEhoKEmNvbnRhaW5lcl9ydW50aW1lcxgEIAMoCRIXCg9hbGxvd19ob3N0X2V4ZWMYBSABKAgSEwoLaW5zdGFuY2VfaWQYBiABKAkSFQoNZG9vcmJlbGxfb3BlbhgHIAEoCBIyCghtZXRhZGF0YRgIIAEoCzIgLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyTWV0YWRhdGEiuAEKE1N0YW5kYnlQb2xsUmVzcG9uc2USEQoJZGFlbW9uX2lkGAEgASgJEg8KB3BlbmRpbmcYAiABKAgSFQoNcG9sbF9hZnRlcl9tcxgDIAEoAxIUCgxkb29yYmVsbF91cmwYBCABKAkSFgoOZG9vcmJlbGxfdG9rZW4YBSABKAkSHAoUc2FmZXR5X3BvbGxfYWZ0ZXJfbXMYBiABKAMSGgoSbGF0ZXN0X2NsaV92ZXJzaW9uGAcgASgJItkBCg5SZWdpc3RlckRhZW1vbhIMCgRuYW1lGAEgASgJEg8KB3J1bnRpbWUYAiABKAkSDwoHdmVyc2lvbhgDIAEoCRIaChJjb250YWluZXJfcnVudGltZXMYBCADKAkSFwoPYWxsb3dfaG9zdF9leGVjGAUgASgIEhMKC2luc3RhbmNlX2lkGAYgASgJEhkKEWNoZWNrX2NvbmN1cnJlbmN5GAcgASgFEjIKCG1ldGFkYXRhGAggASgLMiAuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJNZXRhZGF0YSILCglIZWFydGJlYXQi9wQKDVNlcnZlck1lc3NhZ2USOAoKcmVnaXN0ZXJlZBgBIAEoCzIiLmdpdHNsaWNlLmNvcmUudjEuRGFlbW9uUmVnaXN0ZXJlZEgAEiYKBHBpbmcYBSABKAsyFi5naXRzbGljZS5jb3JlLnYxLlBpbmdIABIxCgpydW5fY2hlY2tzGAkgASgLMhsuZ2l0c2xpY2UuY29yZS52MS5SdW5DaGVja3NIABI4CgxjYW5jZWxfY2hlY2sYCiABKAsyIC5naXRzbGljZS5jb3JlLnYxLkNhbmNlbENoZWNrUnVuSAASMgoJY2hlY2tfYWNrGAsgASgLMh0uZ2l0c2xpY2UuY29yZS52MS5DaGVja1J1bkFja0gAEjQKDGV2ZW50X25vdGljZRgMIAEoCzIcLmdpdHNsaWNlLmNvcmUudjEuV2F0Y2hFdmVudEgAEjwKEHJ1bm5lcl9qb2JfcmVhZHkYDSABKAsyIC5naXRzbGljZS5jb3JlLnYxLlJ1bm5lckpvYlJlYWR5SAASRgoVY2FuY2VsX2F1dG9tYXRpb25fcnVuGA4gASgLMiUuZ2l0c2xpY2UuY29yZS52MS5DYW5jZWxBdXRvbWF0aW9uUnVuSAASRAoUY2xpX3VwZGF0ZV9hdmFpbGFibGUYDyABKAsyJC5naXRzbGljZS5jb3JlLnYxLkNsaVVwZGF0ZUF2YWlsYWJsZUgAQgkKB3BheWxvYWRKBAgCEANKBAgDEARKBAgEEAVKBAgGEAdKBAgHEAhKBAgIEAlSBXN0YXJ0Ugx1c2VyX21lc3NhZ2VSBmNhbmNlbFIDYWNrUgVjbG9zZVIJcmVjb25jaWxlIiwKEkNsaVVwZGF0ZUF2YWlsYWJsZRIWCg5sYXRlc3RfdmVyc2lvbhgBIAEoCSJBCg5SdW5uZXJKb2JSZWFkeRIPCgdhY2NvdW50GAEgASgJEg4KBnJ1bl9pZBgCIAEoCRIOCgZhY3Rpb24YAyABKAkiNQoTQ2FuY2VsQXV0b21hdGlvblJ1bhIOCgZydW5faWQYASABKAkSDgoGcmVhc29uGAIgASgJIkEKEERhZW1vblJlZ2lzdGVyZWQSEQoJZGFlbW9uX2lkGAEgASgJEhoKEmxhdGVzdF9jbGlfdmVyc2lvbhgCIAEoCSIGCgRQaW5nItABCglSdW5DaGVja3MSFAoMY2hhbmdlc2V0X2lkGAEgASgJEhMKC3BhdGNoc2V0X2lkGAIgASgJEhYKDnJlc3VsdF90cmVlX2lkGAMgASgJEikKBXNsaWNlGAQgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIQCghzbGljZV9pZBgFIAEoCRITCgtzZXJ2ZXJfYWRkchgGIAEoCRIuCgZjaGVja3MYByADKAsyHi5naXRzbGljZS5jb3JlLnYxLkNoZWNrUnVuU3BlYyLXAwoMQ2hlY2tSdW5TcGVjEg4KBnJ1bl9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB2NvbW1hbmQYAyABKAkSDQoFaW1hZ2UYBCABKAkSEwoLd29ya2luZ19kaXIYBSABKAkSGQoRbWF0ZXJpYWxpemVfcGF0aHMYBiADKAkSNAoDZW52GAcgAygLMicuZ2l0c2xpY2UuY29yZS52MS5DaGVja1J1blNwZWMuRW52RW50cnkSDwoHbmV0d29yaxgIIAEoCBISCgp0aW1lb3V0X21zGAkgASgDEg0KBXNldHVwGAogAygJEg0KBWNhY2hlGAsgAygJEg4KBm1lbW9yeRgMIAEoCRIMCgRjcHVzGA0gASgJEjAKBWJ1aWxkGA4gASgLMiEuZ2l0c2xpY2UuY29yZS52MS5DaGVja0ltYWdlQnVpbGQSOQoIc2VydmljZXMYDyADKAsyJy5naXRzbGljZS5jb3JlLnYxLkNoZWNrU2VydmljZUNvbnRhaW5lchISCgpzZWNyZXRfZW52GBAgAygJEhUKDWNhcHR1cmVfcGF0aHMYESADKAkaKgoIRW52RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJeCg9DaGVja0ltYWdlQnVpbGQSEwoLY29udGV4dF9kaXIYASABKAkSEgoKZG9ja2VyZmlsZRgCIAEoCRIOCgZpbnB1dHMYAyADKAkSEgoKdGltZW91dF9tcxgEIAEoAyLYAQoVQ2hlY2tTZXJ2aWNlQ29udGFpbmVyEgwKBG5hbWUYASABKAkSDQoFaW1hZ2UYAiABKAkSPQoDZW52GAMgAygLMjAuZ2l0c2xpY2UuY29yZS52MS5DaGVja1NlcnZpY2VDb250YWluZXIuRW52RW50cnkSDQoFcmVhZHkYBCABKAkSGAoQcmVhZHlfdGltZW91dF9tcxgFIAEoAxIOCgZtZW1vcnkYBiABKAkaKgoIRW52RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIgCg5DYW5jZWxDaGVja1J1bhIOCgZydW5faWQYASABKAkiNwoLQ2hlY2tSdW5BY2sSDgoGcnVuX2lkGAEgASgJEhgKEGFja2VkX2NsaWVudF9zZXEYAiABKAMihgIKDkNoZWNrUnVuVXBkYXRlEg4KBnJ1bl9pZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSEQoJZXhpdF9jb2RlGAMgASgFEhEKCWxvZ19jaHVuaxgEIAEoCRIOCgZzdHJlYW0YBSABKAkSEgoKY2xpZW50X3NlcRgGIAEoAxINCgVmaW5hbBgHIAEoCBIPCgdzdW1tYXJ5GAggASgJEjsKDmNhcHR1cmVkX2ZpbGVzGAkgAygLMiMuZ2l0c2xpY2UuY29yZS52MS5DYXB0dXJlZENoZWNrRmlsZRItCgdtZXRyaWNzGAogASgLMhwuZ2l0c2xpY2UuY29yZS52MS5SdW5NZXRyaWNzIlEKEUNhcHR1cmVkQ2hlY2tGaWxlEgwKBHBhdGgYASABKAkSDwoHY29udGVudBgCIAEoDBIMCgRtb2RlGAMgASgNEg8KB2RlbGV0ZWQYBCABKAgiWAoSTGlzdERhZW1vbnNSZXF1ZXN0Ei0KCWZvcl9zbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEwoLZm9yX2FjY291bnQYAiABKAkiUwoTRXhwb3NlRGFlbW9uUmVxdWVzdBIRCglkYWVtb25faWQYASABKAkSKQoFc2xpY2UYAiABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmIlUKFVVuZXhwb3NlRGFlbW9uUmVxdWVzdBIRCglkYWVtb25faWQYASABKAkSKQoFc2xpY2UYAiABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmIkUKE0xpc3REYWVtb25zUmVzcG9uc2USLgoHZGFlbW9ucxgBIAMoCzIdLmdpdHNsaWNlLmNvcmUudjEuQWdlbnREYWVtb24y3wUKDVJ1bm5lclNlcnZpY2USTwoHQ29ubmVjdBIfLmdpdHNsaWNlLmNvcmUudjEuRGFlbW9uTWVzc2FnZRofLmdpdHNsaWNlLmNvcmUudjEuU2VydmVyTWVzc2FnZSgBMAESWgoLU3RhbmRieVBvbGwSJC5naXRzbGljZS5jb3JlLnYxLlN0YW5kYnlQb2xsUmVxdWVzdBolLmdpdHNsaWNlLmNvcmUudjEuU3RhbmRieVBvbGxSZXNwb25zZRJaCgtMaXN0UnVubmVycxIkLmdpdHNsaWNlLmNvcmUudjEuTGlzdERhZW1vbnNSZXF1ZXN0GiUuZ2l0c2xpY2UuY29yZS52MS5MaXN0RGFlbW9uc1Jlc3BvbnNlElQKDFJlbmFtZVJ1bm5lchIlLmdpdHNsaWNlLmNvcmUudjEuUmVuYW1lRGFlbW9uUmVxdWVzdBodLmdpdHNsaWNlLmNvcmUudjEuQWdlbnREYWVtb24SVAoMRXhwb3NlUnVubmVyEiUuZ2l0c2xpY2UuY29yZS52MS5FeHBvc2VEYWVtb25SZXF1ZXN0Gh0uZ2l0c2xpY2UuY29yZS52MS5BZ2VudERhZW1vbhJYCg5VbmV4cG9zZVJ1bm5lchInLmdpdHNsaWNlLmNvcmUudjEuVW5leHBvc2VEYWVtb25SZXF1ZXN0Gh0uZ2l0c2xpY2UuY29yZS52MS5BZ2VudERhZW1vbhJaCg9TZXRSdW5uZXJMYWJlbHMSKC5naXRzbGljZS5jb3JlLnYxLlNldERhZW1vbkxhYmVsc1JlcXVlc3QaHS5naXRzbGljZS5jb3JlLnYxLkFnZW50RGFlbW9uEmMKDkdldFJ1bm5lclN0YXRzEicuZ2l0c2xpY2UuY29yZS52MS5HZXREYWVtb25TdGF0c1JlcXVlc3QaKC5naXRzbGljZS5jb3JlLnYxLkdldERhZW1vblN0YXRzUmVzcG9uc2VCK1opZ2l0c2xpY2UuaW8vZ2l0c2xpY2UvcHJvdG8vY29yZS92MTtjb3JldjFiBnByb3RvMw", [file_proto_core_v1_common, file_proto_core_v1_notification]);
+  fileDesc("Chpwcm90by9jb3JlL3YxL3J1bm5lci5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSL/AQoSUnVubmVyV29ya2Zsb3dTdGF0EhMKC3dvcmtmbG93X2lkGAEgASgJEhIKCnRvdGFsX3J1bnMYAiABKAUSEwoLcGFzc2VkX3J1bnMYAyABKAUSEwoLZmFpbGVkX3J1bnMYBCABKAUSFAoMZXJyb3JlZF9ydW5zGAUgASgFEhUKDWNhbmNlbGVkX3J1bnMYBiABKAUSFAoMcXVldWVfcDUwX21zGAcgASgDEhQKDHF1ZXVlX3A5NV9tcxgIIAEoAxISCgpydW5fcDUwX21zGAkgASgDEhIKCnJ1bl9wOTVfbXMYCiABKAMSFQoNdG90YWxfZXhlY19tcxgLIAEoAyKnAQoRUnVubmVyU3RhdHNCdWNrZXQSFAoMYnVja2V0X3N0YXJ0GAEgASgJEhIKCnRvdGFsX3J1bnMYAiABKAUSEwoLcGFzc2VkX3J1bnMYAyABKAUSEwoLZmFpbGVkX3J1bnMYBCABKAUSFAoMZXJyb3JlZF9ydW5zGAUgASgFEhQKDHF1ZXVlX3A1MF9tcxgGIAEoAxISCgpydW5fcDUwX21zGAcgASgDIuQBCg9SdW5uZXJSZWNlbnRSdW4SCgoCaWQYASABKAkSEwoLd29ya2Zsb3dfaWQYAiABKAkSFAoMY2hhbmdlc2V0X2lkGAMgASgJEhMKC3BhdGNoc2V0X2lkGAQgASgJEg0KBXBoYXNlGAUgASgJEhIKCmNvbmNsdXNpb24YBiABKAkSEAoIcXVldWVfbXMYByABKAMSEwoLZHVyYXRpb25fbXMYCCABKAMSEgoKY3JlYXRlZF9hdBgJIAEoCRISCgpzdGFydGVkX2F0GAogASgJEhMKC2ZpbmlzaGVkX2F0GAsgASgJIjoKFUdldFJ1bm5lclN0YXRzUmVxdWVzdBIRCglydW5uZXJfaWQYASABKAkSDgoGd2luZG93GAIgASgJIs4CChZHZXRSdW5uZXJTdGF0c1Jlc3BvbnNlEigKBnJ1bm5lchgBIAEoCzIYLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyEg4KBndpbmRvdxgCIAEoCRINCgVzaW5jZRgDIAEoCRINCgV1bnRpbBgEIAEoCRI1CgdzdW1tYXJ5GAUgASgLMiQuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJTdGF0c1N1bW1hcnkSNwoJd29ya2Zsb3dzGAYgAygLMiQuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJXb3JrZmxvd1N0YXQSNAoHYnVja2V0cxgHIAMoCzIjLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyU3RhdHNCdWNrZXQSNgoLcmVjZW50X3J1bnMYCCADKAsyIS5naXRzbGljZS5jb3JlLnYxLlJ1bm5lclJlY2VudFJ1biI+ChNSZW5hbWVSdW5uZXJSZXF1ZXN0EhEKCXJ1bm5lcl9pZBgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkiOwoWU2V0UnVubmVyTGFiZWxzUmVxdWVzdBIRCglydW5uZXJfaWQYASABKAkSDgoGbGFiZWxzGAIgAygJIqgCCg1SdW5uZXJNZXNzYWdlEjQKCHJlZ2lzdGVyGAEgASgLMiAuZ2l0c2xpY2UuY29yZS52MS5SZWdpc3RlclJ1bm5lckgAEjAKCWhlYXJ0YmVhdBgCIAEoCzIbLmdpdHNsaWNlLmNvcmUudjEuSGVhcnRiZWF0SAASOQoKcnVuX3VwZGF0ZRgDIAEoCzIjLmdpdHNsaWNlLmNvcmUudjEuV29ya2Zsb3dSdW5VcGRhdGVIABIqCgZkZXRhY2gYBCABKAsyGC5naXRzbGljZS5jb3JlLnYxLkRldGFjaEgAEj0KEHN1YnNjcmliZV9ldmVudHMYBSABKAsyIS5naXRzbGljZS5jb3JlLnYxLlN1YnNjcmliZUV2ZW50c0gAQgkKB3BheWxvYWQi3gIKD1N1YnNjcmliZUV2ZW50cxIVCg1jaGFuZ2VzZXRfaWRzGAEgAygJEg8KB3J1bl9pZHMYAiADKAkSFQoNaW5jbHVkZV9pbmJveBgDIAEoCBIuCgpzbGljZV9yZWZzGAQgAygLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIXCg9hY2NvdW50X3J1bm5lcnMYBSADKAkSEwoLbG9nX3J1bl9pZHMYBiADKAkSFAoMc2luY2VfY3Vyc29yGAcgASgJEkkKDWxvZ19hZnRlcl9zZXEYCCADKAsyMi5naXRzbGljZS5jb3JlLnYxLlN1YnNjcmliZUV2ZW50cy5Mb2dBZnRlclNlcUVudHJ5EhkKEWFjY291bnRfd29ya2Zsb3dzGAkgAygJGjIKEExvZ0FmdGVyU2VxRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgDOgI4ASIICgZEZXRhY2gi2QEKElN0YW5kYnlQb2xsUmVxdWVzdBIMCgRuYW1lGAEgASgJEg8KB3J1bnRpbWUYAiABKAkSDwoHdmVyc2lvbhgDIAEoCRIaChJjb250YWluZXJfcnVudGltZXMYBCADKAkSFwoPYWxsb3dfaG9zdF9leGVjGAUgASgIEhMKC2luc3RhbmNlX2lkGAYgASgJEhUKDWRvb3JiZWxsX29wZW4YByABKAgSMgoIbWV0YWRhdGEYCCABKAsyIC5naXRzbGljZS5jb3JlLnYxLlJ1bm5lck1ldGFkYXRhItEBChNTdGFuZGJ5UG9sbFJlc3BvbnNlEhEKCXJ1bm5lcl9pZBgBIAEoCRIPCgdwZW5kaW5nGAIgASgIEhcKD2VsaWdpYmxlX3F1ZXVlZBgDIAEoBRIVCg1wb2xsX2FmdGVyX21zGAQgASgDEhQKDGRvb3JiZWxsX3VybBgFIAEoCRIWCg5kb29yYmVsbF90b2tlbhgGIAEoCRIcChRzYWZldHlfcG9sbF9hZnRlcl9tcxgHIAEoAxIaChJsYXRlc3RfY2xpX3ZlcnNpb24YCCABKAki0wEKDlJlZ2lzdGVyUnVubmVyEgwKBG5hbWUYASABKAkSDwoHcnVudGltZRgCIAEoCRIPCgd2ZXJzaW9uGAMgASgJEhoKEmNvbnRhaW5lcl9ydW50aW1lcxgEIAMoCRIXCg9hbGxvd19ob3N0X2V4ZWMYBSABKAgSEwoLaW5zdGFuY2VfaWQYBiABKAkSEwoLY29uY3VycmVuY3kYByABKAUSMgoIbWV0YWRhdGEYCCABKAsyIC5naXRzbGljZS5jb3JlLnYxLlJ1bm5lck1ldGFkYXRhIgsKCUhlYXJ0YmVhdCKdAwoNU2VydmVyTWVzc2FnZRI4CgpyZWdpc3RlcmVkGAEgASgLMiIuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJSZWdpc3RlcmVkSAASJgoEcGluZxgCIAEoCzIWLmdpdHNsaWNlLmNvcmUudjEuUGluZ0gAEjMKC2Fzc2lnbl9ydW5zGAMgASgLMhwuZ2l0c2xpY2UuY29yZS52MS5Bc3NpZ25SdW5zSAASOQoKY2FuY2VsX3J1bhgEIAEoCzIjLmdpdHNsaWNlLmNvcmUudjEuQ2FuY2VsQXNzaWduZWRSdW5IABIzCgdydW5fYWNrGAUgASgLMiAuZ2l0c2xpY2UuY29yZS52MS5Xb3JrZmxvd1J1bkFja0gAEjQKDGV2ZW50X25vdGljZRgGIAEoCzIcLmdpdHNsaWNlLmNvcmUudjEuV2F0Y2hFdmVudEgAEkQKFGNsaV91cGRhdGVfYXZhaWxhYmxlGAcgASgLMiQuZ2l0c2xpY2UuY29yZS52MS5DbGlVcGRhdGVBdmFpbGFibGVIAEIJCgdwYXlsb2FkIiwKEkNsaVVwZGF0ZUF2YWlsYWJsZRIWCg5sYXRlc3RfdmVyc2lvbhgBIAEoCSJBChBSdW5uZXJSZWdpc3RlcmVkEhEKCXJ1bm5lcl9pZBgBIAEoCRIaChJsYXRlc3RfY2xpX3ZlcnNpb24YAiABKAkiBgoEUGluZyJYCgpBc3NpZ25SdW5zEhMKC3NlcnZlcl9hZGRyGAEgASgJEjUKBHJ1bnMYAiADKAsyJy5naXRzbGljZS5jb3JlLnYxLldvcmtmbG93UnVuQXNzaWdubWVudCL8BwoVV29ya2Zsb3dSdW5Bc3NpZ25tZW50Eg4KBnJ1bl9pZBgBIAEoCRIXCg9leGVjdXRpb25fZXBvY2gYAiABKAUSEAoIbGVhc2VfaWQYAyABKAkSEQoJcnVuX3Rva2VuGAQgASgJEg8KB2FjY291bnQYBSABKAkSEwoLd29ya2Zsb3dfaWQYBiABKAkSDgoGZm9sZGVyGAcgASgJEg4KBmFjdGlvbhgIIAEoCRIRCglob3N0X2V4ZWMYCSABKAgSFAoMY2hhbmdlc2V0X2lkGAogASgJEhMKC3BhdGNoc2V0X2lkGAsgASgJEhYKDnJlc3VsdF90cmVlX2lkGAwgASgJEhEKCWNvbW1pdF9pZBgNIAEoCRIpCgVzbGljZRgOIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEAoIc2xpY2VfaWQYDyABKAkSDwoHY29tbWFuZBgQIAEoCRINCgVpbWFnZRgRIAEoCRITCgt3b3JraW5nX2RpchgSIAEoCRIQCghjaGVja291dBgTIAEoCRIXCg9jaGVja291dF9sYXlvdXQYFCABKAkSGQoRY2hlY2tvdXRfcHJlZml4ZXMYFSADKAkSGQoRbWF0ZXJpYWxpemVfcGF0aHMYFiADKAkSPQoDZW52GBcgAygLMjAuZ2l0c2xpY2UuY29yZS52MS5Xb3JrZmxvd1J1bkFzc2lnbm1lbnQuRW52RW50cnkSEgoKc2VjcmV0X2VudhgYIAMoCRIPCgduZXR3b3JrGBkgASgIEg4KBmVncmVzcxgaIAEoCRIXCg9hbGxvd2VkX25ldHdvcmsYGyADKAkSEgoKdGltZW91dF9tcxgcIAEoAxINCgVzZXR1cBgdIAMoCRINCgVjYWNoZRgeIAMoCRIaChJjb25maWRlbnRpYWxfY2FjaGUYHyABKAgSIgoaYWxsb3dfdW50cnVzdGVkX2NhY2hlX3JlYWQYICABKAgSDgoGbWVtb3J5GCEgASgJEgwKBGNwdXMYIiABKAkSLgoFYnVpbGQYIyABKAsyHy5naXRzbGljZS5jb3JlLnYxLlJ1bkltYWdlQnVpbGQSNwoIc2VydmljZXMYJCADKAsyJS5naXRzbGljZS5jb3JlLnYxLlJ1blNlcnZpY2VDb250YWluZXISFQoNY2FwdHVyZV9wYXRocxglIAMoCRISCgpldmVudF9qc29uGCYgASgJEjYKBWFnZW50GCcgASgLMicuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJBZ2VudEFzc2lnbm1lbnQaKgoIRW52RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLyAQoVUnVubmVyQWdlbnRBc3NpZ25tZW50Eg8KB2hhcm5lc3MYASABKAkSDQoFbW9kZWwYAiABKAkSDQoFc2xpY2UYAyABKAkSDAoEcm9sZRgEIAEoCRITCgt3cml0ZV9wYXRocxgFIAMoCRIVCg1hbGxvd2VkX3Rvb2xzGAYgAygJEhYKDm1heF9jaGFuZ2VzZXRzGAcgASgFEhEKCW1heF90dXJucxgIIAEoBRIOCgZwcm9tcHQYCSABKAkSFwoPZXBoZW1lcmFsX3Rva2VuGAogASgJEhwKFGVwaGVtZXJhbF9zdWJqZWN0X2lkGAsgASgJIlwKDVJ1bkltYWdlQnVpbGQSEwoLY29udGV4dF9kaXIYASABKAkSEgoKZG9ja2VyZmlsZRgCIAEoCRIOCgZpbnB1dHMYAyADKAkSEgoKdGltZW91dF9tcxgEIAEoAyLUAQoTUnVuU2VydmljZUNvbnRhaW5lchIMCgRuYW1lGAEgASgJEg0KBWltYWdlGAIgASgJEjsKA2VudhgDIAMoCzIuLmdpdHNsaWNlLmNvcmUudjEuUnVuU2VydmljZUNvbnRhaW5lci5FbnZFbnRyeRINCgVyZWFkeRgEIAEoCRIYChByZWFkeV90aW1lb3V0X21zGAUgASgDEg4KBm1lbW9yeRgGIAEoCRoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIkwKEUNhbmNlbEFzc2lnbmVkUnVuEg4KBnJ1bl9pZBgBIAEoCRIXCg9leGVjdXRpb25fZXBvY2gYAiABKAUSDgoGcmVhc29uGAMgASgJIlMKDldvcmtmbG93UnVuQWNrEg4KBnJ1bl9pZBgBIAEoCRIXCg9leGVjdXRpb25fZXBvY2gYAiABKAUSGAoQYWNrZWRfY2xpZW50X3NlcRgDIAEoAyLIAwoRV29ya2Zsb3dSdW5VcGRhdGUSDgoGcnVuX2lkGAEgASgJEhcKD2V4ZWN1dGlvbl9lcG9jaBgCIAEoBRIQCghsZWFzZV9pZBgDIAEoCRINCgVwaGFzZRgEIAEoCRISCgpjb25jbHVzaW9uGAUgASgJEg4KBnJlYXNvbhgGIAEoCRIRCglleGl0X2NvZGUYByABKAUSEQoJbG9nX2NodW5rGAggASgJEg4KBnN0cmVhbRgJIAEoCRISCgpjbGllbnRfc2VxGAogASgDEg0KBWZpbmFsGAsgASgIEg8KB3N1bW1hcnkYDCABKAkSOQoOY2FwdHVyZWRfZmlsZXMYDSADKAsyIS5naXRzbGljZS5jb3JlLnYxLkNhcHR1cmVkUnVuRmlsZRJBCgdvdXRwdXRzGA4gAygLMjAuZ2l0c2xpY2UuY29yZS52MS5Xb3JrZmxvd1J1blVwZGF0ZS5PdXRwdXRzRW50cnkSLQoHbWV0cmljcxgPIAEoCzIcLmdpdHNsaWNlLmNvcmUudjEuUnVuTWV0cmljcxouCgxPdXRwdXRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJPCg9DYXB0dXJlZFJ1bkZpbGUSDAoEcGF0aBgBIAEoCRIPCgdjb250ZW50GAIgASgMEgwKBG1vZGUYAyABKA0SDwoHZGVsZXRlZBgEIAEoCCJYChJMaXN0UnVubmVyc1JlcXVlc3QSLQoJZm9yX3NsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhITCgtmb3JfYWNjb3VudBgCIAEoCSJAChNMaXN0UnVubmVyc1Jlc3BvbnNlEikKB3J1bm5lcnMYASADKAsyGC5naXRzbGljZS5jb3JlLnYxLlJ1bm5lciJTChNFeHBvc2VSdW5uZXJSZXF1ZXN0EhEKCXJ1bm5lcl9pZBgBIAEoCRIpCgVzbGljZRgCIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiVQoVVW5leHBvc2VSdW5uZXJSZXF1ZXN0EhEKCXJ1bm5lcl9pZBgBIAEoCRIpCgVzbGljZRgCIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiLgobR2V0QWNjb3VudFJ1bm5lclBvb2xSZXF1ZXN0Eg8KB2FjY291bnQYASABKAkiXgobU2V0QWNjb3VudFJ1bm5lclBvb2xSZXF1ZXN0Eg8KB2FjY291bnQYASABKAkSEQoJcnVubmVyX2lkGAIgASgJEgsKA2FkZBgDIAEoCBIOCgZyZW1vdmUYBCABKAgidgoZU2V0U2xpY2VSdW5uZXJQb29sUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEQoJcnVubmVyX2lkGAIgASgJEgsKA2FkZBgDIAEoCBIOCgZyZW1vdmUYBCABKAgiegoSUnVubmVyUG9vbFJlc3BvbnNlEg8KB2FjY291bnQYASABKAkSKQoFc2xpY2UYAiABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhIKCnJ1bm5lcl9pZHMYAyADKAkSFAoMcnVubmVyX25hbWVzGAQgAygJMo4ICg1SdW5uZXJTZXJ2aWNlEk8KB0Nvbm5lY3QSHy5naXRzbGljZS5jb3JlLnYxLlJ1bm5lck1lc3NhZ2UaHy5naXRzbGljZS5jb3JlLnYxLlNlcnZlck1lc3NhZ2UoATABEloKC1N0YW5kYnlQb2xsEiQuZ2l0c2xpY2UuY29yZS52MS5TdGFuZGJ5UG9sbFJlcXVlc3QaJS5naXRzbGljZS5jb3JlLnYxLlN0YW5kYnlQb2xsUmVzcG9uc2USWgoLTGlzdFJ1bm5lcnMSJC5naXRzbGljZS5jb3JlLnYxLkxpc3RSdW5uZXJzUmVxdWVzdBolLmdpdHNsaWNlLmNvcmUudjEuTGlzdFJ1bm5lcnNSZXNwb25zZRJPCgxSZW5hbWVSdW5uZXISJS5naXRzbGljZS5jb3JlLnYxLlJlbmFtZVJ1bm5lclJlcXVlc3QaGC5naXRzbGljZS5jb3JlLnYxLlJ1bm5lchJPCgxFeHBvc2VSdW5uZXISJS5naXRzbGljZS5jb3JlLnYxLkV4cG9zZVJ1bm5lclJlcXVlc3QaGC5naXRzbGljZS5jb3JlLnYxLlJ1bm5lchJTCg5VbmV4cG9zZVJ1bm5lchInLmdpdHNsaWNlLmNvcmUudjEuVW5leHBvc2VSdW5uZXJSZXF1ZXN0GhguZ2l0c2xpY2UuY29yZS52MS5SdW5uZXISVQoPU2V0UnVubmVyTGFiZWxzEiguZ2l0c2xpY2UuY29yZS52MS5TZXRSdW5uZXJMYWJlbHNSZXF1ZXN0GhguZ2l0c2xpY2UuY29yZS52MS5SdW5uZXISYwoOR2V0UnVubmVyU3RhdHMSJy5naXRzbGljZS5jb3JlLnYxLkdldFJ1bm5lclN0YXRzUmVxdWVzdBooLmdpdHNsaWNlLmNvcmUudjEuR2V0UnVubmVyU3RhdHNSZXNwb25zZRJrChRHZXRBY2NvdW50UnVubmVyUG9vbBItLmdpdHNsaWNlLmNvcmUudjEuR2V0QWNjb3VudFJ1bm5lclBvb2xSZXF1ZXN0GiQuZ2l0c2xpY2UuY29yZS52MS5SdW5uZXJQb29sUmVzcG9uc2USawoUU2V0QWNjb3VudFJ1bm5lclBvb2wSLS5naXRzbGljZS5jb3JlLnYxLlNldEFjY291bnRSdW5uZXJQb29sUmVxdWVzdBokLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyUG9vbFJlc3BvbnNlEmcKElNldFNsaWNlUnVubmVyUG9vbBIrLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VSdW5uZXJQb29sUmVxdWVzdBokLmdpdHNsaWNlLmNvcmUudjEuUnVubmVyUG9vbFJlc3BvbnNlQitaKWdpdHNsaWNlLmlvL2dpdHNsaWNlL3Byb3RvL2NvcmUvdjE7Y29yZXYxYgZwcm90bzM", [file_proto_core_v1_common, file_proto_core_v1_notification, file_proto_core_v1_runner_types]);
 
 /**
- * @generated from message gitslice.core.v1.AgentDaemon
+ * @generated from message gitslice.core.v1.RunnerWorkflowStat
  */
-export type AgentDaemon = Message<"gitslice.core.v1.AgentDaemon"> & {
+export type RunnerWorkflowStat = Message<"gitslice.core.v1.RunnerWorkflowStat"> & {
   /**
-   * @generated from field: string id = 1;
+   * @generated from field: string workflow_id = 1;
    */
-  id: string;
-
-  /**
-   * @generated from field: string account = 2;
-   */
-  account: string;
-
-  /**
-   * @generated from field: string name = 3;
-   */
-  name: string;
-
-  /**
-   * e.g. "automation", "ci", or "runner"
-   *
-   * @generated from field: string runtime = 4;
-   */
-  runtime: string;
-
-  /**
-   * @generated from field: string version = 5;
-   */
-  version: string;
-
-  /**
-   * "online" | "offline"
-   *
-   * @generated from field: string status = 6;
-   */
-  status: string;
-
-  /**
-   * @generated from field: string last_seen_at = 7;
-   */
-  lastSeenAt: string;
-
-  /**
-   * @generated from field: string created_at = 8;
-   */
-  createdAt: string;
-
-  /**
-   * display_name is what RenameDaemon set, "" if never renamed. Show
-   * display_name when set, else name.
-   *
-   * @generated from field: string display_name = 9;
-   */
-  displayName: string;
-
-  /**
-   * ci_slices are the slices that use this daemon as their CI daemon, among
-   * those the caller can read.
-   *
-   * @generated from field: repeated gitslice.core.v1.SliceRef ci_slices = 10;
-   */
-  ciSlices: SliceRef[];
-
-  /**
-   * mine is true when the caller registered the daemon.
-   *
-   * @generated from field: bool mine = 11;
-   */
-  mine: boolean;
-
-  /**
-   * manageable is true when the caller may rename the daemon and choose which
-   * slices it is exposed to: they registered it, or own or administer its
-   * account.
-   *
-   * @generated from field: bool manageable = 13;
-   */
-  manageable: boolean;
-
-  /**
-   * exposed_to are the slices the daemon is exposed to, among those the caller
-   * can read. Only filled in for daemons the caller manages.
-   *
-   * @generated from field: repeated gitslice.core.v1.SliceRef exposed_to = 12;
-   */
-  exposedTo: SliceRef[];
-
-  /**
-   * ci_accounts are the accounts that use this daemon in their account-level
-   * CI runner pool, among accounts the caller can read.
-   *
-   * @generated from field: repeated string ci_accounts = 14;
-   */
-  ciAccounts: string[];
-
-  /**
-   * metadata holds the machine specs, OS version, container runtimes, and
-   * CLI-reported labels from the runner.
-   *
-   * @generated from field: gitslice.core.v1.RunnerMetadata metadata = 15;
-   */
-  metadata?: RunnerMetadata | undefined;
-
-  /**
-   * labels are server-managed purpose labels set via SetDaemonLabels (trusted
-   * for automation routing).
-   *
-   * @generated from field: repeated string labels = 16;
-   */
-  labels: string[];
-
-  /**
-   * groups are the @account/group handles this runner's identity belongs to,
-   * among accounts the caller can read.
-   *
-   * @generated from field: repeated string groups = 17;
-   */
-  groups: string[];
-
-  /**
-   * stats_24h summarizes check run activity for this runner over the last 24 hours.
-   *
-   * @generated from field: gitslice.core.v1.RunnerStatsSummary stats_24h = 18;
-   */
-  stats24h?: RunnerStatsSummary | undefined;
-};
-
-/**
- * Describes the message gitslice.core.v1.AgentDaemon.
- * Use `create(AgentDaemonSchema)` to create a new message.
- */
-export const AgentDaemonSchema: GenMessage<AgentDaemon> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 0);
-
-/**
- * RunnerMetadata describes the machine specs, OS, capabilities, and labels
- * reported by a runner (`gs runner start` or `gs runner poll`).
- *
- * @generated from message gitslice.core.v1.RunnerMetadata
- */
-export type RunnerMetadata = Message<"gitslice.core.v1.RunnerMetadata"> & {
-  /**
-   * e.g. "darwin", "linux", "windows"
-   *
-   * @generated from field: string os = 1;
-   */
-  os: string;
-
-  /**
-   * e.g. "arm64", "amd64"
-   *
-   * @generated from field: string arch = 2;
-   */
-  arch: string;
-
-  /**
-   * e.g. "macOS 15.3", "Ubuntu 24.04.2 LTS"
-   *
-   * @generated from field: string os_version = 3;
-   */
-  osVersion: string;
-
-  /**
-   * @generated from field: int32 cpu_cores = 4;
-   */
-  cpuCores: number;
-
-  /**
-   * @generated from field: string cpu_model = 5;
-   */
-  cpuModel: string;
-
-  /**
-   * @generated from field: int64 memory_bytes = 6;
-   */
-  memoryBytes: bigint;
-
-  /**
-   * @generated from field: int64 disk_free_bytes = 7;
-   */
-  diskFreeBytes: bigint;
-
-  /**
-   * @generated from field: repeated string container_runtimes = 8;
-   */
-  containerRuntimes: string[];
-
-  /**
-   * @generated from field: bool allow_host_exec = 9;
-   */
-  allowHostExec: boolean;
-
-  /**
-   * @generated from field: int32 check_concurrency = 10;
-   */
-  checkConcurrency: number;
-
-  /**
-   * @generated from field: repeated string labels = 11;
-   */
-  labels: string[];
-
-  /**
-   * @generated from field: string hostname = 12;
-   */
-  hostname: string;
-
-  /**
-   * @generated from field: int64 uptime_seconds = 13;
-   */
-  uptimeSeconds: bigint;
-
-  /**
-   * agent_harnesses lists local agent CLIs this runner opts in to executing
-   * (e.g. "claude", "codex", "opencode", "agy", "custom"). Empty means this
-   * runner never claims action.agent jobs.
-   *
-   * @generated from field: repeated string agent_harnesses = 14;
-   */
-  agentHarnesses: string[];
-
-  /**
-   * agent_sandbox reports the agent execution sandbox mode ("host" or "container").
-   *
-   * @generated from field: string agent_sandbox = 15;
-   */
-  agentSandbox: string;
-
-  /**
-   * check_cache_max_bytes is the configured check-cache byte cap
-   * (0 means unlimited/off; unset means unreported by an older runner).
-   *
-   * @generated from field: optional int64 check_cache_max_bytes = 16;
-   */
-  checkCacheMaxBytes?: bigint | undefined;
-
-  /**
-   * check_cache_used_bytes is the current regular-file bytes under the
-   * runner's check-cache directory (unset when unreported).
-   *
-   * @generated from field: optional int64 check_cache_used_bytes = 17;
-   */
-  checkCacheUsedBytes?: bigint | undefined;
-
-  /**
-   * builder_cache_max_bytes is the configured container builder cache byte cap
-   * (0 means unlimited/off; unset means unreported by an older runner).
-   *
-   * @generated from field: optional int64 builder_cache_max_bytes = 18;
-   */
-  builderCacheMaxBytes?: bigint | undefined;
-
-  /**
-   * builder_cache_used_bytes is the current container builder cache usage in
-   * bytes (unset when unavailable or unreported).
-   *
-   * @generated from field: optional int64 builder_cache_used_bytes = 19;
-   */
-  builderCacheUsedBytes?: bigint | undefined;
-};
-
-/**
- * Describes the message gitslice.core.v1.RunnerMetadata.
- * Use `create(RunnerMetadataSchema)` to create a new message.
- */
-export const RunnerMetadataSchema: GenMessage<RunnerMetadata> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 1);
-
-/**
- * @generated from message gitslice.core.v1.RunnerStatsSummary
- */
-export type RunnerStatsSummary = Message<"gitslice.core.v1.RunnerStatsSummary"> & {
-  /**
-   * @generated from field: int32 total_runs = 1;
-   */
-  totalRuns: number;
-
-  /**
-   * @generated from field: int32 passed_runs = 2;
-   */
-  passedRuns: number;
-
-  /**
-   * @generated from field: int32 failed_runs = 3;
-   */
-  failedRuns: number;
-
-  /**
-   * @generated from field: int32 errored_runs = 4;
-   */
-  erroredRuns: number;
-
-  /**
-   * @generated from field: int32 canceled_runs = 5;
-   */
-  canceledRuns: number;
-
-  /**
-   * @generated from field: int32 running_runs = 6;
-   */
-  runningRuns: number;
-
-  /**
-   * @generated from field: int32 queued_runs = 7;
-   */
-  queuedRuns: number;
-
-  /**
-   * @generated from field: int64 queue_p50_ms = 8;
-   */
-  queueP50Ms: bigint;
-
-  /**
-   * @generated from field: int64 queue_p95_ms = 9;
-   */
-  queueP95Ms: bigint;
-
-  /**
-   * @generated from field: int64 queue_mean_ms = 10;
-   */
-  queueMeanMs: bigint;
-
-  /**
-   * @generated from field: int64 run_p50_ms = 11;
-   */
-  runP50Ms: bigint;
-
-  /**
-   * @generated from field: int64 run_p95_ms = 12;
-   */
-  runP95Ms: bigint;
-
-  /**
-   * @generated from field: int64 run_mean_ms = 13;
-   */
-  runMeanMs: bigint;
-
-  /**
-   * @generated from field: int64 total_p50_ms = 14;
-   */
-  totalP50Ms: bigint;
-
-  /**
-   * @generated from field: int64 total_p95_ms = 15;
-   */
-  totalP95Ms: bigint;
-
-  /**
-   * @generated from field: int64 total_mean_ms = 16;
-   */
-  totalMeanMs: bigint;
-
-  /**
-   * @generated from field: int64 total_exec_ms = 17;
-   */
-  totalExecMs: bigint;
-};
-
-/**
- * Describes the message gitslice.core.v1.RunnerStatsSummary.
- * Use `create(RunnerStatsSummarySchema)` to create a new message.
- */
-export const RunnerStatsSummarySchema: GenMessage<RunnerStatsSummary> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 2);
-
-/**
- * @generated from message gitslice.core.v1.RunnerCheckStat
- */
-export type RunnerCheckStat = Message<"gitslice.core.v1.RunnerCheckStat"> & {
-  /**
-   * @generated from field: string check_name = 1;
-   */
-  checkName: string;
+  workflowId: string;
 
   /**
    * @generated from field: int32 total_runs = 2;
@@ -443,11 +79,11 @@ export type RunnerCheckStat = Message<"gitslice.core.v1.RunnerCheckStat"> & {
 };
 
 /**
- * Describes the message gitslice.core.v1.RunnerCheckStat.
- * Use `create(RunnerCheckStatSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RunnerWorkflowStat.
+ * Use `create(RunnerWorkflowStatSchema)` to create a new message.
  */
-export const RunnerCheckStatSchema: GenMessage<RunnerCheckStat> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 3);
+export const RunnerWorkflowStatSchema: GenMessage<RunnerWorkflowStat> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 0);
 
 /**
  * @generated from message gitslice.core.v1.RunnerStatsBucket
@@ -494,7 +130,7 @@ export type RunnerStatsBucket = Message<"gitslice.core.v1.RunnerStatsBucket"> & 
  * Use `create(RunnerStatsBucketSchema)` to create a new message.
  */
 export const RunnerStatsBucketSchema: GenMessage<RunnerStatsBucket> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 4);
+  messageDesc(file_proto_core_v1_runner, 1);
 
 /**
  * @generated from message gitslice.core.v1.RunnerRecentRun
@@ -506,47 +142,52 @@ export type RunnerRecentRun = Message<"gitslice.core.v1.RunnerRecentRun"> & {
   id: string;
 
   /**
-   * @generated from field: string changeset_id = 2;
+   * @generated from field: string workflow_id = 2;
+   */
+  workflowId: string;
+
+  /**
+   * @generated from field: string changeset_id = 3;
    */
   changesetId: string;
 
   /**
-   * @generated from field: string patchset_id = 3;
+   * @generated from field: string patchset_id = 4;
    */
   patchsetId: string;
 
   /**
-   * @generated from field: string check_name = 4;
+   * @generated from field: string phase = 5;
    */
-  checkName: string;
+  phase: string;
 
   /**
-   * @generated from field: string status = 5;
+   * @generated from field: string conclusion = 6;
    */
-  status: string;
+  conclusion: string;
 
   /**
-   * @generated from field: int64 queue_ms = 6;
+   * @generated from field: int64 queue_ms = 7;
    */
   queueMs: bigint;
 
   /**
-   * @generated from field: int64 duration_ms = 7;
+   * @generated from field: int64 duration_ms = 8;
    */
   durationMs: bigint;
 
   /**
-   * @generated from field: string created_at = 8;
+   * @generated from field: string created_at = 9;
    */
   createdAt: string;
 
   /**
-   * @generated from field: string started_at = 9;
+   * @generated from field: string started_at = 10;
    */
   startedAt: string;
 
   /**
-   * @generated from field: string finished_at = 10;
+   * @generated from field: string finished_at = 11;
    */
   finishedAt: string;
 };
@@ -556,19 +197,19 @@ export type RunnerRecentRun = Message<"gitslice.core.v1.RunnerRecentRun"> & {
  * Use `create(RunnerRecentRunSchema)` to create a new message.
  */
 export const RunnerRecentRunSchema: GenMessage<RunnerRecentRun> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 5);
+  messageDesc(file_proto_core_v1_runner, 2);
 
 /**
- * @generated from message gitslice.core.v1.GetDaemonStatsRequest
+ * @generated from message gitslice.core.v1.GetRunnerStatsRequest
  */
-export type GetDaemonStatsRequest = Message<"gitslice.core.v1.GetDaemonStatsRequest"> & {
+export type GetRunnerStatsRequest = Message<"gitslice.core.v1.GetRunnerStatsRequest"> & {
   /**
-   * @generated from field: string daemon_id = 1;
+   * @generated from field: string runner_id = 1;
    */
-  daemonId: string;
+  runnerId: string;
 
   /**
-   * window is "24h" (default), "7d", or "30d".
+   * "24h" (default), "7d", or "30d".
    *
    * @generated from field: string window = 2;
    */
@@ -576,20 +217,20 @@ export type GetDaemonStatsRequest = Message<"gitslice.core.v1.GetDaemonStatsRequ
 };
 
 /**
- * Describes the message gitslice.core.v1.GetDaemonStatsRequest.
- * Use `create(GetDaemonStatsRequestSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.GetRunnerStatsRequest.
+ * Use `create(GetRunnerStatsRequestSchema)` to create a new message.
  */
-export const GetDaemonStatsRequestSchema: GenMessage<GetDaemonStatsRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 6);
+export const GetRunnerStatsRequestSchema: GenMessage<GetRunnerStatsRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 3);
 
 /**
- * @generated from message gitslice.core.v1.GetDaemonStatsResponse
+ * @generated from message gitslice.core.v1.GetRunnerStatsResponse
  */
-export type GetDaemonStatsResponse = Message<"gitslice.core.v1.GetDaemonStatsResponse"> & {
+export type GetRunnerStatsResponse = Message<"gitslice.core.v1.GetRunnerStatsResponse"> & {
   /**
-   * @generated from field: gitslice.core.v1.AgentDaemon daemon = 1;
+   * @generated from field: gitslice.core.v1.Runner runner = 1;
    */
-  daemon?: AgentDaemon | undefined;
+  runner?: Runner | undefined;
 
   /**
    * @generated from field: string window = 2;
@@ -612,9 +253,9 @@ export type GetDaemonStatsResponse = Message<"gitslice.core.v1.GetDaemonStatsRes
   summary?: RunnerStatsSummary | undefined;
 
   /**
-   * @generated from field: repeated gitslice.core.v1.RunnerCheckStat checks = 6;
+   * @generated from field: repeated gitslice.core.v1.RunnerWorkflowStat workflows = 6;
    */
-  checks: RunnerCheckStat[];
+  workflows: RunnerWorkflowStat[];
 
   /**
    * @generated from field: repeated gitslice.core.v1.RunnerStatsBucket buckets = 7;
@@ -628,73 +269,68 @@ export type GetDaemonStatsResponse = Message<"gitslice.core.v1.GetDaemonStatsRes
 };
 
 /**
- * Describes the message gitslice.core.v1.GetDaemonStatsResponse.
- * Use `create(GetDaemonStatsResponseSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.GetRunnerStatsResponse.
+ * Use `create(GetRunnerStatsResponseSchema)` to create a new message.
  */
-export const GetDaemonStatsResponseSchema: GenMessage<GetDaemonStatsResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 7);
+export const GetRunnerStatsResponseSchema: GenMessage<GetRunnerStatsResponse> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 4);
 
 /**
- * @generated from message gitslice.core.v1.RenameDaemonRequest
+ * @generated from message gitslice.core.v1.RenameRunnerRequest
  */
-export type RenameDaemonRequest = Message<"gitslice.core.v1.RenameDaemonRequest"> & {
+export type RenameRunnerRequest = Message<"gitslice.core.v1.RenameRunnerRequest"> & {
   /**
-   * @generated from field: string daemon_id = 1;
+   * @generated from field: string runner_id = 1;
    */
-  daemonId: string;
+  runnerId: string;
 
   /**
-   * display_name is 1 to 64 characters; "" clears it, so the registered name
-   * shows again.
-   *
    * @generated from field: string display_name = 2;
    */
   displayName: string;
 };
 
 /**
- * Describes the message gitslice.core.v1.RenameDaemonRequest.
- * Use `create(RenameDaemonRequestSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RenameRunnerRequest.
+ * Use `create(RenameRunnerRequestSchema)` to create a new message.
  */
-export const RenameDaemonRequestSchema: GenMessage<RenameDaemonRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 8);
+export const RenameRunnerRequestSchema: GenMessage<RenameRunnerRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 5);
 
 /**
- * @generated from message gitslice.core.v1.SetDaemonLabelsRequest
+ * @generated from message gitslice.core.v1.SetRunnerLabelsRequest
  */
-export type SetDaemonLabelsRequest = Message<"gitslice.core.v1.SetDaemonLabelsRequest"> & {
+export type SetRunnerLabelsRequest = Message<"gitslice.core.v1.SetRunnerLabelsRequest"> & {
   /**
-   * @generated from field: string daemon_id = 1;
+   * @generated from field: string runner_id = 1;
    */
-  daemonId: string;
+  runnerId: string;
 
   /**
-   * labels replaces the daemon's server-managed labels (lowercase, at most 32).
-   *
    * @generated from field: repeated string labels = 2;
    */
   labels: string[];
 };
 
 /**
- * Describes the message gitslice.core.v1.SetDaemonLabelsRequest.
- * Use `create(SetDaemonLabelsRequestSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.SetRunnerLabelsRequest.
+ * Use `create(SetRunnerLabelsRequestSchema)` to create a new message.
  */
-export const SetDaemonLabelsRequestSchema: GenMessage<SetDaemonLabelsRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 9);
+export const SetRunnerLabelsRequestSchema: GenMessage<SetRunnerLabelsRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 6);
 
 /**
- * @generated from message gitslice.core.v1.DaemonMessage
+ * @generated from message gitslice.core.v1.RunnerMessage
  */
-export type DaemonMessage = Message<"gitslice.core.v1.DaemonMessage"> & {
+export type RunnerMessage = Message<"gitslice.core.v1.RunnerMessage"> & {
   /**
-   * @generated from oneof gitslice.core.v1.DaemonMessage.payload
+   * @generated from oneof gitslice.core.v1.RunnerMessage.payload
    */
   payload: {
     /**
-     * @generated from field: gitslice.core.v1.RegisterDaemon register = 1;
+     * @generated from field: gitslice.core.v1.RegisterRunner register = 1;
      */
-    value: RegisterDaemon;
+    value: RegisterRunner;
     case: "register";
   } | {
     /**
@@ -704,25 +340,19 @@ export type DaemonMessage = Message<"gitslice.core.v1.DaemonMessage"> & {
     case: "heartbeat";
   } | {
     /**
-     * @generated from field: gitslice.core.v1.CheckRunUpdate check_update = 5;
+     * @generated from field: gitslice.core.v1.WorkflowRunUpdate run_update = 3;
      */
-    value: CheckRunUpdate;
-    case: "checkUpdate";
+    value: WorkflowRunUpdate;
+    case: "runUpdate";
   } | {
     /**
-     * detach ends the stream on purpose: the daemon stays registered and
-     * online, and polls with StandbyPoll until work is waiting.
-     *
-     * @generated from field: gitslice.core.v1.Detach detach = 6;
+     * @generated from field: gitslice.core.v1.Detach detach = 4;
      */
     value: Detach;
     case: "detach";
   } | {
     /**
-     * subscribe_events updates the event push subscriptions delivered as
-     * ServerMessage.event_notice over this Connect stream (design/44).
-     *
-     * @generated from field: gitslice.core.v1.SubscribeEvents subscribe_events = 7;
+     * @generated from field: gitslice.core.v1.SubscribeEvents subscribe_events = 5;
      */
     value: SubscribeEvents;
     case: "subscribeEvents";
@@ -730,11 +360,11 @@ export type DaemonMessage = Message<"gitslice.core.v1.DaemonMessage"> & {
 };
 
 /**
- * Describes the message gitslice.core.v1.DaemonMessage.
- * Use `create(DaemonMessageSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RunnerMessage.
+ * Use `create(RunnerMessageSchema)` to create a new message.
  */
-export const DaemonMessageSchema: GenMessage<DaemonMessage> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 10);
+export const RunnerMessageSchema: GenMessage<RunnerMessage> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 7);
 
 /**
  * @generated from message gitslice.core.v1.SubscribeEvents
@@ -746,14 +376,44 @@ export type SubscribeEvents = Message<"gitslice.core.v1.SubscribeEvents"> & {
   changesetIds: string[];
 
   /**
-   * @generated from field: repeated string automation_run_ids = 2;
+   * @generated from field: repeated string run_ids = 2;
    */
-  automationRunIds: string[];
+  runIds: string[];
 
   /**
    * @generated from field: bool include_inbox = 3;
    */
   includeInbox: boolean;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.SliceRef slice_refs = 4;
+   */
+  sliceRefs: SliceRef[];
+
+  /**
+   * @generated from field: repeated string account_runners = 5;
+   */
+  accountRunners: string[];
+
+  /**
+   * @generated from field: repeated string log_run_ids = 6;
+   */
+  logRunIds: string[];
+
+  /**
+   * @generated from field: string since_cursor = 7;
+   */
+  sinceCursor: string;
+
+  /**
+   * @generated from field: map<string, int64> log_after_seq = 8;
+   */
+  logAfterSeq: { [key: string]: bigint };
+
+  /**
+   * @generated from field: repeated string account_workflows = 9;
+   */
+  accountWorkflows: string[];
 };
 
 /**
@@ -761,7 +421,7 @@ export type SubscribeEvents = Message<"gitslice.core.v1.SubscribeEvents"> & {
  * Use `create(SubscribeEventsSchema)` to create a new message.
  */
 export const SubscribeEventsSchema: GenMessage<SubscribeEvents> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 11);
+  messageDesc(file_proto_core_v1_runner, 8);
 
 /**
  * @generated from message gitslice.core.v1.Detach
@@ -774,7 +434,7 @@ export type Detach = Message<"gitslice.core.v1.Detach"> & {
  * Use `create(DetachSchema)` to create a new message.
  */
 export const DetachSchema: GenMessage<Detach> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 12);
+  messageDesc(file_proto_core_v1_runner, 9);
 
 /**
  * @generated from message gitslice.core.v1.StandbyPollRequest
@@ -806,17 +466,11 @@ export type StandbyPollRequest = Message<"gitslice.core.v1.StandbyPollRequest"> 
   allowHostExec: boolean;
 
   /**
-   * instance_id is the daemon process (RegisterDaemon.instance_id).
-   *
    * @generated from field: string instance_id = 6;
    */
   instanceId: string;
 
   /**
-   * doorbell_open says the daemon holds a socket open to the doorbell
-   * (StandbyPollResponse.doorbell_url), so it counts as online until its
-   * next safety poll is due.
-   *
    * @generated from field: bool doorbell_open = 7;
    */
   doorbellOpen: boolean;
@@ -832,58 +486,51 @@ export type StandbyPollRequest = Message<"gitslice.core.v1.StandbyPollRequest"> 
  * Use `create(StandbyPollRequestSchema)` to create a new message.
  */
 export const StandbyPollRequestSchema: GenMessage<StandbyPollRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 13);
+  messageDesc(file_proto_core_v1_runner, 10);
 
 /**
  * @generated from message gitslice.core.v1.StandbyPollResponse
  */
 export type StandbyPollResponse = Message<"gitslice.core.v1.StandbyPollResponse"> & {
   /**
-   * @generated from field: string daemon_id = 1;
+   * @generated from field: string runner_id = 1;
    */
-  daemonId: string;
+  runnerId: string;
 
   /**
-   * pending says check runs are queued for the daemon: it should connect
-   * (Connect delivers them) rather than wait for the next poll.
+   * True when eligible queued workflow runs exist for this runner.
    *
    * @generated from field: bool pending = 2;
    */
   pending: boolean;
 
   /**
-   * poll_after_ms is when to poll next if nothing is pending.
-   *
-   * @generated from field: int64 poll_after_ms = 3;
+   * @generated from field: int32 eligible_queued = 3;
+   */
+  eligibleQueued: number;
+
+  /**
+   * @generated from field: int64 poll_after_ms = 4;
    */
   pollAfterMs: bigint;
 
   /**
-   * The doorbell (design/32_ci_dispatch_on_cloudflare.md, layer 1): a
-   * daemon that holds a WebSocket open to doorbell_url, presenting
-   * doorbell_token, is told there when a check is queued for it, and polls
-   * only every safety_poll_after_ms. Empty when the server has no doorbell.
-   *
-   * @generated from field: string doorbell_url = 4;
+   * @generated from field: string doorbell_url = 5;
    */
   doorbellUrl: string;
 
   /**
-   * @generated from field: string doorbell_token = 5;
+   * @generated from field: string doorbell_token = 6;
    */
   doorbellToken: string;
 
   /**
-   * @generated from field: int64 safety_poll_after_ms = 6;
+   * @generated from field: int64 safety_poll_after_ms = 7;
    */
   safetyPollAfterMs: bigint;
 
   /**
-   * latest_cli_version is the newest published gs CLI release tag known to the
-   * server (e.g. "v0.4.50"), empty when unknown. Runners use this to trigger an
-   * immediate idle auto-upgrade without separate periodic release polling.
-   *
-   * @generated from field: string latest_cli_version = 7;
+   * @generated from field: string latest_cli_version = 8;
    */
   latestCliVersion: string;
 };
@@ -893,12 +540,12 @@ export type StandbyPollResponse = Message<"gitslice.core.v1.StandbyPollResponse"
  * Use `create(StandbyPollResponseSchema)` to create a new message.
  */
 export const StandbyPollResponseSchema: GenMessage<StandbyPollResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 14);
+  messageDesc(file_proto_core_v1_runner, 11);
 
 /**
- * @generated from message gitslice.core.v1.RegisterDaemon
+ * @generated from message gitslice.core.v1.RegisterRunner
  */
-export type RegisterDaemon = Message<"gitslice.core.v1.RegisterDaemon"> & {
+export type RegisterRunner = Message<"gitslice.core.v1.RegisterRunner"> & {
   /**
    * @generated from field: string name = 1;
    */
@@ -925,21 +572,14 @@ export type RegisterDaemon = Message<"gitslice.core.v1.RegisterDaemon"> & {
   allowHostExec: boolean;
 
   /**
-   * instance_id names this daemon process, so several processes can serve
-   * one daemon (design/32 layer 3): each claims the check runs it is sent.
-   * Empty from older daemons, which count as one process.
-   *
    * @generated from field: string instance_id = 6;
    */
   instanceId: string;
 
   /**
-   * check_concurrency is how many checks the process runs at once; the
-   * server sends it no more. 0 means no limit.
-   *
-   * @generated from field: int32 check_concurrency = 7;
+   * @generated from field: int32 concurrency = 7;
    */
-  checkConcurrency: number;
+  concurrency: number;
 
   /**
    * @generated from field: gitslice.core.v1.RunnerMetadata metadata = 8;
@@ -948,11 +588,11 @@ export type RegisterDaemon = Message<"gitslice.core.v1.RegisterDaemon"> & {
 };
 
 /**
- * Describes the message gitslice.core.v1.RegisterDaemon.
- * Use `create(RegisterDaemonSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RegisterRunner.
+ * Use `create(RegisterRunnerSchema)` to create a new message.
  */
-export const RegisterDaemonSchema: GenMessage<RegisterDaemon> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 15);
+export const RegisterRunnerSchema: GenMessage<RegisterRunner> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 12);
 
 /**
  * @generated from message gitslice.core.v1.Heartbeat
@@ -965,7 +605,7 @@ export type Heartbeat = Message<"gitslice.core.v1.Heartbeat"> & {
  * Use `create(HeartbeatSchema)` to create a new message.
  */
 export const HeartbeatSchema: GenMessage<Heartbeat> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 16);
+  messageDesc(file_proto_core_v1_runner, 13);
 
 /**
  * @generated from message gitslice.core.v1.ServerMessage
@@ -976,68 +616,43 @@ export type ServerMessage = Message<"gitslice.core.v1.ServerMessage"> & {
    */
   payload: {
     /**
-     * @generated from field: gitslice.core.v1.DaemonRegistered registered = 1;
+     * @generated from field: gitslice.core.v1.RunnerRegistered registered = 1;
      */
-    value: DaemonRegistered;
+    value: RunnerRegistered;
     case: "registered";
   } | {
     /**
-     * @generated from field: gitslice.core.v1.Ping ping = 5;
+     * @generated from field: gitslice.core.v1.Ping ping = 2;
      */
     value: Ping;
     case: "ping";
   } | {
     /**
-     * @generated from field: gitslice.core.v1.RunChecks run_checks = 9;
+     * @generated from field: gitslice.core.v1.AssignRuns assign_runs = 3;
      */
-    value: RunChecks;
-    case: "runChecks";
+    value: AssignRuns;
+    case: "assignRuns";
   } | {
     /**
-     * @generated from field: gitslice.core.v1.CancelCheckRun cancel_check = 10;
+     * @generated from field: gitslice.core.v1.CancelAssignedRun cancel_run = 4;
      */
-    value: CancelCheckRun;
-    case: "cancelCheck";
+    value: CancelAssignedRun;
+    case: "cancelRun";
   } | {
     /**
-     * @generated from field: gitslice.core.v1.CheckRunAck check_ack = 11;
+     * @generated from field: gitslice.core.v1.WorkflowRunAck run_ack = 5;
      */
-    value: CheckRunAck;
-    case: "checkAck";
+    value: WorkflowRunAck;
+    case: "runAck";
   } | {
     /**
-     * event_notice carries a push event matching the daemon's active
-     * SubscribeEvents filter, authorized strictly against the connecting
-     * principal's own read permissions (design/44).
-     *
-     * @generated from field: gitslice.core.v1.WatchEvent event_notice = 12;
+     * @generated from field: gitslice.core.v1.WatchEvent event_notice = 6;
      */
     value: WatchEvent;
     case: "eventNotice";
   } | {
     /**
-     * runner_job_ready notifies a connected runner daemon that a queued
-     * runs_on automation job (action.bash or action.agent) is ready to claim.
-     *
-     * @generated from field: gitslice.core.v1.RunnerJobReady runner_job_ready = 13;
-     */
-    value: RunnerJobReady;
-    case: "runnerJobReady";
-  } | {
-    /**
-     * cancel_automation_run instructs a connected runner daemon to cancel an
-     * in-flight local automation run immediately.
-     *
-     * @generated from field: gitslice.core.v1.CancelAutomationRun cancel_automation_run = 14;
-     */
-    value: CancelAutomationRun;
-    case: "cancelAutomationRun";
-  } | {
-    /**
-     * cli_update_available pushes a newly published gs CLI release tag to
-     * connected runners so they upgrade immediately once idle.
-     *
-     * @generated from field: gitslice.core.v1.CliUpdateAvailable cli_update_available = 15;
+     * @generated from field: gitslice.core.v1.CliUpdateAvailable cli_update_available = 7;
      */
     value: CliUpdateAvailable;
     case: "cliUpdateAvailable";
@@ -1049,7 +664,7 @@ export type ServerMessage = Message<"gitslice.core.v1.ServerMessage"> & {
  * Use `create(ServerMessageSchema)` to create a new message.
  */
 export const ServerMessageSchema: GenMessage<ServerMessage> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 17);
+  messageDesc(file_proto_core_v1_runner, 14);
 
 /**
  * @generated from message gitslice.core.v1.CliUpdateAvailable
@@ -1066,81 +681,29 @@ export type CliUpdateAvailable = Message<"gitslice.core.v1.CliUpdateAvailable"> 
  * Use `create(CliUpdateAvailableSchema)` to create a new message.
  */
 export const CliUpdateAvailableSchema: GenMessage<CliUpdateAvailable> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 18);
+  messageDesc(file_proto_core_v1_runner, 15);
 
 /**
- * @generated from message gitslice.core.v1.RunnerJobReady
+ * @generated from message gitslice.core.v1.RunnerRegistered
  */
-export type RunnerJobReady = Message<"gitslice.core.v1.RunnerJobReady"> & {
+export type RunnerRegistered = Message<"gitslice.core.v1.RunnerRegistered"> & {
   /**
-   * @generated from field: string account = 1;
+   * @generated from field: string runner_id = 1;
    */
-  account: string;
+  runnerId: string;
 
   /**
-   * @generated from field: string run_id = 2;
-   */
-  runId: string;
-
-  /**
-   * @generated from field: string action = 3;
-   */
-  action: string;
-};
-
-/**
- * Describes the message gitslice.core.v1.RunnerJobReady.
- * Use `create(RunnerJobReadySchema)` to create a new message.
- */
-export const RunnerJobReadySchema: GenMessage<RunnerJobReady> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 19);
-
-/**
- * @generated from message gitslice.core.v1.CancelAutomationRun
- */
-export type CancelAutomationRun = Message<"gitslice.core.v1.CancelAutomationRun"> & {
-  /**
-   * @generated from field: string run_id = 1;
-   */
-  runId: string;
-
-  /**
-   * @generated from field: string reason = 2;
-   */
-  reason: string;
-};
-
-/**
- * Describes the message gitslice.core.v1.CancelAutomationRun.
- * Use `create(CancelAutomationRunSchema)` to create a new message.
- */
-export const CancelAutomationRunSchema: GenMessage<CancelAutomationRun> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 20);
-
-/**
- * @generated from message gitslice.core.v1.DaemonRegistered
- */
-export type DaemonRegistered = Message<"gitslice.core.v1.DaemonRegistered"> & {
-  /**
-   * @generated from field: string daemon_id = 1;
-   */
-  daemonId: string;
-
-  /**
-   * latest_cli_version is the newest published gs CLI release tag known to the
-   * server at registration time (empty when unknown).
-   *
    * @generated from field: string latest_cli_version = 2;
    */
   latestCliVersion: string;
 };
 
 /**
- * Describes the message gitslice.core.v1.DaemonRegistered.
- * Use `create(DaemonRegisteredSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RunnerRegistered.
+ * Use `create(RunnerRegisteredSchema)` to create a new message.
  */
-export const DaemonRegisteredSchema: GenMessage<DaemonRegistered> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 21);
+export const RunnerRegisteredSchema: GenMessage<RunnerRegistered> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 16);
 
 /**
  * @generated from message gitslice.core.v1.Ping
@@ -1153,172 +716,322 @@ export type Ping = Message<"gitslice.core.v1.Ping"> & {
  * Use `create(PingSchema)` to create a new message.
  */
 export const PingSchema: GenMessage<Ping> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 22);
+  messageDesc(file_proto_core_v1_runner, 17);
 
 /**
- * @generated from message gitslice.core.v1.RunChecks
+ * AssignRuns delivers one or more claimed, epoch- and lease-fenced workflow
+ * runs over the unified RunnerService.Connect stream.
+ *
+ * @generated from message gitslice.core.v1.AssignRuns
  */
-export type RunChecks = Message<"gitslice.core.v1.RunChecks"> & {
+export type AssignRuns = Message<"gitslice.core.v1.AssignRuns"> & {
   /**
-   * @generated from field: string changeset_id = 1;
-   */
-  changesetId: string;
-
-  /**
-   * @generated from field: string patchset_id = 2;
-   */
-  patchsetId: string;
-
-  /**
-   * @generated from field: string result_tree_id = 3;
-   */
-  resultTreeId: string;
-
-  /**
-   * @generated from field: gitslice.core.v1.SliceRef slice = 4;
-   */
-  slice?: SliceRef | undefined;
-
-  /**
-   * @generated from field: string slice_id = 5;
-   */
-  sliceId: string;
-
-  /**
-   * @generated from field: string server_addr = 6;
+   * @generated from field: string server_addr = 1;
    */
   serverAddr: string;
 
   /**
-   * @generated from field: repeated gitslice.core.v1.CheckRunSpec checks = 7;
+   * @generated from field: repeated gitslice.core.v1.WorkflowRunAssignment runs = 2;
    */
-  checks: CheckRunSpec[];
+  runs: WorkflowRunAssignment[];
 };
 
 /**
- * Describes the message gitslice.core.v1.RunChecks.
- * Use `create(RunChecksSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.AssignRuns.
+ * Use `create(AssignRunsSchema)` to create a new message.
  */
-export const RunChecksSchema: GenMessage<RunChecks> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 23);
+export const AssignRunsSchema: GenMessage<AssignRuns> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 18);
 
 /**
- * @generated from message gitslice.core.v1.CheckRunSpec
+ * @generated from message gitslice.core.v1.WorkflowRunAssignment
  */
-export type CheckRunSpec = Message<"gitslice.core.v1.CheckRunSpec"> & {
+export type WorkflowRunAssignment = Message<"gitslice.core.v1.WorkflowRunAssignment"> & {
   /**
    * @generated from field: string run_id = 1;
    */
   runId: string;
 
   /**
-   * @generated from field: string name = 2;
+   * @generated from field: int32 execution_epoch = 2;
    */
-  name: string;
+  executionEpoch: number;
 
   /**
-   * @generated from field: string command = 3;
+   * @generated from field: string lease_id = 3;
+   */
+  leaseId: string;
+
+  /**
+   * Scoped run capability token for /v1/runs/* HTTP & WorkflowRunService calls.
+   *
+   * @generated from field: string run_token = 4;
+   */
+  runToken: string;
+
+  /**
+   * @generated from field: string account = 5;
+   */
+  account: string;
+
+  /**
+   * @generated from field: string workflow_id = 6;
+   */
+  workflowId: string;
+
+  /**
+   * @generated from field: string folder = 7;
+   */
+  folder: string;
+
+  /**
+   * "bash" (container or host) or "agent" (BYOA).
+   *
+   * @generated from field: string action = 8;
+   */
+  action: string;
+
+  /**
+   * @generated from field: bool host_exec = 9;
+   */
+  hostExec: boolean;
+
+  /**
+   * @generated from field: string changeset_id = 10;
+   */
+  changesetId: string;
+
+  /**
+   * @generated from field: string patchset_id = 11;
+   */
+  patchsetId: string;
+
+  /**
+   * @generated from field: string result_tree_id = 12;
+   */
+  resultTreeId: string;
+
+  /**
+   * @generated from field: string commit_id = 13;
+   */
+  commitId: string;
+
+  /**
+   * @generated from field: gitslice.core.v1.SliceRef slice = 14;
+   */
+  slice?: SliceRef | undefined;
+
+  /**
+   * @generated from field: string slice_id = 15;
+   */
+  sliceId: string;
+
+  /**
+   * @generated from field: string command = 16;
    */
   command: string;
 
   /**
-   * @generated from field: string image = 4;
+   * @generated from field: string image = 17;
    */
   image: string;
 
   /**
-   * @generated from field: string working_dir = 5;
+   * @generated from field: string working_dir = 18;
    */
   workingDir: string;
 
   /**
-   * @generated from field: repeated string materialize_paths = 6;
+   * @generated from field: string checkout = 19;
+   */
+  checkout: string;
+
+  /**
+   * @generated from field: string checkout_layout = 20;
+   */
+  checkoutLayout: string;
+
+  /**
+   * @generated from field: repeated string checkout_prefixes = 21;
+   */
+  checkoutPrefixes: string[];
+
+  /**
+   * @generated from field: repeated string materialize_paths = 22;
    */
   materializePaths: string[];
 
   /**
-   * @generated from field: map<string, string> env = 7;
+   * @generated from field: map<string, string> env = 23;
    */
   env: { [key: string]: string };
 
   /**
-   * @generated from field: bool network = 8;
-   */
-  network: boolean;
-
-  /**
-   * @generated from field: int64 timeout_ms = 9;
-   */
-  timeoutMs: bigint;
-
-  /**
-   * @generated from field: repeated string setup = 10;
-   */
-  setup: string[];
-
-  /**
-   * @generated from field: repeated string cache = 11;
-   */
-  cache: string[];
-
-  /**
-   * @generated from field: string memory = 12;
-   */
-  memory: string;
-
-  /**
-   * @generated from field: string cpus = 13;
-   */
-  cpus: string;
-
-  /**
-   * build, when set, replaces image: the daemon builds the image from the
-   * materialized tree and reuses it while its inputs are unchanged.
-   *
-   * @generated from field: gitslice.core.v1.CheckImageBuild build = 14;
-   */
-  build?: CheckImageBuild | undefined;
-
-  /**
-   * services run beside the check on a network private to the run.
-   *
-   * @generated from field: repeated gitslice.core.v1.CheckServiceContainer services = 15;
-   */
-  services: CheckServiceContainer[];
-
-  /**
-   * secret_env names the env entries that hold secrets: the daemon replaces
-   * their values with *** in the log and summary it sends back.
-   *
-   * @generated from field: repeated string secret_env = 16;
+   * @generated from field: repeated string secret_env = 24;
    */
   secretEnv: string[];
 
   /**
-   * capture_paths lists account-relative paths whose post-execution contents
-   * the daemon should return in CheckRunUpdate.captured_files on pass
-   * (used by merge: regenerate rules in .gitslice/merge.yaml).
+   * @generated from field: bool network = 25;
+   */
+  network: boolean;
+
+  /**
+   * @generated from field: string egress = 26;
+   */
+  egress: string;
+
+  /**
+   * @generated from field: repeated string allowed_network = 27;
+   */
+  allowedNetwork: string[];
+
+  /**
+   * @generated from field: int64 timeout_ms = 28;
+   */
+  timeoutMs: bigint;
+
+  /**
+   * @generated from field: repeated string setup = 29;
+   */
+  setup: string[];
+
+  /**
+   * @generated from field: repeated string cache = 30;
+   */
+  cache: string[];
+
+  /**
+   * @generated from field: bool confidential_cache = 31;
+   */
+  confidentialCache: boolean;
+
+  /**
+   * @generated from field: bool allow_untrusted_cache_read = 32;
+   */
+  allowUntrustedCacheRead: boolean;
+
+  /**
+   * @generated from field: string memory = 33;
+   */
+  memory: string;
+
+  /**
+   * @generated from field: string cpus = 34;
+   */
+  cpus: string;
+
+  /**
+   * @generated from field: gitslice.core.v1.RunImageBuild build = 35;
+   */
+  build?: RunImageBuild | undefined;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.RunServiceContainer services = 36;
+   */
+  services: RunServiceContainer[];
+
+  /**
+   * Authorized account-relative paths for merge regeneration writeback.
    *
-   * @generated from field: repeated string capture_paths = 17;
+   * @generated from field: repeated string capture_paths = 37;
    */
   capturePaths: string[];
+
+  /**
+   * @generated from field: string event_json = 38;
+   */
+  eventJson: string;
+
+  /**
+   * Populated when action == "agent".
+   *
+   * @generated from field: gitslice.core.v1.RunnerAgentAssignment agent = 39;
+   */
+  agent?: RunnerAgentAssignment | undefined;
 };
 
 /**
- * Describes the message gitslice.core.v1.CheckRunSpec.
- * Use `create(CheckRunSpecSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.WorkflowRunAssignment.
+ * Use `create(WorkflowRunAssignmentSchema)` to create a new message.
  */
-export const CheckRunSpecSchema: GenMessage<CheckRunSpec> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 24);
+export const WorkflowRunAssignmentSchema: GenMessage<WorkflowRunAssignment> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 19);
 
 /**
- * @generated from message gitslice.core.v1.CheckImageBuild
+ * @generated from message gitslice.core.v1.RunnerAgentAssignment
  */
-export type CheckImageBuild = Message<"gitslice.core.v1.CheckImageBuild"> & {
+export type RunnerAgentAssignment = Message<"gitslice.core.v1.RunnerAgentAssignment"> & {
   /**
-   * context_dir is a repo-relative directory ("/" for the root); dockerfile
-   * and inputs are relative to it.
+   * @generated from field: string harness = 1;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: string model = 2;
+   */
+  model: string;
+
+  /**
+   * @generated from field: string slice = 3;
+   */
+  slice: string;
+
+  /**
+   * @generated from field: string role = 4;
+   */
+  role: string;
+
+  /**
+   * @generated from field: repeated string write_paths = 5;
+   */
+  writePaths: string[];
+
+  /**
+   * @generated from field: repeated string allowed_tools = 6;
+   */
+  allowedTools: string[];
+
+  /**
+   * @generated from field: int32 max_changesets = 7;
+   */
+  maxChangesets: number;
+
+  /**
+   * @generated from field: int32 max_turns = 8;
+   */
+  maxTurns: number;
+
+  /**
+   * @generated from field: string prompt = 9;
+   */
+  prompt: string;
+
+  /**
+   * Ephemeral scoped API key minted for this run (revoked immediately on finish/cancel).
    *
+   * @generated from field: string ephemeral_token = 10;
+   */
+  ephemeralToken: string;
+
+  /**
+   * @generated from field: string ephemeral_subject_id = 11;
+   */
+  ephemeralSubjectId: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.RunnerAgentAssignment.
+ * Use `create(RunnerAgentAssignmentSchema)` to create a new message.
+ */
+export const RunnerAgentAssignmentSchema: GenMessage<RunnerAgentAssignment> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 20);
+
+/**
+ * @generated from message gitslice.core.v1.RunImageBuild
+ */
+export type RunImageBuild = Message<"gitslice.core.v1.RunImageBuild"> & {
+  /**
    * @generated from field: string context_dir = 1;
    */
   contextDir: string;
@@ -1340,19 +1053,17 @@ export type CheckImageBuild = Message<"gitslice.core.v1.CheckImageBuild"> & {
 };
 
 /**
- * Describes the message gitslice.core.v1.CheckImageBuild.
- * Use `create(CheckImageBuildSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RunImageBuild.
+ * Use `create(RunImageBuildSchema)` to create a new message.
  */
-export const CheckImageBuildSchema: GenMessage<CheckImageBuild> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 25);
+export const RunImageBuildSchema: GenMessage<RunImageBuild> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 21);
 
 /**
- * @generated from message gitslice.core.v1.CheckServiceContainer
+ * @generated from message gitslice.core.v1.RunServiceContainer
  */
-export type CheckServiceContainer = Message<"gitslice.core.v1.CheckServiceContainer"> & {
+export type RunServiceContainer = Message<"gitslice.core.v1.RunServiceContainer"> & {
   /**
-   * name is the host name the check reaches the service at.
-   *
    * @generated from field: string name = 1;
    */
   name: string;
@@ -1368,8 +1079,6 @@ export type CheckServiceContainer = Message<"gitslice.core.v1.CheckServiceContai
   env: { [key: string]: string };
 
   /**
-   * ready runs inside the service until it passes.
-   *
    * @generated from field: string ready = 4;
    */
   ready: string;
@@ -1386,123 +1095,162 @@ export type CheckServiceContainer = Message<"gitslice.core.v1.CheckServiceContai
 };
 
 /**
- * Describes the message gitslice.core.v1.CheckServiceContainer.
- * Use `create(CheckServiceContainerSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RunServiceContainer.
+ * Use `create(RunServiceContainerSchema)` to create a new message.
  */
-export const CheckServiceContainerSchema: GenMessage<CheckServiceContainer> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 26);
+export const RunServiceContainerSchema: GenMessage<RunServiceContainer> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 22);
 
 /**
- * @generated from message gitslice.core.v1.CancelCheckRun
+ * @generated from message gitslice.core.v1.CancelAssignedRun
  */
-export type CancelCheckRun = Message<"gitslice.core.v1.CancelCheckRun"> & {
+export type CancelAssignedRun = Message<"gitslice.core.v1.CancelAssignedRun"> & {
   /**
    * @generated from field: string run_id = 1;
    */
   runId: string;
+
+  /**
+   * @generated from field: int32 execution_epoch = 2;
+   */
+  executionEpoch: number;
+
+  /**
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
 };
 
 /**
- * Describes the message gitslice.core.v1.CancelCheckRun.
- * Use `create(CancelCheckRunSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.CancelAssignedRun.
+ * Use `create(CancelAssignedRunSchema)` to create a new message.
  */
-export const CancelCheckRunSchema: GenMessage<CancelCheckRun> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 27);
+export const CancelAssignedRunSchema: GenMessage<CancelAssignedRun> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 23);
 
 /**
- * @generated from message gitslice.core.v1.CheckRunAck
+ * @generated from message gitslice.core.v1.WorkflowRunAck
  */
-export type CheckRunAck = Message<"gitslice.core.v1.CheckRunAck"> & {
+export type WorkflowRunAck = Message<"gitslice.core.v1.WorkflowRunAck"> & {
   /**
    * @generated from field: string run_id = 1;
    */
   runId: string;
 
   /**
-   * @generated from field: int64 acked_client_seq = 2;
+   * @generated from field: int32 execution_epoch = 2;
+   */
+  executionEpoch: number;
+
+  /**
+   * @generated from field: int64 acked_client_seq = 3;
    */
   ackedClientSeq: bigint;
 };
 
 /**
- * Describes the message gitslice.core.v1.CheckRunAck.
- * Use `create(CheckRunAckSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.WorkflowRunAck.
+ * Use `create(WorkflowRunAckSchema)` to create a new message.
  */
-export const CheckRunAckSchema: GenMessage<CheckRunAck> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 28);
+export const WorkflowRunAckSchema: GenMessage<WorkflowRunAck> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 24);
 
 /**
- * @generated from message gitslice.core.v1.CheckRunUpdate
+ * @generated from message gitslice.core.v1.WorkflowRunUpdate
  */
-export type CheckRunUpdate = Message<"gitslice.core.v1.CheckRunUpdate"> & {
+export type WorkflowRunUpdate = Message<"gitslice.core.v1.WorkflowRunUpdate"> & {
   /**
    * @generated from field: string run_id = 1;
    */
   runId: string;
 
   /**
-   * @generated from field: string status = 2;
+   * @generated from field: int32 execution_epoch = 2;
    */
-  status: string;
+  executionEpoch: number;
 
   /**
-   * @generated from field: int32 exit_code = 3;
+   * @generated from field: string lease_id = 3;
+   */
+  leaseId: string;
+
+  /**
+   * "running" or "completed".
+   *
+   * @generated from field: string phase = 4;
+   */
+  phase: string;
+
+  /**
+   * On final update: "success", "failure", "canceled", "timed_out", "infra_error".
+   *
+   * @generated from field: string conclusion = 5;
+   */
+  conclusion: string;
+
+  /**
+   * @generated from field: string reason = 6;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: int32 exit_code = 7;
    */
   exitCode: number;
 
   /**
-   * @generated from field: string log_chunk = 4;
+   * @generated from field: string log_chunk = 8;
    */
   logChunk: string;
 
   /**
-   * @generated from field: string stream = 5;
+   * @generated from field: string stream = 9;
    */
   stream: string;
 
   /**
-   * @generated from field: int64 client_seq = 6;
+   * @generated from field: int64 client_seq = 10;
    */
   clientSeq: bigint;
 
   /**
-   * @generated from field: bool final = 7;
+   * @generated from field: bool final = 11;
    */
   final: boolean;
 
   /**
-   * @generated from field: string summary = 8;
+   * @generated from field: string summary = 12;
    */
   summary: string;
 
   /**
-   * captured_files carries post-execution files requested via
-   * CheckRunSpec.capture_paths on terminal passing runs.
-   *
-   * @generated from field: repeated gitslice.core.v1.CapturedCheckFile captured_files = 9;
+   * @generated from field: repeated gitslice.core.v1.CapturedRunFile captured_files = 13;
    */
-  capturedFiles: CapturedCheckFile[];
+  capturedFiles: CapturedRunFile[];
 
   /**
-   * @generated from field: gitslice.core.v1.RunMetrics metrics = 10;
+   * @generated from field: map<string, string> outputs = 14;
+   */
+  outputs: { [key: string]: string };
+
+  /**
+   * @generated from field: gitslice.core.v1.RunMetrics metrics = 15;
    */
   metrics?: RunMetrics | undefined;
 };
 
 /**
- * Describes the message gitslice.core.v1.CheckRunUpdate.
- * Use `create(CheckRunUpdateSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.WorkflowRunUpdate.
+ * Use `create(WorkflowRunUpdateSchema)` to create a new message.
  */
-export const CheckRunUpdateSchema: GenMessage<CheckRunUpdate> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 29);
+export const WorkflowRunUpdateSchema: GenMessage<WorkflowRunUpdate> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 25);
 
 /**
- * @generated from message gitslice.core.v1.CapturedCheckFile
+ * @generated from message gitslice.core.v1.CapturedRunFile
  */
-export type CapturedCheckFile = Message<"gitslice.core.v1.CapturedCheckFile"> & {
+export type CapturedRunFile = Message<"gitslice.core.v1.CapturedRunFile"> & {
   /**
-   * Account-relative logical path (matching CheckRunSpec.capture_paths).
-   *
    * @generated from field: string path = 1;
    */
   path: string;
@@ -1524,128 +1272,229 @@ export type CapturedCheckFile = Message<"gitslice.core.v1.CapturedCheckFile"> & 
 };
 
 /**
- * Describes the message gitslice.core.v1.CapturedCheckFile.
- * Use `create(CapturedCheckFileSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.CapturedRunFile.
+ * Use `create(CapturedRunFileSchema)` to create a new message.
  */
-export const CapturedCheckFileSchema: GenMessage<CapturedCheckFile> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 30);
+export const CapturedRunFileSchema: GenMessage<CapturedRunFile> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 26);
 
 /**
- * @generated from message gitslice.core.v1.ListDaemonsRequest
+ * @generated from message gitslice.core.v1.ListRunnersRequest
  */
-export type ListDaemonsRequest = Message<"gitslice.core.v1.ListDaemonsRequest"> & {
+export type ListRunnersRequest = Message<"gitslice.core.v1.ListRunnersRequest"> & {
   /**
-   * for_slice lists, besides the daemons the caller manages, the daemons
-   * exposed to this slice, when the caller owns or administers its account: the
-   * daemons the caller can choose from as the slice's CI daemon.
-   *
    * @generated from field: gitslice.core.v1.SliceRef for_slice = 1;
    */
   forSlice?: SliceRef | undefined;
 
   /**
-   * for_account lists, besides the daemons the caller manages, cross-account
-   * daemons exposed to this account (or its slices) or enrolled in its CI
-   * pools, when the caller owns or administers the account.
-   *
    * @generated from field: string for_account = 2;
    */
   forAccount: string;
 };
 
 /**
- * Describes the message gitslice.core.v1.ListDaemonsRequest.
- * Use `create(ListDaemonsRequestSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.ListRunnersRequest.
+ * Use `create(ListRunnersRequestSchema)` to create a new message.
  */
-export const ListDaemonsRequestSchema: GenMessage<ListDaemonsRequest> = /*@__PURE__*/
+export const ListRunnersRequestSchema: GenMessage<ListRunnersRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 27);
+
+/**
+ * @generated from message gitslice.core.v1.ListRunnersResponse
+ */
+export type ListRunnersResponse = Message<"gitslice.core.v1.ListRunnersResponse"> & {
+  /**
+   * @generated from field: repeated gitslice.core.v1.Runner runners = 1;
+   */
+  runners: Runner[];
+};
+
+/**
+ * Describes the message gitslice.core.v1.ListRunnersResponse.
+ * Use `create(ListRunnersResponseSchema)` to create a new message.
+ */
+export const ListRunnersResponseSchema: GenMessage<ListRunnersResponse> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 28);
+
+/**
+ * @generated from message gitslice.core.v1.ExposeRunnerRequest
+ */
+export type ExposeRunnerRequest = Message<"gitslice.core.v1.ExposeRunnerRequest"> & {
+  /**
+   * @generated from field: string runner_id = 1;
+   */
+  runnerId: string;
+
+  /**
+   * @generated from field: gitslice.core.v1.SliceRef slice = 2;
+   */
+  slice?: SliceRef | undefined;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ExposeRunnerRequest.
+ * Use `create(ExposeRunnerRequestSchema)` to create a new message.
+ */
+export const ExposeRunnerRequestSchema: GenMessage<ExposeRunnerRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 29);
+
+/**
+ * @generated from message gitslice.core.v1.UnexposeRunnerRequest
+ */
+export type UnexposeRunnerRequest = Message<"gitslice.core.v1.UnexposeRunnerRequest"> & {
+  /**
+   * @generated from field: string runner_id = 1;
+   */
+  runnerId: string;
+
+  /**
+   * @generated from field: gitslice.core.v1.SliceRef slice = 2;
+   */
+  slice?: SliceRef | undefined;
+};
+
+/**
+ * Describes the message gitslice.core.v1.UnexposeRunnerRequest.
+ * Use `create(UnexposeRunnerRequestSchema)` to create a new message.
+ */
+export const UnexposeRunnerRequestSchema: GenMessage<UnexposeRunnerRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 30);
+
+/**
+ * @generated from message gitslice.core.v1.GetAccountRunnerPoolRequest
+ */
+export type GetAccountRunnerPoolRequest = Message<"gitslice.core.v1.GetAccountRunnerPoolRequest"> & {
+  /**
+   * @generated from field: string account = 1;
+   */
+  account: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.GetAccountRunnerPoolRequest.
+ * Use `create(GetAccountRunnerPoolRequestSchema)` to create a new message.
+ */
+export const GetAccountRunnerPoolRequestSchema: GenMessage<GetAccountRunnerPoolRequest> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_runner, 31);
 
 /**
- * @generated from message gitslice.core.v1.ExposeDaemonRequest
+ * @generated from message gitslice.core.v1.SetAccountRunnerPoolRequest
  */
-export type ExposeDaemonRequest = Message<"gitslice.core.v1.ExposeDaemonRequest"> & {
+export type SetAccountRunnerPoolRequest = Message<"gitslice.core.v1.SetAccountRunnerPoolRequest"> & {
   /**
-   * @generated from field: string daemon_id = 1;
+   * @generated from field: string account = 1;
    */
-  daemonId: string;
+  account: string;
 
   /**
-   * @generated from field: gitslice.core.v1.SliceRef slice = 2;
+   * @generated from field: string runner_id = 2;
    */
-  slice?: SliceRef | undefined;
+  runnerId: string;
+
+  /**
+   * @generated from field: bool add = 3;
+   */
+  add: boolean;
+
+  /**
+   * @generated from field: bool remove = 4;
+   */
+  remove: boolean;
 };
 
 /**
- * Describes the message gitslice.core.v1.ExposeDaemonRequest.
- * Use `create(ExposeDaemonRequestSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.SetAccountRunnerPoolRequest.
+ * Use `create(SetAccountRunnerPoolRequestSchema)` to create a new message.
  */
-export const ExposeDaemonRequestSchema: GenMessage<ExposeDaemonRequest> = /*@__PURE__*/
+export const SetAccountRunnerPoolRequestSchema: GenMessage<SetAccountRunnerPoolRequest> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_runner, 32);
 
 /**
- * @generated from message gitslice.core.v1.UnexposeDaemonRequest
+ * @generated from message gitslice.core.v1.SetSliceRunnerPoolRequest
  */
-export type UnexposeDaemonRequest = Message<"gitslice.core.v1.UnexposeDaemonRequest"> & {
+export type SetSliceRunnerPoolRequest = Message<"gitslice.core.v1.SetSliceRunnerPoolRequest"> & {
   /**
-   * @generated from field: string daemon_id = 1;
+   * @generated from field: gitslice.core.v1.SliceRef slice = 1;
    */
-  daemonId: string;
+  slice?: SliceRef | undefined;
+
+  /**
+   * @generated from field: string runner_id = 2;
+   */
+  runnerId: string;
+
+  /**
+   * @generated from field: bool add = 3;
+   */
+  add: boolean;
+
+  /**
+   * @generated from field: bool remove = 4;
+   */
+  remove: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.SetSliceRunnerPoolRequest.
+ * Use `create(SetSliceRunnerPoolRequestSchema)` to create a new message.
+ */
+export const SetSliceRunnerPoolRequestSchema: GenMessage<SetSliceRunnerPoolRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_runner, 33);
+
+/**
+ * @generated from message gitslice.core.v1.RunnerPoolResponse
+ */
+export type RunnerPoolResponse = Message<"gitslice.core.v1.RunnerPoolResponse"> & {
+  /**
+   * @generated from field: string account = 1;
+   */
+  account: string;
 
   /**
    * @generated from field: gitslice.core.v1.SliceRef slice = 2;
    */
   slice?: SliceRef | undefined;
-};
 
-/**
- * Describes the message gitslice.core.v1.UnexposeDaemonRequest.
- * Use `create(UnexposeDaemonRequestSchema)` to create a new message.
- */
-export const UnexposeDaemonRequestSchema: GenMessage<UnexposeDaemonRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_runner, 33);
-
-/**
- * @generated from message gitslice.core.v1.ListDaemonsResponse
- */
-export type ListDaemonsResponse = Message<"gitslice.core.v1.ListDaemonsResponse"> & {
   /**
-   * @generated from field: repeated gitslice.core.v1.AgentDaemon daemons = 1;
+   * @generated from field: repeated string runner_ids = 3;
    */
-  daemons: AgentDaemon[];
+  runnerIds: string[];
+
+  /**
+   * @generated from field: repeated string runner_names = 4;
+   */
+  runnerNames: string[];
 };
 
 /**
- * Describes the message gitslice.core.v1.ListDaemonsResponse.
- * Use `create(ListDaemonsResponseSchema)` to create a new message.
+ * Describes the message gitslice.core.v1.RunnerPoolResponse.
+ * Use `create(RunnerPoolResponseSchema)` to create a new message.
  */
-export const ListDaemonsResponseSchema: GenMessage<ListDaemonsResponse> = /*@__PURE__*/
+export const RunnerPoolResponseSchema: GenMessage<RunnerPoolResponse> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_runner, 34);
 
 /**
- * RunnerService manages remote CI & automation runners (`gs runner start`).
- * A runner holds a bidirectional stream (`Connect`) or detaches to poll
- * (`StandbyPoll`) while executing slice checks and automation jobs.
+ * RunnerService manages self-hosted workflow runners (`gs runner start`),
+ * unified push-assigned workflow run execution, standby polling, pools,
+ * and run telemetry (docs/design/34_workflows_and_checks.md §4).
  *
  * @generated from service gitslice.core.v1.RunnerService
  */
 export const RunnerService: GenService<{
   /**
-   * Connect is the runner's long-lived bidirectional channel. The first message
-   * the runner sends must be RegisterDaemon; the server replies DaemonRegistered.
+   * Connect is the runner's unified bidirectional channel for registration,
+   * sequenced workflow run execution (container bash, host bash, BYOA agents),
+   * epoch-fenced cancellation, CLI auto-upgrade notices, and event relay.
    *
    * @generated from rpc gitslice.core.v1.RunnerService.Connect
    */
   connect: {
     methodKind: "bidi_streaming";
-    input: typeof DaemonMessageSchema;
+    input: typeof RunnerMessageSchema;
     output: typeof ServerMessageSchema;
   },
   /**
-   * StandbyPoll is how a runner that has detached from Connect stays registered
-   * and finds out whether work is waiting for it. A runner that holds Connect
-   * open keeps a scale-to-zero instance busy around the clock; one that detaches
-   * when idle and polls costs almost nothing (design/31_ci_daemon.md).
-   *
    * @generated from rpc gitslice.core.v1.RunnerService.StandbyPoll
    */
   standbyPoll: {
@@ -1654,76 +1503,78 @@ export const RunnerService: GenService<{
     output: typeof StandbyPollResponseSchema;
   },
   /**
-   * ListRunners lists the runners the caller registered and those registered
-   * under accounts the caller owns or administers (an agent's runners, once its
-   * owner has claimed it).
-   *
    * @generated from rpc gitslice.core.v1.RunnerService.ListRunners
    */
   listRunners: {
     methodKind: "unary";
-    input: typeof ListDaemonsRequestSchema;
-    output: typeof ListDaemonsResponseSchema;
+    input: typeof ListRunnersRequestSchema;
+    output: typeof ListRunnersResponseSchema;
   },
   /**
-   * RenameRunner sets the name a runner is shown by. The name it registered
-   * with (gs runner start --name) is unchanged, so a restart finds the same
-   * runner.
-   *
    * @generated from rpc gitslice.core.v1.RunnerService.RenameRunner
    */
   renameRunner: {
     methodKind: "unary";
-    input: typeof RenameDaemonRequestSchema;
-    output: typeof AgentDaemonSchema;
+    input: typeof RenameRunnerRequestSchema;
+    output: typeof RunnerSchema;
   },
   /**
-   * ExposeRunner lets the owners and admins of a slice choose the runner as the
-   * slice's CI runner. Only the runner's owner can: it runs the slice's checks
-   * and receives its secrets.
-   *
    * @generated from rpc gitslice.core.v1.RunnerService.ExposeRunner
    */
   exposeRunner: {
     methodKind: "unary";
-    input: typeof ExposeDaemonRequestSchema;
-    output: typeof AgentDaemonSchema;
+    input: typeof ExposeRunnerRequestSchema;
+    output: typeof RunnerSchema;
   },
   /**
-   * UnexposeRunner takes the slice back off the list. A slice that still names
-   * the runner has its checks refused until it names another.
-   *
    * @generated from rpc gitslice.core.v1.RunnerService.UnexposeRunner
    */
   unexposeRunner: {
     methodKind: "unary";
-    input: typeof UnexposeDaemonRequestSchema;
-    output: typeof AgentDaemonSchema;
+    input: typeof UnexposeRunnerRequestSchema;
+    output: typeof RunnerSchema;
   },
   /**
-   * SetRunnerLabels replaces the server-managed purpose labels (e.g. "ci",
-   * "deploy", "gpu") assigned to a runner by an owner or account admin.
-   * Server-managed labels are trusted for runs_on and pool routing even when
-   * the runner authenticates as a least-privilege non-admin agent.
-   *
    * @generated from rpc gitslice.core.v1.RunnerService.SetRunnerLabels
    */
   setRunnerLabels: {
     methodKind: "unary";
-    input: typeof SetDaemonLabelsRequestSchema;
-    output: typeof AgentDaemonSchema;
+    input: typeof SetRunnerLabelsRequestSchema;
+    output: typeof RunnerSchema;
   },
   /**
-   * GetRunnerStats returns run throughput, queue and execution latency
-   * percentiles, per-check breakdown, time-series buckets, and recent runs
-   * for a runner over a rolling window (24h, 7d, or 30d).
+   * GetRunnerStats aggregates ALL WorkflowRuns executed by this runner.
    *
    * @generated from rpc gitslice.core.v1.RunnerService.GetRunnerStats
    */
   getRunnerStats: {
     methodKind: "unary";
-    input: typeof GetDaemonStatsRequestSchema;
-    output: typeof GetDaemonStatsResponseSchema;
+    input: typeof GetRunnerStatsRequestSchema;
+    output: typeof GetRunnerStatsResponseSchema;
+  },
+  /**
+   * @generated from rpc gitslice.core.v1.RunnerService.GetAccountRunnerPool
+   */
+  getAccountRunnerPool: {
+    methodKind: "unary";
+    input: typeof GetAccountRunnerPoolRequestSchema;
+    output: typeof RunnerPoolResponseSchema;
+  },
+  /**
+   * @generated from rpc gitslice.core.v1.RunnerService.SetAccountRunnerPool
+   */
+  setAccountRunnerPool: {
+    methodKind: "unary";
+    input: typeof SetAccountRunnerPoolRequestSchema;
+    output: typeof RunnerPoolResponseSchema;
+  },
+  /**
+   * @generated from rpc gitslice.core.v1.RunnerService.SetSliceRunnerPool
+   */
+  setSliceRunnerPool: {
+    methodKind: "unary";
+    input: typeof SetSliceRunnerPoolRequestSchema;
+    output: typeof RunnerPoolResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_proto_core_v1_runner, 0);

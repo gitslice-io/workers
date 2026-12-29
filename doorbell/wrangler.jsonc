@@ -11,10 +11,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "BELL", "class_name": "Bell" },
-      { "name": "RUNNER", "class_name": "Runner" }
+      { "name": "RUNNER", "class_name": "Runner" },
+      { "name": "SCHEDULER_ALARM", "class_name": "SchedulerAlarm" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bell", "Runner"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Bell", "Runner"] },
+    { "tag": "v2", "new_sqlite_classes": ["SchedulerAlarm"] }
+  ],
   // Cloudflare-hosted CI runners (layer 2): a ring for RUNNER_DAEMON_ID
   // starts up to MAX_RUNNERS of them, one check at a time each.
   "containers": [

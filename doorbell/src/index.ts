@@ -8,15 +8,30 @@
 import { Container } from "@cloudflare/containers";
 import { DurableObject } from "cloudflare:workers";
 
-import { validRingBody, verifyRing, verifyToken } from "./auth.ts";
+import { sign, validAlarmTimestamp, validRingBody, verifyAlarm, verifyRing, verifyToken } from "./auth.ts";
 import { evictOldestSockets, handleBellFrame, startRunnerPool } from "./runners.ts";
+import {
+  applyPreArm,
+  applyResolve,
+  computeNextAlarmMs,
+  DEFAULT_RETRY_BACKOFF_MS,
+  emptyAlarmState,
+  parseTickResponse,
+  reconcileTickResponse,
+  seedNextPendingSeq,
+  snapshotForTick,
+  type SchedulerAlarmState,
+} from "./scheduler_alarm.ts";
 
 export interface Env {
   BELL: DurableObjectNamespace<Bell>;
   RUNNER: DurableObjectNamespace<Runner>;
+  SCHEDULER_ALARM: DurableObjectNamespace<SchedulerAlarm>;
   DOORBELL_SECRET: string;
   // Cloudflare-hosted runners (design/32 layer 2).
   GITSLICE_SERVER_ADDR: string;
+  // Optional HTTP endpoint for scale-to-zero scheduler ticks (POST /internal/scheduler-tick).
+  SCHEDULER_TICK_URL?: string;
   RUNNER_DAEMON_ID: string;
   RUNNER_NAME: string;
   MAX_RUNNERS: string;
@@ -155,9 +170,159 @@ export class Bell extends DurableObject<Env> {
   }
 }
 
+const SCHEDULER_STATE_KEY = "scheduler_alarm_state_v1";
+
+// SchedulerAlarm is the singleton Durable Object implementing the scale-to-zero
+// monotonic-sequence, CAS-guarded two-phase deadline alarm protocol (H26).
+export class SchedulerAlarm extends DurableObject<Env> {
+  private async loadState(): Promise<SchedulerAlarmState> {
+    const stored = await this.ctx.storage.get<SchedulerAlarmState>(SCHEDULER_STATE_KEY);
+    return stored ?? emptyAlarmState();
+  }
+
+  private async saveAndSyncAlarm(state: SchedulerAlarmState): Promise<number | null> {
+    await this.ctx.storage.put(SCHEDULER_STATE_KEY, state);
+    const nextAlarmMs = computeNextAlarmMs(state);
+    if (nextAlarmMs !== null) {
+      await this.ctx.storage.setAlarm(Math.max(Date.now(), nextAlarmMs));
+    } else {
+      await this.ctx.storage.deleteAlarm();
+    }
+    return nextAlarmMs;
+  }
+
+  async seed(floorSeq: number): Promise<{ next_pending_seq: number }> {
+    const next = seedNextPendingSeq(await this.loadState(), floorSeq);
+    await this.ctx.storage.put(SCHEDULER_STATE_KEY, next);
+    return { next_pending_seq: next.nextPendingSeq };
+  }
+
+  async preArm(wakeAtMs: number, holdMs?: number): Promise<{ pending_seq: number; alarm_gen: number; next_alarm_at_ms: number | null }> {
+    const current = await this.loadState();
+    const res = applyPreArm(current, wakeAtMs, Date.now(), holdMs);
+    const nextAlarmMs = await this.saveAndSyncAlarm(res.state);
+    return { pending_seq: res.pendingSeq, alarm_gen: res.alarmGen, next_alarm_at_ms: nextAlarmMs };
+  }
+
+  async resolve(pendingSeq: number, committed: boolean, wakeAtMs?: number | null): Promise<{ alarm_gen: number; next_alarm_at_ms: number | null }> {
+    const current = await this.loadState();
+    const res = applyResolve(current, pendingSeq, committed, wakeAtMs);
+    const nextAlarmMs = await this.saveAndSyncAlarm(res.state);
+    return { alarm_gen: res.alarmGen, next_alarm_at_ms: nextAlarmMs };
+  }
+
+  async status(): Promise<{
+    next_pending_seq: number;
+    alarm_gen: number;
+    armed_wake_at_ms: number | null;
+    pending_hold_count: number;
+    next_alarm_at_ms: number | null;
+  }> {
+    const state = await this.loadState();
+    return {
+      next_pending_seq: state.nextPendingSeq,
+      alarm_gen: state.alarmGen,
+      armed_wake_at_ms: state.armedWakeAtMs,
+      pending_hold_count: Object.keys(state.pendingHolds).length,
+      next_alarm_at_ms: computeNextAlarmMs(state),
+    };
+  }
+
+  private tickURL(): string {
+    const explicit = (this.env.SCHEDULER_TICK_URL ?? "").trim();
+    if (explicit) return explicit;
+    const addr = (this.env.GITSLICE_SERVER_ADDR ?? "api.gitslice.io:443").trim();
+    const host = addr.replace(/:443$/, "");
+    return `https://${host}/internal/scheduler-tick`;
+  }
+
+  override async alarm(): Promise<void> {
+    const nowMs = Date.now();
+    const initial = await this.loadState();
+    const { observedGen, payload } = snapshotForTick(initial, nowMs);
+    const body = JSON.stringify(payload);
+    const sig = await sign(this.env.DOORBELL_SECRET, "scheduler-tick", body);
+
+    let tickResp;
+    try {
+      const res = await fetch(this.tickURL(), {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-gitslice-scheduler-signature": sig,
+        },
+        body,
+      });
+      if (!res.ok) {
+        console.warn("scheduler tick failed", JSON.stringify({ status: res.status }));
+        await this.ctx.storage.setAlarm(Date.now() + DEFAULT_RETRY_BACKOFF_MS);
+        return;
+      }
+      tickResp = parseTickResponse(await res.json());
+      if (!tickResp) {
+        console.warn("scheduler tick returned invalid payload");
+        await this.ctx.storage.setAlarm(Date.now() + DEFAULT_RETRY_BACKOFF_MS);
+        return;
+      }
+    } catch (err) {
+      console.warn("scheduler tick network error", String(err));
+      await this.ctx.storage.setAlarm(Date.now() + DEFAULT_RETRY_BACKOFF_MS);
+      return;
+    }
+
+    // Re-read current state after await fetch() so concurrent /pending or /resolve
+    // mutations are preserved and CAS-reconciled against observedGen.
+    const latest = await this.loadState();
+    const reconciled = reconcileTickResponse(latest, observedGen, tickResp);
+    await this.saveAndSyncAlarm(reconciled.state);
+  }
+}
+
 function bearer(request: Request): string | null {
   const header = request.headers.get("authorization") ?? "";
   return header.startsWith("Bearer ") ? header.slice(7).trim() : null;
+}
+
+async function handleAlarmRequest(request: Request, env: Env, pathname: string): Promise<Response> {
+  const body = await request.text();
+  if (!(await verifyAlarm(env.DOORBELL_SECRET, body, request.headers.get("x-gitslice-doorbell-signature")))) {
+    return new Response("bad signature", { status: 401 });
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(body) as Record<string, unknown>;
+  } catch {
+    return new Response("invalid json", { status: 400 });
+  }
+  if (!validAlarmTimestamp(parsed.ts)) {
+    return new Response("stale or missing timestamp", { status: 400 });
+  }
+  const alarm = env.SCHEDULER_ALARM.get(env.SCHEDULER_ALARM.idFromName("default"));
+  if (pathname === "/alarm/pending") {
+    if (typeof parsed.wake_at_ms !== "number" || !Number.isFinite(parsed.wake_at_ms) || parsed.wake_at_ms <= 0) {
+      return new Response("invalid wake_at_ms", { status: 400 });
+    }
+    const holdMs = typeof parsed.hold_ms === "number" ? parsed.hold_ms : undefined;
+    return Response.json(await alarm.preArm(parsed.wake_at_ms, holdMs));
+  }
+  if (pathname === "/alarm/resolve") {
+    if (typeof parsed.pending_seq !== "number" || !Number.isInteger(parsed.pending_seq) || parsed.pending_seq <= 0) {
+      return new Response("invalid pending_seq", { status: 400 });
+    }
+    const committed = Boolean(parsed.committed);
+    const wakeAtMs = typeof parsed.wake_at_ms === "number" ? parsed.wake_at_ms : null;
+    return Response.json(await alarm.resolve(parsed.pending_seq, committed, wakeAtMs));
+  }
+  if (pathname === "/alarm/seed") {
+    if (typeof parsed.floor_seq !== "number" || !Number.isInteger(parsed.floor_seq) || parsed.floor_seq < 0) {
+      return new Response("invalid floor_seq", { status: 400 });
+    }
+    return Response.json(await alarm.seed(parsed.floor_seq));
+  }
+  if (pathname === "/alarm/status") {
+    return Response.json(await alarm.status());
+  }
+  return new Response("not found", { status: 404 });
 }
 
 export default {
@@ -182,6 +347,9 @@ export default {
       }
       const listening = await env.BELL.get(env.BELL.idFromName(ring.daemonId)).ring(ring.daemonId, ring.queued);
       return Response.json({ listening });
+    }
+    if (url.pathname.startsWith("/alarm/") && request.method === "POST") {
+      return handleAlarmRequest(request, env, url.pathname);
     }
     if (url.pathname === "/") return new Response("Gitslice CI doorbell\n");
     return new Response("not found", { status: 404 });

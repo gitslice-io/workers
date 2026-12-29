@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file proto/core/v1/slice.proto.
  */
 export const file_proto_core_v1_slice: GenFile = /*@__PURE__*/
-  fileDesc("Chlwcm90by9jb3JlL3YxL3NsaWNlLnByb3RvEhBnaXRzbGljZS5jb3JlLnYxIt8BCgNUYWcSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEgwKBG5hbWUYAiABKAkSEQoJY29tbWl0X2lkGAMgASgJEhoKEmRlZmluaXRpb25fdmVyc2lvbhgEIAEoAxIPCgdtZXNzYWdlGAUgASgJEhIKCmNyZWF0ZWRfYnkYBiABKAkSEgoKY3JlYXRlZF9hdBgHIAEoCRI3CgthdHRyaWJ1dGlvbhgIIAEoCzIiLmdpdHNsaWNlLmNvcmUudjEuQWN0b3JBdHRyaWJ1dGlvbiJvChBDcmVhdGVUYWdSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIMCgRuYW1lGAIgASgJEhEKCWNvbW1pdF9pZBgDIAEoCRIPCgdtZXNzYWdlGAQgASgJIjwKD0xpc3RUYWdzUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiNwoQTGlzdFRhZ3NSZXNwb25zZRIjCgR0YWdzGAEgAygLMhUuZ2l0c2xpY2UuY29yZS52MS5UYWcirgQKBVNsaWNlEgoKAmlkGAEgASgJEicKA3JlZhgCIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSNQoKZGVmaW5pdGlvbhgDIAEoCzIhLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VEZWZpbml0aW9uEhcKD2RlZmluaXRpb25faGFzaBgEIAEoCRIUCgxjaV9kYWVtb25faWQYBSABKAkSEAoIYXJjaGl2ZWQYBiABKAgSFAoMZm9ybWVyX25hbWVzGAcgAygJEhYKDmNpX2RhZW1vbl9uYW1lGAggASgJEhMKC2Rlc2NyaXB0aW9uGAkgASgJEhcKD21lcmdlX29uX3N1Ym1pdBgKIAEoCBISCgpjcmVhdGVkX2F0GAsgASgJEhgKEGxhc3RfYWN0aXZpdHlfYXQYDCABKAkSFQoNY2lfZGFlbW9uX2lkcxgNIAMoCRIXCg9jaV9kYWVtb25fbmFtZXMYDiADKAkSGAoQbWVyZ2VfcXVldWVfbW9kZRgPIAEoCRIhChRlc3RpbWF0ZWRfZmlsZV9jb3VudBgQIAEoA0gAiAEBEiIKFWVzdGltYXRlZF90b3RhbF9ieXRlcxgRIAEoA0gBiAEBEhIKCnRhcmdldF9yZWYYEiABKAkSFgoOaGVhZF9jb21taXRfaWQYEyABKAlCFwoVX2VzdGltYXRlZF9maWxlX2NvdW50QhgKFl9lc3RpbWF0ZWRfdG90YWxfYnl0ZXMiyAEKD1NsaWNlRGVmaW5pdGlvbhIQCghzbGljZV9pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgDEhYKDmluY2x1ZGVkX3BhdGhzGAMgAygJEhIKCnZpc2liaWxpdHkYBCABKAkSGgoScmVxdWlyZWRfYXBwcm92YWxzGAUgASgFEiAKGHJlcXVpcmVkX2h1bWFuX2FwcHJvdmFscxgHIAEoBRIRCglhcHByb3ZlcnMYCCABKAlKBAgGEAdSD3JlcXVpcmVkX2NoZWNrcyKQAgoWU2xpY2VEZWZpbml0aW9uVmVyc2lvbhIQCghzbGljZV9pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgDEhcKD2RlZmluaXRpb25faGFzaBgDIAEoCRISCgp2aXNpYmlsaXR5GAQgASgJEhYKDmluY2x1ZGVkX3BhdGhzGAUgAygJEhoKEnJlcXVpcmVkX2FwcHJvdmFscxgGIAEoBRISCgpjcmVhdGVkX2F0GAggASgJEhIKCmNyZWF0ZWRfYnkYCSABKAkSIAoYcmVxdWlyZWRfaHVtYW5fYXBwcm92YWxzGAogASgFEhEKCWFwcHJvdmVycxgLIAEoCUoECAcQCFIPcmVxdWlyZWRfY2hlY2tzIuYBChJDcmVhdGVTbGljZVJlcXVlc3QSJwoDcmVmGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIWCg5pbmNsdWRlZF9wYXRocxgCIAMoCRISCgp2aXNpYmlsaXR5GAMgASgJEhoKEnJlcXVpcmVkX2FwcHJvdmFscxgEIAEoBRITCgtkZXNjcmlwdGlvbhgGIAEoCRIgChhyZXF1aXJlZF9odW1hbl9hcHByb3ZhbHMYByABKAUSEQoJYXBwcm92ZXJzGAggASgJSgQIBRAGUg9yZXF1aXJlZF9jaGVja3MiPgoTUmVzb2x2ZVNsaWNlUmVxdWVzdBInCgNyZWYYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmIiMKD0dldFNsaWNlUmVxdWVzdBIQCghzbGljZV9pZBgBIAEoCSJvChFMaXN0U2xpY2VzUmVxdWVzdBIPCgdhY2NvdW50GAEgASgJEg4KBmN1cnNvchgCIAEoCRIRCglwYWdlX3NpemUYAyABKAUSGAoQaW5jbHVkZV9hcmNoaXZlZBgEIAEoCBIMCgRzb3J0GAUgASgJImgKEkxpc3RTbGljZXNSZXNwb25zZRInCgZzbGljZXMYASADKAsyFy5naXRzbGljZS5jb3JlLnYxLlNsaWNlEhMKC25leHRfY3Vyc29yGAIgASgJEhQKDGFjY291bnRfa2luZBgDIAEoCSJJCiJMaXN0U2xpY2VEZWZpbml0aW9uVmVyc2lvbnNSZXF1ZXN0EhAKCHNsaWNlX2lkGAEgASgJEhEKCXBhZ2Vfc2l6ZRgCIAEoBSJhCiNMaXN0U2xpY2VEZWZpbml0aW9uVmVyc2lvbnNSZXNwb25zZRI6Cgh2ZXJzaW9ucxgBIAMoCzIoLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VEZWZpbml0aW9uVmVyc2lvbiKJAQocVXBkYXRlU2xpY2VEZWZpbml0aW9uUmVxdWVzdBIQCghzbGljZV9pZBgBIAEoCRIgChhleHBlY3RlZF9kZWZpbml0aW9uX2hhc2gYAiABKAkSNQoKZGVmaW5pdGlvbhgDIAEoCzIhLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VEZWZpbml0aW9uInQKF1NldFNsaWNlQ0lEYWVtb25SZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIRCglkYWVtb25faWQYAiABKAkSCwoDYWRkGAMgASgIEg4KBnJlbW92ZRgEIAEoCCJfChVTZXRTbGljZVNlY3JldFJlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEgwKBG5hbWUYAiABKAkSDQoFdmFsdWUYAyABKAkiUwoYRGVsZXRlU2xpY2VTZWNyZXRSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIMCgRuYW1lGAIgASgJIkQKF0xpc3RTbGljZVNlY3JldHNSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZiJZChhMaXN0U2xpY2VTZWNyZXRzUmVzcG9uc2USDQoFbmFtZXMYASADKAkSLgoHc2VjcmV0cxgCIAMoCzIdLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VTZWNyZXQiggEKC1NsaWNlU2VjcmV0EgwKBG5hbWUYASABKAkSEQoJc2VjcmV0X2lkGAIgASgJEhIKCmFsbF9zbGljZXMYAyABKAgSLwoLc2hhcmVkX3dpdGgYBCADKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEg0KBXBhdGhzGAUgAygJIiYKEkRlbGV0ZVNsaWNlUmVxdWVzdBIQCghzbGljZV9pZBgBIAEoCSI9ChNEZWxldGVTbGljZVJlc3BvbnNlEhAKCHNsaWNlX2lkGAEgASgJEhQKDGhpc3Rvcnlfa2VwdBgCIAEoCCJRChJSZW5hbWVTbGljZVJlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhAKCG5ld19uYW1lGAIgASgJIlYKF1NldFNsaWNlQXJjaGl2ZWRSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIQCghhcmNoaXZlZBgCIAEoCCK4BQoOU2xpY2VHaXRNaXJyb3ISKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEgsKA3VybBgCIAEoCRIOCgZicmFuY2gYAyABKAkSEAoIdXNlcm5hbWUYBCABKAkSFAoMdG9rZW5fc2VjcmV0GAUgASgJEgwKBHJvb3QYBiABKAkSDwoHcGVuZGluZxgHIAEoCBIXCg9sYXN0X2F0dGVtcHRfYXQYCCABKAkSFgoObGFzdF9wdXNoZWRfYXQYCSABKAkSGgoSbGFzdF9wdXNoZWRfY29tbWl0GAogASgJEiEKGWxhc3RfcHVzaGVkX25hdGl2ZV9jb21taXQYCyABKAkSEgoKbGFzdF9lcnJvchgMIAEoCRIXCg9uZXh0X2F0dGVtcHRfYXQYDSABKAkSEAoIZmFpbHVyZXMYDiABKAUSEgoKY3JlYXRlZF9ieRgPIAEoCRISCgp1cGRhdGVkX2F0GBAgASgJEhkKEW1pcnJvcl9jaGFuZ2VzZXRzGBEgASgIEhwKFGNoYW5nZXNldF9yZWZfcHJlZml4GBIgASgJEkoKEWNoYW5nZXNldF9taXJyb3JzGBMgAygLMi8uZ2l0c2xpY2UuY29yZS52MS5TbGljZUdpdE1pcnJvckNoYW5nZXNldFN0YXR1cxIMCgRtb2RlGBQgASgJEhYKDndlYmhvb2tfc2VjcmV0GBUgASgJEh0KFXBvbGxfaW50ZXJ2YWxfc2Vjb25kcxgWIAEoBRIUCgx3ZWJob29rX3BhdGgYFyABKAkSGgoSb3Blbl9wdWxsX3JlcXVlc3RzGBggASgIEhMKC3ByX2lkZW50aXR5GBkgASgJEh0KFXJlcXVpcmVfdXNlcl9pZGVudGl0eRgaIAEoCBIQCghkaXZlcmdlZBgbIAEoCCKeAgodU2xpY2VHaXRNaXJyb3JDaGFuZ2VzZXRTdGF0dXMSFAoMY2hhbmdlc2V0X2lkGAEgASgJEg4KBmFjdGlvbhgCIAEoCRILCgNyZWYYAyABKAkSDwoHcGVuZGluZxgEIAEoCBIUCgxsYXN0X2dpdF9zaGEYBSABKAkSEgoKbGFzdF9lcnJvchgGIAEoCRIQCghmYWlsdXJlcxgHIAEoBRIXCg9uZXh0X2F0dGVtcHRfYXQYCCABKAkSEgoKdXBkYXRlZF9hdBgJIAEoCRIRCglwcl9udW1iZXIYCiABKAUSDgoGcHJfdXJsGAsgASgJEhAKCHByX3N0YXRlGAwgASgJEhsKE3ByX21lcmdlX2NvbW1pdF9zaGEYDSABKAkiRQoYR2V0U2xpY2VHaXRNaXJyb3JSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZiLYAgoYU2V0U2xpY2VHaXRNaXJyb3JSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhILCgN1cmwYAiABKAkSDgoGYnJhbmNoGAMgASgJEhAKCHVzZXJuYW1lGAQgASgJEhQKDHRva2VuX3NlY3JldBgFIAEoCRIZChFtaXJyb3JfY2hhbmdlc2V0cxgGIAEoCBIcChRjaGFuZ2VzZXRfcmVmX3ByZWZpeBgHIAEoCRIMCgRtb2RlGAggASgJEhYKDndlYmhvb2tfc2VjcmV0GAkgASgJEh0KFXBvbGxfaW50ZXJ2YWxfc2Vjb25kcxgKIAEoBRIaChJvcGVuX3B1bGxfcmVxdWVzdHMYCyABKAgSEwoLcHJfaWRlbnRpdHkYDCABKAkSHQoVcmVxdWlyZV91c2VyX2lkZW50aXR5GA0gASgIIkgKG0RlbGV0ZVNsaWNlR2l0TWlycm9yUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiRgoZUHVzaFNsaWNlR2l0TWlycm9yUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYibgoeUmVjb25jaWxlU2xpY2VHaXRNaXJyb3JSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhINCgVhcHBseRgCIAEoCBISCgpwcmV2aWV3X2lkGAMgASgJIsIBCh9SZWNvbmNpbGVTbGljZUdpdE1pcnJvclJlc3BvbnNlEhMKC3JlbW90ZV9oZWFkGAEgASgJEhUKDW5hdGl2ZV9jb21taXQYAiABKAkSFgoOcmVtb3RlX2NvbW1pdHMYAyABKAUSEwoLdHJlZXNfbWF0Y2gYBCABKAgSEgoKcHJldmlld19pZBgFIAEoCRIVCg1tYXJrZXJfY29tbWl0GAYgASgJEgsKA3VybBgHIAEoCRIOCgZicmFuY2gYCCABKAkiWgocU2V0U2xpY2VNZXJnZU9uU3VibWl0UmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDwoHZW5hYmxlZBgCIAEoCCJYCh1TZXRTbGljZU1lcmdlUXVldWVNb2RlUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDAoEbW9kZRgCIAEoCSJcChpTZXRTbGljZURlc2NyaXB0aW9uUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEwoLZGVzY3JpcHRpb24YAiABKAkiiwEKC1NsaWNlTWVtYmVyEhAKCHVzZXJuYW1lGAEgASgJEhIKCnN1YmplY3RfaWQYAiABKAkSDAoEcm9sZRgDIAEoCRIUCgxkaXNwbGF5X25hbWUYBCABKAkSDAoEa2luZBgFIAEoCRIQCghhZGRlZF9ieRgGIAEoCRISCgpjcmVhdGVkX2F0GAcgASgJIp0BChBTbGljZUdyb3VwTWVtYmVyEhAKCGdyb3VwX2lkGAEgASgJEg8KB2FjY291bnQYAiABKAkSDAoEbmFtZRgDIAEoCRIOCgZoYW5kbGUYBCABKAkSDAoEcm9sZRgFIAEoCRIQCghhZGRlZF9ieRgGIAEoCRISCgpjcmVhdGVkX2F0GAcgASgJEhQKDG1lbWJlcl9jb3VudBgIIAEoBSJEChdMaXN0U2xpY2VNZW1iZXJzUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYisAEKGExpc3RTbGljZU1lbWJlcnNSZXNwb25zZRIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSLgoHbWVtYmVycxgCIAMoCzIdLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VNZW1iZXISOQoNZ3JvdXBfbWVtYmVycxgDIAMoCzIiLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VHcm91cE1lbWJlciJiChVTZXRTbGljZU1lbWJlclJlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhAKCHVzZXJuYW1lGAIgASgJEgwKBHJvbGUYAyABKAkiVwoYUmVtb3ZlU2xpY2VNZW1iZXJSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIQCgh1c2VybmFtZRgCIAEoCSIZChdMaXN0U2hhcmVkU2xpY2VzUmVxdWVzdCJDCgtTaGFyZWRTbGljZRImCgVzbGljZRgBIAEoCzIXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USDAoEcm9sZRgCIAEoCSJJChhMaXN0U2hhcmVkU2xpY2VzUmVzcG9uc2USLQoGc2xpY2VzGAEgAygLMh0uZ2l0c2xpY2UuY29yZS52MS5TaGFyZWRTbGljZSItChpHZXRBY2NvdW50Q0lEYWVtb25zUmVxdWVzdBIPCgdhY2NvdW50GAEgASgJIlwKGVNldEFjY291bnRDSURhZW1vblJlcXVlc3QSDwoHYWNjb3VudBgBIAEoCRIRCglkYWVtb25faWQYAiABKAkSCwoDYWRkGAMgASgIEg4KBnJlbW92ZRgEIAEoCCJVChhBY2NvdW50Q0lEYWVtb25zUmVzcG9uc2USDwoHYWNjb3VudBgBIAEoCRISCgpkYWVtb25faWRzGAIgAygJEhQKDGRhZW1vbl9uYW1lcxgDIAMoCTLtFQoMU2xpY2VTZXJ2aWNlEkwKC0NyZWF0ZVNsaWNlEiQuZ2l0c2xpY2UuY29yZS52MS5DcmVhdGVTbGljZVJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLlNsaWNlEk4KDFJlc29sdmVTbGljZRIlLmdpdHNsaWNlLmNvcmUudjEuUmVzb2x2ZVNsaWNlUmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USRgoIR2V0U2xpY2USIS5naXRzbGljZS5jb3JlLnYxLkdldFNsaWNlUmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USVwoKTGlzdFNsaWNlcxIjLmdpdHNsaWNlLmNvcmUudjEuTGlzdFNsaWNlc1JlcXVlc3QaJC5naXRzbGljZS5jb3JlLnYxLkxpc3RTbGljZXNSZXNwb25zZRKKAQobTGlzdFNsaWNlRGVmaW5pdGlvblZlcnNpb25zEjQuZ2l0c2xpY2UuY29yZS52MS5MaXN0U2xpY2VEZWZpbml0aW9uVmVyc2lvbnNSZXF1ZXN0GjUuZ2l0c2xpY2UuY29yZS52MS5MaXN0U2xpY2VEZWZpbml0aW9uVmVyc2lvbnNSZXNwb25zZRJqChVVcGRhdGVTbGljZURlZmluaXRpb24SLi5naXRzbGljZS5jb3JlLnYxLlVwZGF0ZVNsaWNlRGVmaW5pdGlvblJlcXVlc3QaIS5naXRzbGljZS5jb3JlLnYxLlNsaWNlRGVmaW5pdGlvbhJWChBTZXRTbGljZUNJRGFlbW9uEikuZ2l0c2xpY2UuY29yZS52MS5TZXRTbGljZUNJRGFlbW9uUmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USbwoTR2V0QWNjb3VudENJRGFlbW9ucxIsLmdpdHNsaWNlLmNvcmUudjEuR2V0QWNjb3VudENJRGFlbW9uc1JlcXVlc3QaKi5naXRzbGljZS5jb3JlLnYxLkFjY291bnRDSURhZW1vbnNSZXNwb25zZRJtChJTZXRBY2NvdW50Q0lEYWVtb24SKy5naXRzbGljZS5jb3JlLnYxLlNldEFjY291bnRDSURhZW1vblJlcXVlc3QaKi5naXRzbGljZS5jb3JlLnYxLkFjY291bnRDSURhZW1vbnNSZXNwb25zZRJSCg5TZXRTbGljZVNlY3JldBInLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VTZWNyZXRSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5FbXB0eRJYChFEZWxldGVTbGljZVNlY3JldBIqLmdpdHNsaWNlLmNvcmUudjEuRGVsZXRlU2xpY2VTZWNyZXRSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5FbXB0eRJpChBMaXN0U2xpY2VTZWNyZXRzEikuZ2l0c2xpY2UuY29yZS52MS5MaXN0U2xpY2VTZWNyZXRzUmVxdWVzdBoqLmdpdHNsaWNlLmNvcmUudjEuTGlzdFNsaWNlU2VjcmV0c1Jlc3BvbnNlEloKC0RlbGV0ZVNsaWNlEiQuZ2l0c2xpY2UuY29yZS52MS5EZWxldGVTbGljZVJlcXVlc3QaJS5naXRzbGljZS5jb3JlLnYxLkRlbGV0ZVNsaWNlUmVzcG9uc2USTAoLUmVuYW1lU2xpY2USJC5naXRzbGljZS5jb3JlLnYxLlJlbmFtZVNsaWNlUmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USVgoQU2V0U2xpY2VBcmNoaXZlZBIpLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VBcmNoaXZlZFJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLlNsaWNlElwKE1NldFNsaWNlRGVzY3JpcHRpb24SLC5naXRzbGljZS5jb3JlLnYxLlNldFNsaWNlRGVzY3JpcHRpb25SZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5TbGljZRJgChVTZXRTbGljZU1lcmdlT25TdWJtaXQSLi5naXRzbGljZS5jb3JlLnYxLlNldFNsaWNlTWVyZ2VPblN1Ym1pdFJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLlNsaWNlEmIKFlNldFNsaWNlTWVyZ2VRdWV1ZU1vZGUSLy5naXRzbGljZS5jb3JlLnYxLlNldFNsaWNlTWVyZ2VRdWV1ZU1vZGVSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5TbGljZRJhChFHZXRTbGljZUdpdE1pcnJvchIqLmdpdHNsaWNlLmNvcmUudjEuR2V0U2xpY2VHaXRNaXJyb3JSZXF1ZXN0GiAuZ2l0c2xpY2UuY29yZS52MS5TbGljZUdpdE1pcnJvchJhChFTZXRTbGljZUdpdE1pcnJvchIqLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VHaXRNaXJyb3JSZXF1ZXN0GiAuZ2l0c2xpY2UuY29yZS52MS5TbGljZUdpdE1pcnJvchJeChREZWxldGVTbGljZUdpdE1pcnJvchItLmdpdHNsaWNlLmNvcmUudjEuRGVsZXRlU2xpY2VHaXRNaXJyb3JSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5FbXB0eRJjChJQdXNoU2xpY2VHaXRNaXJyb3ISKy5naXRzbGljZS5jb3JlLnYxLlB1c2hTbGljZUdpdE1pcnJvclJlcXVlc3QaIC5naXRzbGljZS5jb3JlLnYxLlNsaWNlR2l0TWlycm9yEn4KF1JlY29uY2lsZVNsaWNlR2l0TWlycm9yEjAuZ2l0c2xpY2UuY29yZS52MS5SZWNvbmNpbGVTbGljZUdpdE1pcnJvclJlcXVlc3QaMS5naXRzbGljZS5jb3JlLnYxLlJlY29uY2lsZVNsaWNlR2l0TWlycm9yUmVzcG9uc2USRgoJQ3JlYXRlVGFnEiIuZ2l0c2xpY2UuY29yZS52MS5DcmVhdGVUYWdSZXF1ZXN0GhUuZ2l0c2xpY2UuY29yZS52MS5UYWcSUQoITGlzdFRhZ3MSIS5naXRzbGljZS5jb3JlLnYxLkxpc3RUYWdzUmVxdWVzdBoiLmdpdHNsaWNlLmNvcmUudjEuTGlzdFRhZ3NSZXNwb25zZRJpChBMaXN0U2xpY2VNZW1iZXJzEikuZ2l0c2xpY2UuY29yZS52MS5MaXN0U2xpY2VNZW1iZXJzUmVxdWVzdBoqLmdpdHNsaWNlLmNvcmUudjEuTGlzdFNsaWNlTWVtYmVyc1Jlc3BvbnNlElgKDlNldFNsaWNlTWVtYmVyEicuZ2l0c2xpY2UuY29yZS52MS5TZXRTbGljZU1lbWJlclJlcXVlc3QaHS5naXRzbGljZS5jb3JlLnYxLlNsaWNlTWVtYmVyElgKEVJlbW92ZVNsaWNlTWVtYmVyEiouZ2l0c2xpY2UuY29yZS52MS5SZW1vdmVTbGljZU1lbWJlclJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLkVtcHR5EmkKEExpc3RTaGFyZWRTbGljZXMSKS5naXRzbGljZS5jb3JlLnYxLkxpc3RTaGFyZWRTbGljZXNSZXF1ZXN0GiouZ2l0c2xpY2UuY29yZS52MS5MaXN0U2hhcmVkU2xpY2VzUmVzcG9uc2VCK1opZ2l0c2xpY2UuaW8vZ2l0c2xpY2UvcHJvdG8vY29yZS92MTtjb3JldjFiBnByb3RvMw", [file_proto_core_v1_common]);
+  fileDesc("Chlwcm90by9jb3JlL3YxL3NsaWNlLnByb3RvEhBnaXRzbGljZS5jb3JlLnYxIt8BCgNUYWcSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEgwKBG5hbWUYAiABKAkSEQoJY29tbWl0X2lkGAMgASgJEhoKEmRlZmluaXRpb25fdmVyc2lvbhgEIAEoAxIPCgdtZXNzYWdlGAUgASgJEhIKCmNyZWF0ZWRfYnkYBiABKAkSEgoKY3JlYXRlZF9hdBgHIAEoCRI3CgthdHRyaWJ1dGlvbhgIIAEoCzIiLmdpdHNsaWNlLmNvcmUudjEuQWN0b3JBdHRyaWJ1dGlvbiJvChBDcmVhdGVUYWdSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIMCgRuYW1lGAIgASgJEhEKCWNvbW1pdF9pZBgDIAEoCRIPCgdtZXNzYWdlGAQgASgJIjwKD0xpc3RUYWdzUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiNwoQTGlzdFRhZ3NSZXNwb25zZRIjCgR0YWdzGAEgAygLMhUuZ2l0c2xpY2UuY29yZS52MS5UYWcipAQKBVNsaWNlEgoKAmlkGAEgASgJEicKA3JlZhgCIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSNQoKZGVmaW5pdGlvbhgDIAEoCzIhLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VEZWZpbml0aW9uEhcKD2RlZmluaXRpb25faGFzaBgEIAEoCRIQCghhcmNoaXZlZBgGIAEoCBIUCgxmb3JtZXJfbmFtZXMYByADKAkSEwoLZGVzY3JpcHRpb24YCSABKAkSFwoPbWVyZ2Vfb25fc3VibWl0GAogASgIEhIKCmNyZWF0ZWRfYXQYCyABKAkSGAoQbGFzdF9hY3Rpdml0eV9hdBgMIAEoCRISCgpydW5uZXJfaWRzGA0gAygJEhQKDHJ1bm5lcl9uYW1lcxgOIAMoCRIYChBtZXJnZV9xdWV1ZV9tb2RlGA8gASgJEiEKFGVzdGltYXRlZF9maWxlX2NvdW50GBAgASgDSACIAQESIgoVZXN0aW1hdGVkX3RvdGFsX2J5dGVzGBEgASgDSAGIAQESEgoKdGFyZ2V0X3JlZhgSIAEoCRIWCg5oZWFkX2NvbW1pdF9pZBgTIAEoCUIXChVfZXN0aW1hdGVkX2ZpbGVfY291bnRCGAoWX2VzdGltYXRlZF90b3RhbF9ieXRlc0oECAUQBkoECAgQCVIMY2lfZGFlbW9uX2lkUg5jaV9kYWVtb25fbmFtZSLIAQoPU2xpY2VEZWZpbml0aW9uEhAKCHNsaWNlX2lkGAEgASgJEg8KB3ZlcnNpb24YAiABKAMSFgoOaW5jbHVkZWRfcGF0aHMYAyADKAkSEgoKdmlzaWJpbGl0eRgEIAEoCRIaChJyZXF1aXJlZF9hcHByb3ZhbHMYBSABKAUSIAoYcmVxdWlyZWRfaHVtYW5fYXBwcm92YWxzGAcgASgFEhEKCWFwcHJvdmVycxgIIAEoCUoECAYQB1IPcmVxdWlyZWRfY2hlY2tzIpACChZTbGljZURlZmluaXRpb25WZXJzaW9uEhAKCHNsaWNlX2lkGAEgASgJEg8KB3ZlcnNpb24YAiABKAMSFwoPZGVmaW5pdGlvbl9oYXNoGAMgASgJEhIKCnZpc2liaWxpdHkYBCABKAkSFgoOaW5jbHVkZWRfcGF0aHMYBSADKAkSGgoScmVxdWlyZWRfYXBwcm92YWxzGAYgASgFEhIKCmNyZWF0ZWRfYXQYCCABKAkSEgoKY3JlYXRlZF9ieRgJIAEoCRIgChhyZXF1aXJlZF9odW1hbl9hcHByb3ZhbHMYCiABKAUSEQoJYXBwcm92ZXJzGAsgASgJSgQIBxAIUg9yZXF1aXJlZF9jaGVja3Mi5gEKEkNyZWF0ZVNsaWNlUmVxdWVzdBInCgNyZWYYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhYKDmluY2x1ZGVkX3BhdGhzGAIgAygJEhIKCnZpc2liaWxpdHkYAyABKAkSGgoScmVxdWlyZWRfYXBwcm92YWxzGAQgASgFEhMKC2Rlc2NyaXB0aW9uGAYgASgJEiAKGHJlcXVpcmVkX2h1bWFuX2FwcHJvdmFscxgHIAEoBRIRCglhcHByb3ZlcnMYCCABKAlKBAgFEAZSD3JlcXVpcmVkX2NoZWNrcyI+ChNSZXNvbHZlU2xpY2VSZXF1ZXN0EicKA3JlZhgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiIwoPR2V0U2xpY2VSZXF1ZXN0EhAKCHNsaWNlX2lkGAEgASgJIm8KEUxpc3RTbGljZXNSZXF1ZXN0Eg8KB2FjY291bnQYASABKAkSDgoGY3Vyc29yGAIgASgJEhEKCXBhZ2Vfc2l6ZRgDIAEoBRIYChBpbmNsdWRlX2FyY2hpdmVkGAQgASgIEgwKBHNvcnQYBSABKAkiaAoSTGlzdFNsaWNlc1Jlc3BvbnNlEicKBnNsaWNlcxgBIAMoCzIXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USEwoLbmV4dF9jdXJzb3IYAiABKAkSFAoMYWNjb3VudF9raW5kGAMgASgJIkkKIkxpc3RTbGljZURlZmluaXRpb25WZXJzaW9uc1JlcXVlc3QSEAoIc2xpY2VfaWQYASABKAkSEQoJcGFnZV9zaXplGAIgASgFImEKI0xpc3RTbGljZURlZmluaXRpb25WZXJzaW9uc1Jlc3BvbnNlEjoKCHZlcnNpb25zGAEgAygLMiguZ2l0c2xpY2UuY29yZS52MS5TbGljZURlZmluaXRpb25WZXJzaW9uIokBChxVcGRhdGVTbGljZURlZmluaXRpb25SZXF1ZXN0EhAKCHNsaWNlX2lkGAEgASgJEiAKGGV4cGVjdGVkX2RlZmluaXRpb25faGFzaBgCIAEoCRI1CgpkZWZpbml0aW9uGAMgASgLMiEuZ2l0c2xpY2UuY29yZS52MS5TbGljZURlZmluaXRpb24iXwoVU2V0U2xpY2VTZWNyZXRSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIMCgRuYW1lGAIgASgJEg0KBXZhbHVlGAMgASgJIlMKGERlbGV0ZVNsaWNlU2VjcmV0UmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDAoEbmFtZRgCIAEoCSJEChdMaXN0U2xpY2VTZWNyZXRzUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiWQoYTGlzdFNsaWNlU2VjcmV0c1Jlc3BvbnNlEg0KBW5hbWVzGAEgAygJEi4KB3NlY3JldHMYAiADKAsyHS5naXRzbGljZS5jb3JlLnYxLlNsaWNlU2VjcmV0IoIBCgtTbGljZVNlY3JldBIMCgRuYW1lGAEgASgJEhEKCXNlY3JldF9pZBgCIAEoCRISCgphbGxfc2xpY2VzGAMgASgIEi8KC3NoYXJlZF93aXRoGAQgAygLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhINCgVwYXRocxgFIAMoCSImChJEZWxldGVTbGljZVJlcXVlc3QSEAoIc2xpY2VfaWQYASABKAkiPQoTRGVsZXRlU2xpY2VSZXNwb25zZRIQCghzbGljZV9pZBgBIAEoCRIUCgxoaXN0b3J5X2tlcHQYAiABKAgiUQoSUmVuYW1lU2xpY2VSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIQCghuZXdfbmFtZRgCIAEoCSJWChdTZXRTbGljZUFyY2hpdmVkUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEAoIYXJjaGl2ZWQYAiABKAgi4QUKDlNsaWNlR2l0TWlycm9yEikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhILCgN1cmwYAiABKAkSDgoGYnJhbmNoGAMgASgJEhAKCHVzZXJuYW1lGAQgASgJEhQKDHRva2VuX3NlY3JldBgFIAEoCRIMCgRyb290GAYgASgJEg8KB3BlbmRpbmcYByABKAgSFwoPbGFzdF9hdHRlbXB0X2F0GAggASgJEhYKDmxhc3RfcHVzaGVkX2F0GAkgASgJEhoKEmxhc3RfcHVzaGVkX2NvbW1pdBgKIAEoCRIhChlsYXN0X3B1c2hlZF9uYXRpdmVfY29tbWl0GAsgASgJEhIKCmxhc3RfZXJyb3IYDCABKAkSFwoPbmV4dF9hdHRlbXB0X2F0GA0gASgJEhAKCGZhaWx1cmVzGA4gASgFEhIKCmNyZWF0ZWRfYnkYDyABKAkSEgoKdXBkYXRlZF9hdBgQIAEoCRIZChFtaXJyb3JfY2hhbmdlc2V0cxgRIAEoCBIcChRjaGFuZ2VzZXRfcmVmX3ByZWZpeBgSIAEoCRJKChFjaGFuZ2VzZXRfbWlycm9ycxgTIAMoCzIvLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VHaXRNaXJyb3JDaGFuZ2VzZXRTdGF0dXMSDAoEbW9kZRgUIAEoCRIWCg53ZWJob29rX3NlY3JldBgVIAEoCRIdChVwb2xsX2ludGVydmFsX3NlY29uZHMYFiABKAUSFAoMd2ViaG9va19wYXRoGBcgASgJEhoKEm9wZW5fcHVsbF9yZXF1ZXN0cxgYIAEoCBITCgtwcl9pZGVudGl0eRgZIAEoCRIdChVyZXF1aXJlX3VzZXJfaWRlbnRpdHkYGiABKAgSEAoIZGl2ZXJnZWQYGyABKAgSDgoGcGF1c2VkGBwgASgIEhcKD2FsZXJ0X2Rpc21pc3NlZBgdIAEoCCKeAgodU2xpY2VHaXRNaXJyb3JDaGFuZ2VzZXRTdGF0dXMSFAoMY2hhbmdlc2V0X2lkGAEgASgJEg4KBmFjdGlvbhgCIAEoCRILCgNyZWYYAyABKAkSDwoHcGVuZGluZxgEIAEoCBIUCgxsYXN0X2dpdF9zaGEYBSABKAkSEgoKbGFzdF9lcnJvchgGIAEoCRIQCghmYWlsdXJlcxgHIAEoBRIXCg9uZXh0X2F0dGVtcHRfYXQYCCABKAkSEgoKdXBkYXRlZF9hdBgJIAEoCRIRCglwcl9udW1iZXIYCiABKAUSDgoGcHJfdXJsGAsgASgJEhAKCHByX3N0YXRlGAwgASgJEhsKE3ByX21lcmdlX2NvbW1pdF9zaGEYDSABKAkiRQoYR2V0U2xpY2VHaXRNaXJyb3JSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZiLYAgoYU2V0U2xpY2VHaXRNaXJyb3JSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhILCgN1cmwYAiABKAkSDgoGYnJhbmNoGAMgASgJEhAKCHVzZXJuYW1lGAQgASgJEhQKDHRva2VuX3NlY3JldBgFIAEoCRIZChFtaXJyb3JfY2hhbmdlc2V0cxgGIAEoCBIcChRjaGFuZ2VzZXRfcmVmX3ByZWZpeBgHIAEoCRIMCgRtb2RlGAggASgJEhYKDndlYmhvb2tfc2VjcmV0GAkgASgJEh0KFXBvbGxfaW50ZXJ2YWxfc2Vjb25kcxgKIAEoBRIaChJvcGVuX3B1bGxfcmVxdWVzdHMYCyABKAgSEwoLcHJfaWRlbnRpdHkYDCABKAkSHQoVcmVxdWlyZV91c2VyX2lkZW50aXR5GA0gASgIIkgKG0RlbGV0ZVNsaWNlR2l0TWlycm9yUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYiRgoZUHVzaFNsaWNlR2l0TWlycm9yUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYifAoeUmVjb25jaWxlU2xpY2VHaXRNaXJyb3JSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhINCgVhcHBseRgCIAEoCBISCgpwcmV2aWV3X2lkGAMgASgJEgwKBG1vZGUYBCABKAkiiwIKH1JlY29uY2lsZVNsaWNlR2l0TWlycm9yUmVzcG9uc2USEwoLcmVtb3RlX2hlYWQYASABKAkSFQoNbmF0aXZlX2NvbW1pdBgCIAEoCRIWCg5yZW1vdGVfY29tbWl0cxgDIAEoBRITCgt0cmVlc19tYXRjaBgEIAEoCBISCgpwcmV2aWV3X2lkGAUgASgJEhUKDW1hcmtlcl9jb21taXQYBiABKAkSCwoDdXJsGAcgASgJEg4KBmJyYW5jaBgIIAEoCRINCgVzdGF0ZRgJIAEoCRIaChJsYXN0X3B1c2hlZF9jb21taXQYCiABKAkSHAoUb3ZlcndyaXRlX3ByZXZpZXdfaWQYCyABKAkiWwoeU2V0U2xpY2VHaXRNaXJyb3JQYXVzZWRSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIOCgZwYXVzZWQYAiABKAgiTgohRGlzbWlzc1NsaWNlR2l0TWlycm9yQWxlcnRSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZiJaChxTZXRTbGljZU1lcmdlT25TdWJtaXRSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIPCgdlbmFibGVkGAIgASgIIlgKHVNldFNsaWNlTWVyZ2VRdWV1ZU1vZGVSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIMCgRtb2RlGAIgASgJIlwKGlNldFNsaWNlRGVzY3JpcHRpb25SZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhITCgtkZXNjcmlwdGlvbhgCIAEoCSKLAQoLU2xpY2VNZW1iZXISEAoIdXNlcm5hbWUYASABKAkSEgoKc3ViamVjdF9pZBgCIAEoCRIMCgRyb2xlGAMgASgJEhQKDGRpc3BsYXlfbmFtZRgEIAEoCRIMCgRraW5kGAUgASgJEhAKCGFkZGVkX2J5GAYgASgJEhIKCmNyZWF0ZWRfYXQYByABKAkinQEKEFNsaWNlR3JvdXBNZW1iZXISEAoIZ3JvdXBfaWQYASABKAkSDwoHYWNjb3VudBgCIAEoCRIMCgRuYW1lGAMgASgJEg4KBmhhbmRsZRgEIAEoCRIMCgRyb2xlGAUgASgJEhAKCGFkZGVkX2J5GAYgASgJEhIKCmNyZWF0ZWRfYXQYByABKAkSFAoMbWVtYmVyX2NvdW50GAggASgFIkQKF0xpc3RTbGljZU1lbWJlcnNSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZiKwAQoYTGlzdFNsaWNlTWVtYmVyc1Jlc3BvbnNlEikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIuCgdtZW1iZXJzGAIgAygLMh0uZ2l0c2xpY2UuY29yZS52MS5TbGljZU1lbWJlchI5Cg1ncm91cF9tZW1iZXJzGAMgAygLMiIuZ2l0c2xpY2UuY29yZS52MS5TbGljZUdyb3VwTWVtYmVyImIKFVNldFNsaWNlTWVtYmVyUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEAoIdXNlcm5hbWUYAiABKAkSDAoEcm9sZRgDIAEoCSJXChhSZW1vdmVTbGljZU1lbWJlclJlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhAKCHVzZXJuYW1lGAIgASgJIhkKF0xpc3RTaGFyZWRTbGljZXNSZXF1ZXN0IkMKC1NoYXJlZFNsaWNlEiYKBXNsaWNlGAEgASgLMhcuZ2l0c2xpY2UuY29yZS52MS5TbGljZRIMCgRyb2xlGAIgASgJIkkKGExpc3RTaGFyZWRTbGljZXNSZXNwb25zZRItCgZzbGljZXMYASADKAsyHS5naXRzbGljZS5jb3JlLnYxLlNoYXJlZFNsaWNlMpkVCgxTbGljZVNlcnZpY2USTAoLQ3JlYXRlU2xpY2USJC5naXRzbGljZS5jb3JlLnYxLkNyZWF0ZVNsaWNlUmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USTgoMUmVzb2x2ZVNsaWNlEiUuZ2l0c2xpY2UuY29yZS52MS5SZXNvbHZlU2xpY2VSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5TbGljZRJGCghHZXRTbGljZRIhLmdpdHNsaWNlLmNvcmUudjEuR2V0U2xpY2VSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5TbGljZRJXCgpMaXN0U2xpY2VzEiMuZ2l0c2xpY2UuY29yZS52MS5MaXN0U2xpY2VzUmVxdWVzdBokLmdpdHNsaWNlLmNvcmUudjEuTGlzdFNsaWNlc1Jlc3BvbnNlEooBChtMaXN0U2xpY2VEZWZpbml0aW9uVmVyc2lvbnMSNC5naXRzbGljZS5jb3JlLnYxLkxpc3RTbGljZURlZmluaXRpb25WZXJzaW9uc1JlcXVlc3QaNS5naXRzbGljZS5jb3JlLnYxLkxpc3RTbGljZURlZmluaXRpb25WZXJzaW9uc1Jlc3BvbnNlEmoKFVVwZGF0ZVNsaWNlRGVmaW5pdGlvbhIuLmdpdHNsaWNlLmNvcmUudjEuVXBkYXRlU2xpY2VEZWZpbml0aW9uUmVxdWVzdBohLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VEZWZpbml0aW9uElIKDlNldFNsaWNlU2VjcmV0EicuZ2l0c2xpY2UuY29yZS52MS5TZXRTbGljZVNlY3JldFJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLkVtcHR5ElgKEURlbGV0ZVNsaWNlU2VjcmV0EiouZ2l0c2xpY2UuY29yZS52MS5EZWxldGVTbGljZVNlY3JldFJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLkVtcHR5EmkKEExpc3RTbGljZVNlY3JldHMSKS5naXRzbGljZS5jb3JlLnYxLkxpc3RTbGljZVNlY3JldHNSZXF1ZXN0GiouZ2l0c2xpY2UuY29yZS52MS5MaXN0U2xpY2VTZWNyZXRzUmVzcG9uc2USWgoLRGVsZXRlU2xpY2USJC5naXRzbGljZS5jb3JlLnYxLkRlbGV0ZVNsaWNlUmVxdWVzdBolLmdpdHNsaWNlLmNvcmUudjEuRGVsZXRlU2xpY2VSZXNwb25zZRJMCgtSZW5hbWVTbGljZRIkLmdpdHNsaWNlLmNvcmUudjEuUmVuYW1lU2xpY2VSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5TbGljZRJWChBTZXRTbGljZUFyY2hpdmVkEikuZ2l0c2xpY2UuY29yZS52MS5TZXRTbGljZUFyY2hpdmVkUmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USXAoTU2V0U2xpY2VEZXNjcmlwdGlvbhIsLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VEZXNjcmlwdGlvblJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLlNsaWNlEmAKFVNldFNsaWNlTWVyZ2VPblN1Ym1pdBIuLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VNZXJnZU9uU3VibWl0UmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuU2xpY2USYgoWU2V0U2xpY2VNZXJnZVF1ZXVlTW9kZRIvLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VNZXJnZVF1ZXVlTW9kZVJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLlNsaWNlEmEKEUdldFNsaWNlR2l0TWlycm9yEiouZ2l0c2xpY2UuY29yZS52MS5HZXRTbGljZUdpdE1pcnJvclJlcXVlc3QaIC5naXRzbGljZS5jb3JlLnYxLlNsaWNlR2l0TWlycm9yEmEKEVNldFNsaWNlR2l0TWlycm9yEiouZ2l0c2xpY2UuY29yZS52MS5TZXRTbGljZUdpdE1pcnJvclJlcXVlc3QaIC5naXRzbGljZS5jb3JlLnYxLlNsaWNlR2l0TWlycm9yEl4KFERlbGV0ZVNsaWNlR2l0TWlycm9yEi0uZ2l0c2xpY2UuY29yZS52MS5EZWxldGVTbGljZUdpdE1pcnJvclJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLkVtcHR5EmMKElB1c2hTbGljZUdpdE1pcnJvchIrLmdpdHNsaWNlLmNvcmUudjEuUHVzaFNsaWNlR2l0TWlycm9yUmVxdWVzdBogLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VHaXRNaXJyb3ISfgoXUmVjb25jaWxlU2xpY2VHaXRNaXJyb3ISMC5naXRzbGljZS5jb3JlLnYxLlJlY29uY2lsZVNsaWNlR2l0TWlycm9yUmVxdWVzdBoxLmdpdHNsaWNlLmNvcmUudjEuUmVjb25jaWxlU2xpY2VHaXRNaXJyb3JSZXNwb25zZRJtChdTZXRTbGljZUdpdE1pcnJvclBhdXNlZBIwLmdpdHNsaWNlLmNvcmUudjEuU2V0U2xpY2VHaXRNaXJyb3JQYXVzZWRSZXF1ZXN0GiAuZ2l0c2xpY2UuY29yZS52MS5TbGljZUdpdE1pcnJvchJzChpEaXNtaXNzU2xpY2VHaXRNaXJyb3JBbGVydBIzLmdpdHNsaWNlLmNvcmUudjEuRGlzbWlzc1NsaWNlR2l0TWlycm9yQWxlcnRSZXF1ZXN0GiAuZ2l0c2xpY2UuY29yZS52MS5TbGljZUdpdE1pcnJvchJGCglDcmVhdGVUYWcSIi5naXRzbGljZS5jb3JlLnYxLkNyZWF0ZVRhZ1JlcXVlc3QaFS5naXRzbGljZS5jb3JlLnYxLlRhZxJRCghMaXN0VGFncxIhLmdpdHNsaWNlLmNvcmUudjEuTGlzdFRhZ3NSZXF1ZXN0GiIuZ2l0c2xpY2UuY29yZS52MS5MaXN0VGFnc1Jlc3BvbnNlEmkKEExpc3RTbGljZU1lbWJlcnMSKS5naXRzbGljZS5jb3JlLnYxLkxpc3RTbGljZU1lbWJlcnNSZXF1ZXN0GiouZ2l0c2xpY2UuY29yZS52MS5MaXN0U2xpY2VNZW1iZXJzUmVzcG9uc2USWAoOU2V0U2xpY2VNZW1iZXISJy5naXRzbGljZS5jb3JlLnYxLlNldFNsaWNlTWVtYmVyUmVxdWVzdBodLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VNZW1iZXISWAoRUmVtb3ZlU2xpY2VNZW1iZXISKi5naXRzbGljZS5jb3JlLnYxLlJlbW92ZVNsaWNlTWVtYmVyUmVxdWVzdBoXLmdpdHNsaWNlLmNvcmUudjEuRW1wdHkSaQoQTGlzdFNoYXJlZFNsaWNlcxIpLmdpdHNsaWNlLmNvcmUudjEuTGlzdFNoYXJlZFNsaWNlc1JlcXVlc3QaKi5naXRzbGljZS5jb3JlLnYxLkxpc3RTaGFyZWRTbGljZXNSZXNwb25zZUIrWilnaXRzbGljZS5pby9naXRzbGljZS9wcm90by9jb3JlL3YxO2NvcmV2MWIGcHJvdG8z", [file_proto_core_v1_common]);
 
 /**
  * @generated from message gitslice.core.v1.Tag
@@ -167,11 +167,6 @@ export type Slice = Message<"gitslice.core.v1.Slice"> & {
   definitionHash: string;
 
   /**
-   * @generated from field: string ci_daemon_id = 5;
-   */
-  ciDaemonId: string;
-
-  /**
    * Archived slices are read-only and left out of listings unless asked for.
    *
    * @generated from field: bool archived = 6;
@@ -184,14 +179,6 @@ export type Slice = Message<"gitslice.core.v1.Slice"> & {
    * @generated from field: repeated string former_names = 7;
    */
   formerNames: string[];
-
-  /**
-   * ci_daemon_name is the name the CI daemon is shown by (its display name,
-   * else the name it registered with); "" when there is none.
-   *
-   * @generated from field: string ci_daemon_name = 8;
-   */
-  ciDaemonName: string;
 
   /**
    * description is a short note shown on the slice's page, such as what it
@@ -226,19 +213,16 @@ export type Slice = Message<"gitslice.core.v1.Slice"> & {
   lastActivityAt: string;
 
   /**
-   * ci_daemon_ids is the slice's pool of CI daemons, in order of preference
-   * (design/32_ci_dispatch_on_cloudflare.md, layer 3). A check run goes to
-   * the first one that is online and exposed to the slice; ci_daemon_id is
-   * the first of them. ci_daemon_names are their names, in the same order.
+   * runner_ids is the slice's pool of self-hosted runners, in preference order.
    *
-   * @generated from field: repeated string ci_daemon_ids = 13;
+   * @generated from field: repeated string runner_ids = 13;
    */
-  ciDaemonIds: string[];
+  runnerIds: string[];
 
   /**
-   * @generated from field: repeated string ci_daemon_names = 14;
+   * @generated from field: repeated string runner_names = 14;
    */
-  ciDaemonNames: string[];
+  runnerNames: string[];
 
   /**
    * merge_queue_mode: "off" (default) or "path_disjoint_auto_rebase".
@@ -616,43 +600,6 @@ export const UpdateSliceDefinitionRequestSchema: GenMessage<UpdateSliceDefinitio
   messageDesc(file_proto_core_v1_slice, 14);
 
 /**
- * @generated from message gitslice.core.v1.SetSliceCIDaemonRequest
- */
-export type SetSliceCIDaemonRequest = Message<"gitslice.core.v1.SetSliceCIDaemonRequest"> & {
-  /**
-   * @generated from field: gitslice.core.v1.SliceRef slice = 1;
-   */
-  slice?: SliceRef | undefined;
-
-  /**
-   * daemon_id alone makes it the slice's only CI daemon ("" clears the pool).
-   *
-   * @generated from field: string daemon_id = 2;
-   */
-  daemonId: string;
-
-  /**
-   * add appends daemon_id to the slice's pool of CI daemons, keeping the
-   * others; remove takes it out.
-   *
-   * @generated from field: bool add = 3;
-   */
-  add: boolean;
-
-  /**
-   * @generated from field: bool remove = 4;
-   */
-  remove: boolean;
-};
-
-/**
- * Describes the message gitslice.core.v1.SetSliceCIDaemonRequest.
- * Use `create(SetSliceCIDaemonRequestSchema)` to create a new message.
- */
-export const SetSliceCIDaemonRequestSchema: GenMessage<SetSliceCIDaemonRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 15);
-
-/**
  * @generated from message gitslice.core.v1.SetSliceSecretRequest
  */
 export type SetSliceSecretRequest = Message<"gitslice.core.v1.SetSliceSecretRequest"> & {
@@ -677,7 +624,7 @@ export type SetSliceSecretRequest = Message<"gitslice.core.v1.SetSliceSecretRequ
  * Use `create(SetSliceSecretRequestSchema)` to create a new message.
  */
 export const SetSliceSecretRequestSchema: GenMessage<SetSliceSecretRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 16);
+  messageDesc(file_proto_core_v1_slice, 15);
 
 /**
  * @generated from message gitslice.core.v1.DeleteSliceSecretRequest
@@ -699,7 +646,7 @@ export type DeleteSliceSecretRequest = Message<"gitslice.core.v1.DeleteSliceSecr
  * Use `create(DeleteSliceSecretRequestSchema)` to create a new message.
  */
 export const DeleteSliceSecretRequestSchema: GenMessage<DeleteSliceSecretRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 17);
+  messageDesc(file_proto_core_v1_slice, 16);
 
 /**
  * @generated from message gitslice.core.v1.ListSliceSecretsRequest
@@ -716,7 +663,7 @@ export type ListSliceSecretsRequest = Message<"gitslice.core.v1.ListSliceSecrets
  * Use `create(ListSliceSecretsRequestSchema)` to create a new message.
  */
 export const ListSliceSecretsRequestSchema: GenMessage<ListSliceSecretsRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 18);
+  messageDesc(file_proto_core_v1_slice, 17);
 
 /**
  * @generated from message gitslice.core.v1.ListSliceSecretsResponse
@@ -741,7 +688,7 @@ export type ListSliceSecretsResponse = Message<"gitslice.core.v1.ListSliceSecret
  * Use `create(ListSliceSecretsResponseSchema)` to create a new message.
  */
 export const ListSliceSecretsResponseSchema: GenMessage<ListSliceSecretsResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 19);
+  messageDesc(file_proto_core_v1_slice, 18);
 
 /**
  * SliceSecret is a secret that applies somewhere in a slice.
@@ -786,7 +733,7 @@ export type SliceSecret = Message<"gitslice.core.v1.SliceSecret"> & {
  * Use `create(SliceSecretSchema)` to create a new message.
  */
 export const SliceSecretSchema: GenMessage<SliceSecret> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 20);
+  messageDesc(file_proto_core_v1_slice, 19);
 
 /**
  * @generated from message gitslice.core.v1.DeleteSliceRequest
@@ -803,7 +750,7 @@ export type DeleteSliceRequest = Message<"gitslice.core.v1.DeleteSliceRequest"> 
  * Use `create(DeleteSliceRequestSchema)` to create a new message.
  */
 export const DeleteSliceRequestSchema: GenMessage<DeleteSliceRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 21);
+  messageDesc(file_proto_core_v1_slice, 20);
 
 /**
  * @generated from message gitslice.core.v1.DeleteSliceResponse
@@ -828,7 +775,7 @@ export type DeleteSliceResponse = Message<"gitslice.core.v1.DeleteSliceResponse"
  * Use `create(DeleteSliceResponseSchema)` to create a new message.
  */
 export const DeleteSliceResponseSchema: GenMessage<DeleteSliceResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 22);
+  messageDesc(file_proto_core_v1_slice, 21);
 
 /**
  * @generated from message gitslice.core.v1.RenameSliceRequest
@@ -850,7 +797,7 @@ export type RenameSliceRequest = Message<"gitslice.core.v1.RenameSliceRequest"> 
  * Use `create(RenameSliceRequestSchema)` to create a new message.
  */
 export const RenameSliceRequestSchema: GenMessage<RenameSliceRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 23);
+  messageDesc(file_proto_core_v1_slice, 22);
 
 /**
  * @generated from message gitslice.core.v1.SetSliceArchivedRequest
@@ -872,7 +819,7 @@ export type SetSliceArchivedRequest = Message<"gitslice.core.v1.SetSliceArchived
  * Use `create(SetSliceArchivedRequestSchema)` to create a new message.
  */
 export const SetSliceArchivedRequestSchema: GenMessage<SetSliceArchivedRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 24);
+  messageDesc(file_proto_core_v1_slice, 23);
 
 /**
  * SliceGitMirror is a slice's Git mirror setting and its last push.
@@ -1075,6 +1022,21 @@ export type SliceGitMirror = Message<"gitslice.core.v1.SliceGitMirror"> & {
    * @generated from field: bool diverged = 27;
    */
   diverged: boolean;
+
+  /**
+   * When true, automatic pushes/pulls and inbox alerts are paused without
+   * removing the mirror configuration.
+   *
+   * @generated from field: bool paused = 28;
+   */
+  paused: boolean;
+
+  /**
+   * True when the current failure category has been dismissed from the inbox.
+   *
+   * @generated from field: bool alert_dismissed = 29;
+   */
+  alertDismissed: boolean;
 };
 
 /**
@@ -1082,7 +1044,7 @@ export type SliceGitMirror = Message<"gitslice.core.v1.SliceGitMirror"> & {
  * Use `create(SliceGitMirrorSchema)` to create a new message.
  */
 export const SliceGitMirrorSchema: GenMessage<SliceGitMirror> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 25);
+  messageDesc(file_proto_core_v1_slice, 24);
 
 /**
  * @generated from message gitslice.core.v1.SliceGitMirrorChangesetStatus
@@ -1159,7 +1121,7 @@ export type SliceGitMirrorChangesetStatus = Message<"gitslice.core.v1.SliceGitMi
  * Use `create(SliceGitMirrorChangesetStatusSchema)` to create a new message.
  */
 export const SliceGitMirrorChangesetStatusSchema: GenMessage<SliceGitMirrorChangesetStatus> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 26);
+  messageDesc(file_proto_core_v1_slice, 25);
 
 /**
  * @generated from message gitslice.core.v1.GetSliceGitMirrorRequest
@@ -1176,7 +1138,7 @@ export type GetSliceGitMirrorRequest = Message<"gitslice.core.v1.GetSliceGitMirr
  * Use `create(GetSliceGitMirrorRequestSchema)` to create a new message.
  */
 export const GetSliceGitMirrorRequestSchema: GenMessage<GetSliceGitMirrorRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 27);
+  messageDesc(file_proto_core_v1_slice, 26);
 
 /**
  * @generated from message gitslice.core.v1.SetSliceGitMirrorRequest
@@ -1253,7 +1215,7 @@ export type SetSliceGitMirrorRequest = Message<"gitslice.core.v1.SetSliceGitMirr
  * Use `create(SetSliceGitMirrorRequestSchema)` to create a new message.
  */
 export const SetSliceGitMirrorRequestSchema: GenMessage<SetSliceGitMirrorRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 28);
+  messageDesc(file_proto_core_v1_slice, 27);
 
 /**
  * @generated from message gitslice.core.v1.DeleteSliceGitMirrorRequest
@@ -1270,7 +1232,7 @@ export type DeleteSliceGitMirrorRequest = Message<"gitslice.core.v1.DeleteSliceG
  * Use `create(DeleteSliceGitMirrorRequestSchema)` to create a new message.
  */
 export const DeleteSliceGitMirrorRequestSchema: GenMessage<DeleteSliceGitMirrorRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 29);
+  messageDesc(file_proto_core_v1_slice, 28);
 
 /**
  * @generated from message gitslice.core.v1.PushSliceGitMirrorRequest
@@ -1287,7 +1249,7 @@ export type PushSliceGitMirrorRequest = Message<"gitslice.core.v1.PushSliceGitMi
  * Use `create(PushSliceGitMirrorRequestSchema)` to create a new message.
  */
 export const PushSliceGitMirrorRequestSchema: GenMessage<PushSliceGitMirrorRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 30);
+  messageDesc(file_proto_core_v1_slice, 29);
 
 /**
  * @generated from message gitslice.core.v1.ReconcileSliceGitMirrorRequest
@@ -1299,8 +1261,8 @@ export type ReconcileSliceGitMirrorRequest = Message<"gitslice.core.v1.Reconcile
   slice?: SliceRef | undefined;
 
   /**
-   * Defaults to a read-only comparison. Applying appends one empty commit
-   * to the remote branch and requires an exact, still-current preview.
+   * Defaults to a read-only comparison. Applying pushes one reconciliation
+   * commit to the remote branch and requires an exact, still-current preview.
    *
    * @generated from field: bool apply = 2;
    */
@@ -1310,6 +1272,15 @@ export type ReconcileSliceGitMirrorRequest = Message<"gitslice.core.v1.Reconcile
    * @generated from field: string preview_id = 3;
    */
   previewId: string;
+
+  /**
+   * Reconciliation mode when apply=true: "" or "marker" (default: append an
+   * empty marker commit when trees match) or "overwrite" (append a fast-forward
+   * commit updating remote files to match Gitslice when trees differ).
+   *
+   * @generated from field: string mode = 4;
+   */
+  mode: string;
 };
 
 /**
@@ -1317,7 +1288,7 @@ export type ReconcileSliceGitMirrorRequest = Message<"gitslice.core.v1.Reconcile
  * Use `create(ReconcileSliceGitMirrorRequestSchema)` to create a new message.
  */
 export const ReconcileSliceGitMirrorRequestSchema: GenMessage<ReconcileSliceGitMirrorRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 31);
+  messageDesc(file_proto_core_v1_slice, 30);
 
 /**
  * @generated from message gitslice.core.v1.ReconcileSliceGitMirrorResponse
@@ -1344,7 +1315,7 @@ export type ReconcileSliceGitMirrorResponse = Message<"gitslice.core.v1.Reconcil
   treesMatch: boolean;
 
   /**
-   * Returned only for a matching, actionable preview.
+   * Returned only for a matching, actionable marker-commit preview.
    *
    * @generated from field: string preview_id = 5;
    */
@@ -1366,6 +1337,29 @@ export type ReconcileSliceGitMirrorResponse = Message<"gitslice.core.v1.Reconcil
    * @generated from field: string branch = 8;
    */
   branch: string;
+
+  /**
+   * Comparison state: "diverged", "history_rewritten", "no_prior_push", or
+   * "already_syncable".
+   *
+   * @generated from field: string state = 9;
+   */
+  state: string;
+
+  /**
+   * Last successful mirror push commit recorded by Gitslice, if any.
+   *
+   * @generated from field: string last_pushed_commit = 10;
+   */
+  lastPushedCommit: string;
+
+  /**
+   * Returned for a diverged mirror whose files differ, enabling an explicit
+   * confirmed overwrite (apply=true, mode="overwrite", preview_id=overwrite_preview_id).
+   *
+   * @generated from field: string overwrite_preview_id = 11;
+   */
+  overwritePreviewId: string;
 };
 
 /**
@@ -1373,7 +1367,46 @@ export type ReconcileSliceGitMirrorResponse = Message<"gitslice.core.v1.Reconcil
  * Use `create(ReconcileSliceGitMirrorResponseSchema)` to create a new message.
  */
 export const ReconcileSliceGitMirrorResponseSchema: GenMessage<ReconcileSliceGitMirrorResponse> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_slice, 31);
+
+/**
+ * @generated from message gitslice.core.v1.SetSliceGitMirrorPausedRequest
+ */
+export type SetSliceGitMirrorPausedRequest = Message<"gitslice.core.v1.SetSliceGitMirrorPausedRequest"> & {
+  /**
+   * @generated from field: gitslice.core.v1.SliceRef slice = 1;
+   */
+  slice?: SliceRef | undefined;
+
+  /**
+   * @generated from field: bool paused = 2;
+   */
+  paused: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.SetSliceGitMirrorPausedRequest.
+ * Use `create(SetSliceGitMirrorPausedRequestSchema)` to create a new message.
+ */
+export const SetSliceGitMirrorPausedRequestSchema: GenMessage<SetSliceGitMirrorPausedRequest> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_slice, 32);
+
+/**
+ * @generated from message gitslice.core.v1.DismissSliceGitMirrorAlertRequest
+ */
+export type DismissSliceGitMirrorAlertRequest = Message<"gitslice.core.v1.DismissSliceGitMirrorAlertRequest"> & {
+  /**
+   * @generated from field: gitslice.core.v1.SliceRef slice = 1;
+   */
+  slice?: SliceRef | undefined;
+};
+
+/**
+ * Describes the message gitslice.core.v1.DismissSliceGitMirrorAlertRequest.
+ * Use `create(DismissSliceGitMirrorAlertRequestSchema)` to create a new message.
+ */
+export const DismissSliceGitMirrorAlertRequestSchema: GenMessage<DismissSliceGitMirrorAlertRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_slice, 33);
 
 /**
  * @generated from message gitslice.core.v1.SetSliceMergeOnSubmitRequest
@@ -1395,7 +1428,7 @@ export type SetSliceMergeOnSubmitRequest = Message<"gitslice.core.v1.SetSliceMer
  * Use `create(SetSliceMergeOnSubmitRequestSchema)` to create a new message.
  */
 export const SetSliceMergeOnSubmitRequestSchema: GenMessage<SetSliceMergeOnSubmitRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 33);
+  messageDesc(file_proto_core_v1_slice, 34);
 
 /**
  * @generated from message gitslice.core.v1.SetSliceMergeQueueModeRequest
@@ -1419,7 +1452,7 @@ export type SetSliceMergeQueueModeRequest = Message<"gitslice.core.v1.SetSliceMe
  * Use `create(SetSliceMergeQueueModeRequestSchema)` to create a new message.
  */
 export const SetSliceMergeQueueModeRequestSchema: GenMessage<SetSliceMergeQueueModeRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 34);
+  messageDesc(file_proto_core_v1_slice, 35);
 
 /**
  * @generated from message gitslice.core.v1.SetSliceDescriptionRequest
@@ -1441,7 +1474,7 @@ export type SetSliceDescriptionRequest = Message<"gitslice.core.v1.SetSliceDescr
  * Use `create(SetSliceDescriptionRequestSchema)` to create a new message.
  */
 export const SetSliceDescriptionRequestSchema: GenMessage<SetSliceDescriptionRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 35);
+  messageDesc(file_proto_core_v1_slice, 36);
 
 /**
  * @generated from message gitslice.core.v1.SliceMember
@@ -1500,7 +1533,7 @@ export type SliceMember = Message<"gitslice.core.v1.SliceMember"> & {
  * Use `create(SliceMemberSchema)` to create a new message.
  */
 export const SliceMemberSchema: GenMessage<SliceMember> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 36);
+  messageDesc(file_proto_core_v1_slice, 37);
 
 /**
  * @generated from message gitslice.core.v1.SliceGroupMember
@@ -1556,7 +1589,7 @@ export type SliceGroupMember = Message<"gitslice.core.v1.SliceGroupMember"> & {
  * Use `create(SliceGroupMemberSchema)` to create a new message.
  */
 export const SliceGroupMemberSchema: GenMessage<SliceGroupMember> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 37);
+  messageDesc(file_proto_core_v1_slice, 38);
 
 /**
  * @generated from message gitslice.core.v1.ListSliceMembersRequest
@@ -1573,7 +1606,7 @@ export type ListSliceMembersRequest = Message<"gitslice.core.v1.ListSliceMembers
  * Use `create(ListSliceMembersRequestSchema)` to create a new message.
  */
 export const ListSliceMembersRequestSchema: GenMessage<ListSliceMembersRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 38);
+  messageDesc(file_proto_core_v1_slice, 39);
 
 /**
  * @generated from message gitslice.core.v1.ListSliceMembersResponse
@@ -1600,7 +1633,7 @@ export type ListSliceMembersResponse = Message<"gitslice.core.v1.ListSliceMember
  * Use `create(ListSliceMembersResponseSchema)` to create a new message.
  */
 export const ListSliceMembersResponseSchema: GenMessage<ListSliceMembersResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 39);
+  messageDesc(file_proto_core_v1_slice, 40);
 
 /**
  * @generated from message gitslice.core.v1.SetSliceMemberRequest
@@ -1631,7 +1664,7 @@ export type SetSliceMemberRequest = Message<"gitslice.core.v1.SetSliceMemberRequ
  * Use `create(SetSliceMemberRequestSchema)` to create a new message.
  */
 export const SetSliceMemberRequestSchema: GenMessage<SetSliceMemberRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 40);
+  messageDesc(file_proto_core_v1_slice, 41);
 
 /**
  * @generated from message gitslice.core.v1.RemoveSliceMemberRequest
@@ -1655,7 +1688,7 @@ export type RemoveSliceMemberRequest = Message<"gitslice.core.v1.RemoveSliceMemb
  * Use `create(RemoveSliceMemberRequestSchema)` to create a new message.
  */
 export const RemoveSliceMemberRequestSchema: GenMessage<RemoveSliceMemberRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 41);
+  messageDesc(file_proto_core_v1_slice, 42);
 
 /**
  * @generated from message gitslice.core.v1.ListSharedSlicesRequest
@@ -1668,7 +1701,7 @@ export type ListSharedSlicesRequest = Message<"gitslice.core.v1.ListSharedSlices
  * Use `create(ListSharedSlicesRequestSchema)` to create a new message.
  */
 export const ListSharedSlicesRequestSchema: GenMessage<ListSharedSlicesRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 42);
+  messageDesc(file_proto_core_v1_slice, 43);
 
 /**
  * @generated from message gitslice.core.v1.SharedSlice
@@ -1692,7 +1725,7 @@ export type SharedSlice = Message<"gitslice.core.v1.SharedSlice"> & {
  * Use `create(SharedSliceSchema)` to create a new message.
  */
 export const SharedSliceSchema: GenMessage<SharedSlice> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 43);
+  messageDesc(file_proto_core_v1_slice, 44);
 
 /**
  * @generated from message gitslice.core.v1.ListSharedSlicesResponse
@@ -1709,86 +1742,7 @@ export type ListSharedSlicesResponse = Message<"gitslice.core.v1.ListSharedSlice
  * Use `create(ListSharedSlicesResponseSchema)` to create a new message.
  */
 export const ListSharedSlicesResponseSchema: GenMessage<ListSharedSlicesResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 44);
-
-/**
- * @generated from message gitslice.core.v1.GetAccountCIDaemonsRequest
- */
-export type GetAccountCIDaemonsRequest = Message<"gitslice.core.v1.GetAccountCIDaemonsRequest"> & {
-  /**
-   * @generated from field: string account = 1;
-   */
-  account: string;
-};
-
-/**
- * Describes the message gitslice.core.v1.GetAccountCIDaemonsRequest.
- * Use `create(GetAccountCIDaemonsRequestSchema)` to create a new message.
- */
-export const GetAccountCIDaemonsRequestSchema: GenMessage<GetAccountCIDaemonsRequest> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_slice, 45);
-
-/**
- * @generated from message gitslice.core.v1.SetAccountCIDaemonRequest
- */
-export type SetAccountCIDaemonRequest = Message<"gitslice.core.v1.SetAccountCIDaemonRequest"> & {
-  /**
-   * @generated from field: string account = 1;
-   */
-  account: string;
-
-  /**
-   * daemon_id replaces the account's CI runner pool when add and remove are
-   * false; "" clears it. add appends daemon_id; remove takes it out.
-   *
-   * @generated from field: string daemon_id = 2;
-   */
-  daemonId: string;
-
-  /**
-   * @generated from field: bool add = 3;
-   */
-  add: boolean;
-
-  /**
-   * @generated from field: bool remove = 4;
-   */
-  remove: boolean;
-};
-
-/**
- * Describes the message gitslice.core.v1.SetAccountCIDaemonRequest.
- * Use `create(SetAccountCIDaemonRequestSchema)` to create a new message.
- */
-export const SetAccountCIDaemonRequestSchema: GenMessage<SetAccountCIDaemonRequest> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 46);
-
-/**
- * @generated from message gitslice.core.v1.AccountCIDaemonsResponse
- */
-export type AccountCIDaemonsResponse = Message<"gitslice.core.v1.AccountCIDaemonsResponse"> & {
-  /**
-   * @generated from field: string account = 1;
-   */
-  account: string;
-
-  /**
-   * @generated from field: repeated string daemon_ids = 2;
-   */
-  daemonIds: string[];
-
-  /**
-   * @generated from field: repeated string daemon_names = 3;
-   */
-  daemonNames: string[];
-};
-
-/**
- * Describes the message gitslice.core.v1.AccountCIDaemonsResponse.
- * Use `create(AccountCIDaemonsResponseSchema)` to create a new message.
- */
-export const AccountCIDaemonsResponseSchema: GenMessage<AccountCIDaemonsResponse> = /*@__PURE__*/
-  messageDesc(file_proto_core_v1_slice, 47);
 
 /**
  * SliceService creates, resolves, updates, shares, tags, and mirrors slices.
@@ -1843,33 +1797,6 @@ export const SliceService: GenService<{
     methodKind: "unary";
     input: typeof UpdateSliceDefinitionRequestSchema;
     output: typeof SliceDefinitionSchema;
-  },
-  /**
-   * @generated from rpc gitslice.core.v1.SliceService.SetSliceCIDaemon
-   */
-  setSliceCIDaemon: {
-    methodKind: "unary";
-    input: typeof SetSliceCIDaemonRequestSchema;
-    output: typeof SliceSchema;
-  },
-  /**
-   * Account-level CI runner pool: checks and folder triggers in any slice of
-   * the account run on these daemons unless the slice sets an explicit override.
-   *
-   * @generated from rpc gitslice.core.v1.SliceService.GetAccountCIDaemons
-   */
-  getAccountCIDaemons: {
-    methodKind: "unary";
-    input: typeof GetAccountCIDaemonsRequestSchema;
-    output: typeof AccountCIDaemonsResponseSchema;
-  },
-  /**
-   * @generated from rpc gitslice.core.v1.SliceService.SetAccountCIDaemon
-   */
-  setAccountCIDaemon: {
-    methodKind: "unary";
-    input: typeof SetAccountCIDaemonRequestSchema;
-    output: typeof AccountCIDaemonsResponseSchema;
   },
   /**
    * SetSliceSecret sets the value of the secret NAME on this slice's
@@ -2031,6 +1958,30 @@ export const SliceService: GenService<{
     methodKind: "unary";
     input: typeof ReconcileSliceGitMirrorRequestSchema;
     output: typeof ReconcileSliceGitMirrorResponseSchema;
+  },
+  /**
+   * SetSliceGitMirrorPaused pauses or resumes automatic mirroring without
+   * deleting the mirror configuration. Pausing clears inbox alerts; resuming
+   * queues an immediate sync.
+   *
+   * @generated from rpc gitslice.core.v1.SliceService.SetSliceGitMirrorPaused
+   */
+  setSliceGitMirrorPaused: {
+    methodKind: "unary";
+    input: typeof SetSliceGitMirrorPausedRequestSchema;
+    output: typeof SliceGitMirrorSchema;
+  },
+  /**
+   * DismissSliceGitMirrorAlert hides the current mirror alert from the
+   * inbox until the mirror recovers, is retried, or fails with a different
+   * category.
+   *
+   * @generated from rpc gitslice.core.v1.SliceService.DismissSliceGitMirrorAlert
+   */
+  dismissSliceGitMirrorAlert: {
+    methodKind: "unary";
+    input: typeof DismissSliceGitMirrorAlertRequestSchema;
+    output: typeof SliceGitMirrorSchema;
   },
   /**
    * CreateTag names a native commit for this slice, for releases. Tags are

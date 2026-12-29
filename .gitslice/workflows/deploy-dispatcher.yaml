@@ -1,0 +1,30 @@
+# Deploy the workflow dispatcher Worker from main, reusing its pinned container images.
+version: 2
+description: Deploy the workflow dispatcher Worker from main, reusing its pinned container images (on each landing that changes workflow-dispatch/, or by hand)
+on:
+  push: {}
+  manual:
+    roles: [admin, writer]
+    confirm: "Deploy the workflow dispatcher to production?"
+paths:
+  - workflow-dispatch/src/**
+  - workflow-dispatch/wrangler.jsonc
+  - workflow-dispatch/package.json
+  - workflow-dispatch/pnpm-lock.yaml
+  - workflow-dispatch/pnpm-workspace.yaml
+  - workflow-dispatch/containers/images.lock.json
+secrets: [CLOUDFLARE_API_TOKEN]
+egress: direct
+concurrency:
+  group: prod-dispatcher
+  scope: workflow
+  policy: collapse-queued
+timeout: 10m
+runs_on:
+  self_hosted: [prod-vm]
+  host_exec: true
+bash:
+  checkout: folder
+  env:
+    OP: deploy-dispatcher
+  script: ops/deploy-workers.sh

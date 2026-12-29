@@ -1,22 +1,22 @@
-# Automations and CI checks for the doorbell Cloudflare Worker.
-version: 1
+# CI checks for the doorbell Cloudflare Worker.
+version: 2
 
-automations:
+defaults:
+  runs_on: pool
+  container:
+    build:
+      dockerfile: ci/Dockerfile
+      inputs: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
+
+checks:
   test:
     description: "Type-check and test the doorbell Cloudflare Worker"
-    on: [changeset.created, changeset.updated, manual]
-    required: true
     timeout: "15m"
-    action:
-      bash:
-        build:
-          dockerfile: ci/Dockerfile
-          inputs: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
-        run: |
-          created_nm=0
-          if [ ! -e node_modules ]; then
-            ln -s /deps/node_modules node_modules
-            created_nm=1
-          fi
-          trap '[ "$created_nm" = 1 ] && rm -f node_modules' EXIT
-          pnpm run check && pnpm test
+    run: |
+      created_nm=0
+      if [ ! -e node_modules ]; then
+        ln -s /deps/node_modules node_modules
+        created_nm=1
+      fi
+      trap '[ "$created_nm" = 1 ] && rm -f node_modules' EXIT
+      pnpm run check && pnpm test

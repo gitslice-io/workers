@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cloudflare Workers runbook for //gitslice/workers (.gitslice/automations.yaml).
+# Cloudflare Workers runbook for //gitslice/workers (.gitslice/workflows/deploy-*.yaml).
 # Runs on @gitslice/prod-vm-runners with checkout: folder (cwd is //gitslice/workers).
 set -euo pipefail
 
@@ -80,24 +80,24 @@ deploy_config() {
     const cfg = JSON.parse(src);
     delete cfg["$schema"];
     eval(edit);
-    fs.writeFileSync(dir + "/wrangler.automation.json", JSON.stringify(cfg, null, 2));
+    fs.writeFileSync(dir + "/wrangler.workflow.json", JSON.stringify(cfg, null, 2));
   ' "$1" "$2"
 }
 
 upload_and_deploy() {
   local dir="$1" out version
-  out="$(cd "$dir" && pnpm exec wrangler versions upload -c wrangler.automation.json --message "gitslice automation $op" 2>&1)" || { echo "$out"; return 1; }
+  out="$(cd "$dir" && pnpm exec wrangler versions upload -c wrangler.workflow.json --message "gitslice workflow $op" 2>&1)" || { echo "$out"; return 1; }
   echo "$out" | grep -v -i token | tail -4
   version="$(echo "$out" | sed -n 's/.*Worker Version ID: *\([0-9a-f-]\{36\}\).*/\1/p' | tail -1)"
   [ -n "$version" ] || { echo "no version id in wrangler's output" >&2; return 1; }
   echo "deploying version $version"
-  (cd "$dir" && pnpm exec wrangler versions deploy "$version@100%" -c wrangler.automation.json -y 2>&1 | grep -v -i token | tail -3)
+  (cd "$dir" && pnpm exec wrangler versions deploy "$version@100%" -c wrangler.workflow.json -y 2>&1 | grep -v -i token | tail -3)
 }
 
 case "$op" in
   deploy-dispatcher)
-    ensure_node_modules automation-dispatch automation-dispatch
-    deploy_config automation-dispatch '
+    ensure_node_modules workflow-dispatch workflow-dispatch
+    deploy_config workflow-dispatch '
       const lock = JSON.parse(fs.readFileSync(dir + "/containers/images.lock.json", "utf8"));
       for (const c of cfg.containers ?? []) {
         c.images = Object.fromEntries(Object.keys(c.images ?? {}).map((name) => {
@@ -105,19 +105,19 @@ case "$op" in
           return [name, { image: lock[name] }];
         }));
       }'
-    echo "deploying the dispatcher from VM runner"
-    upload_and_deploy automation-dispatch
+    echo "deploying the workflow dispatcher from VM runner"
+    upload_and_deploy workflow-dispatch
     ;;
 
   deploy-doorbell)
     ensure_node_modules doorbell doorbell
     deploy_config doorbell 'delete cfg.containers; cfg.vars.RUNNER_DAEMON_ID = "";'
-    (cd doorbell && pnpm exec wrangler deploy -c wrangler.automation.json 2>&1 | grep -v -i token | tail -6)
+    (cd doorbell && pnpm exec wrangler deploy -c wrangler.workflow.json 2>&1 | grep -v -i token | tail -6)
     ;;
 
   deploy-edge-cache)
     ensure_node_modules edge-cache edge-cache
-    (cd edge-cache && pnpm exec wrangler deploy --message "gitslice automation $op" 2>&1 | grep -v -i token | tail -6)
+    (cd edge-cache && pnpm exec wrangler deploy --message "gitslice workflow $op" 2>&1 | grep -v -i token | tail -6)
     curl -fsS -o /dev/null --retry 3 --retry-all-errors https://objects.gitslice.io/healthz && echo "https://objects.gitslice.io/healthz answers"
     ;;
 

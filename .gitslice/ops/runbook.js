@@ -1,16 +1,16 @@
-// Worker script of the deployment runbooks in ../automations.yaml.
+// Worker script of the deployment runbooks in .gitslice/workflows/*.yaml.
 //
 // onEvent hands the run to the Cloud Build webhook trigger gs-ops-webhook
-// (ops/automation) along with the run's callback URL, and keeps the run open.
+// along with the run's callback URL, and keeps the run open.
 // The build POSTs JSON to that URL as it goes:
 //   {"lines": ["..."], "details_url": "..."}   progress, shown in the run's
 //                                              log; details_url links the run
 //                                              to the build
 //   {"outcome": "succeeded" | "failed", "lines": [...]}   the result
-// so `gs auto run <id> --follow` shows the operation and fails when it fails.
-// A build that never calls back ends the run at the automation's timeout.
+// so `gs wf run <id> --follow` shows the operation and fails when it fails.
+// A build that never calls back ends the run at the workflow's timeout.
 //
-// The release automation runs this on tag.created too: the build gets the tag
+// The release workflow runs this on tag.created too: the build gets the tag
 // (tag.name) and builds that release. A tag that is not a release version
 // (vX.Y.Z) ends the run here, with nothing started.
 //
@@ -28,12 +28,14 @@ export default {
       console.log(`tag ${tag} is not a release version (vX.Y.Z); nothing to build`);
       return;
     }
+    const workflowId = (event.workflow?.id ?? event.automation?.id ?? "").replace(/^.*\//, "");
     const res = await fetch(`${WEBHOOK}?${gs.secret("OPS_WEBHOOK_QUERY")}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         event: "manual",
-        automation: { id: (event.automation?.id ?? "").replace(/^.*\//, "") },
+        workflow: { id: workflowId },
+        automation: { id: workflowId },
         sender: { username: event.sender?.username },
         inputs: event.inputs ?? {},
         tag: { name: tag },

@@ -1,0 +1,29 @@
+# CI checks for the workflow-dispatch Cloudflare Worker and gs-exec container entrypoint.
+version: 2
+
+checks:
+  test:
+    description: "Type-check and test the workflow-dispatch Cloudflare Worker"
+    timeout: "15m"
+    runs_on: pool
+    container:
+      build:
+        dockerfile: ci/Dockerfile
+        inputs: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
+    run: |
+      created_nm=0
+      if [ ! -e node_modules ]; then
+        ln -s /deps/node_modules node_modules
+        created_nm=1
+      fi
+      trap '[ "$created_nm" = 1 ] && rm -f node_modules' EXIT
+      pnpm run check && pnpm test
+
+  test-exec:
+    description: "Vet and test the gs-exec Go container entrypoint"
+    paths: ["gs-exec/**"]
+    timeout: "10m"
+    runs_on: pool
+    container:
+      image: golang:1.24-bookworm
+    run: "cd gs-exec && go vet ./... && go test -count=1 ./..."

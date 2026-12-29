@@ -1,0 +1,22 @@
+# Deploy the edge object cache Worker (objects.gitslice.io) from main.
+version: 2
+description: Deploy the edge object cache Worker (objects.gitslice.io) from main
+on:
+  manual:
+    roles: [admin, writer]
+    confirm: "Deploy the edge object cache Worker to objects.gitslice.io?"
+secrets: [CLOUDFLARE_API_TOKEN]
+egress: direct
+concurrency:
+  group: prod-edge-cache
+  scope: workflow
+  policy: collapse-queued
+timeout: 10m
+runs_on:
+  self_hosted: [prod-vm]
+  host_exec: true
+bash:
+  checkout: folder
+  env:
+    OP: deploy-edge-cache
+  script: ops/deploy-workers.sh

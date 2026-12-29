@@ -1,0 +1,22 @@
+# Deploy the CI doorbell Worker (doorbell.gitslice.io) from main, with the Cloudflare CI runners off.
+version: 2
+description: Deploy the CI doorbell Worker (doorbell.gitslice.io) from main, with the Cloudflare CI runners off
+on:
+  manual:
+    roles: [admin, writer]
+    confirm: "Deploy the CI doorbell to production?"
+secrets: [CLOUDFLARE_API_TOKEN]
+egress: direct
+concurrency:
+  group: prod-doorbell
+  scope: workflow
+  policy: serial
+timeout: 10m
+runs_on:
+  self_hosted: [prod-vm]
+  host_exec: true
+bash:
+  checkout: folder
+  env:
+    OP: deploy-doorbell
+  script: ops/deploy-workers.sh

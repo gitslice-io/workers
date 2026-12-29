@@ -3,14 +3,14 @@
 The hosted edge Workers and container execution helper for [gitslice.io](https://gitslice.io), packaged in its own disjoint slice with per-worker CI and self-contained deploy runbooks.
 
 - **Public slice:** [`gitslice/workers`](https://gitslice.io/slices/gitslice/workers) (`//gitslice/workers`)
-- **Package manager:** `pnpm` (`11.5.0`) for TypeScript Workers, plus Go `1.24+` (stdlib only) for `automation-dispatch/gs-exec`.
+- **Package manager:** `pnpm` (`11.5.0`) for TypeScript Workers, plus Go `1.24+` (stdlib only) for `workflow-dispatch/gs-exec`.
 
 ## Workers Included
 
 | Directory | Purpose | Details |
 | --- | --- | --- |
-| [`automation-dispatch/`](automation-dispatch/) | Automation execution dispatcher (`triggers.gitslice.io`), BashRunner container images (`base`, `node`, `python`, `go`, `cloud`), and the pure-stdlib Go `gs-exec` container helper | [automation-dispatch/package.json](automation-dispatch/package.json) |
-| [`doorbell/`](doorbell/) | Low-latency CI runner wake-up doorbell (`doorbell.gitslice.io`) | [doorbell/package.json](doorbell/package.json) |
+| [`workflow-dispatch/`](workflow-dispatch/) | Workflow execution dispatcher (`workflows.gitslice.io`), BashRunner container images (`base`, `node`, `python`, `go`, `cloud`), and the pure-stdlib Go `gs-exec` / `gs-run` container helper | [workflow-dispatch/package.json](workflow-dispatch/package.json) |
+| [`doorbell/`](doorbell/) | Low-latency CI runner wake-up doorbell & PK-fenced scheduler alarm (`doorbell.gitslice.io`) | [doorbell/package.json](doorbell/package.json) |
 | [`edge-cache/`](edge-cache/) | Signed immutable blob and tree edge object cache (`objects.gitslice.io`) | [edge-cache/README.md](edge-cache/README.md) |
 
 ## Quick Start
@@ -25,8 +25,8 @@ cd gitslice-workers/gitslice/workers
 Run type-checks and unit tests for any Worker:
 
 ```bash
-# TypeScript Workers (automation-dispatch, doorbell)
-cd automation-dispatch
+# TypeScript Workers (workflow-dispatch, doorbell)
+cd workflow-dispatch
 pnpm install --frozen-lockfile
 pnpm run check
 pnpm test
@@ -40,24 +40,24 @@ pnpm test
 
 ### Testing & Building `gs-exec`
 
-`automation-dispatch/gs-exec` is a standalone, pure-stdlib Go module (`gitslice.io/gitslice/workers/automation-dispatch/gs-exec`) compiled into the BashRunner container images. Its `boundary_test.go` enforces zero third-party or Gitslice core dependencies:
+`workflow-dispatch/gs-exec` is a standalone, pure-stdlib Go module (`gitslice.io/gitslice/workers/workflow-dispatch/gs-exec`) compiled into the BashRunner container images (also symlinked as `gs-run`). Its `boundary_test.go` enforces zero third-party or Gitslice core dependencies:
 
 ```bash
-cd automation-dispatch/gs-exec
+cd workflow-dispatch/gs-exec
 GOWORK=off go vet ./...
 GOWORK=off go test -count=1 ./...
 
-# Cross-compile Linux amd64 binary into automation-dispatch/containers/gs-exec:
+# Cross-compile Linux amd64 binary into workflow-dispatch/containers/gs-exec:
 cd .. && pnpm run build:exec
 ```
 
-## CI & Deployment Automations
+## CI & Deployment Workflows
 
-- **Per-worker CI:** Each subdirectory (`automation-dispatch/`, `doorbell/`, `edge-cache/`) has its own `.gitslice/config.yaml` and `ci/Dockerfile`, so changes to one Worker only run that Worker's checks.
-- **Production deploys & teardown (`.gitslice/config.yaml`):** `deploy-dispatcher`, `deploy-dispatcher-images`, `deploy-doorbell`, `deploy-edge-cache`, and `delete-worker` live directly in `//gitslice/workers/.gitslice/config.yaml`.
+- **Per-worker CI:** Each subdirectory (`workflow-dispatch/`, `doorbell/`, `edge-cache/`) has its own `version: 2` `.gitslice/config.yaml` and `ci/Dockerfile`, so changes to one Worker only run that Worker's checks.
+- **Production deploys & teardown (`.gitslice/workflows/*.yaml`):** `deploy-dispatcher`, `deploy-dispatcher-images`, `deploy-doorbell`, `deploy-edge-cache`, and `delete-worker` live in `//gitslice/workers/.gitslice/workflows/`.
 
 ## Related Public Slices
 
 - [`gitslice/gitslice`](https://gitslice.io/slices/gitslice/gitslice) — Go core, protobuf schemas, server, and CLI
-- [`gitslice/automations`](https://gitslice.io/slices/gitslice/automations) — Official reusable first-party Gitslice automation templates
+- [`gitslice/templates`](https://gitslice.io/slices/gitslice/templates) — Official reusable first-party Gitslice workflow templates
 - [`gitslice/web`](https://gitslice.io/slices/gitslice/web) — TanStack Start / React web app, docs, and blog

@@ -63,17 +63,37 @@ export async function verifyRing(secret: string, body: string, signature: string
   return sameString(await sign(secret, "ring", body), signature);
 }
 
-// validRingBody checks that a verified /ring JSON payload names a daemon and
-// carries a timestamp within MAX_RING_SKEW_S of nowMs.
+// verifyAlarm checks the server's signature on a POST /alarm/* body.
+export async function verifyAlarm(secret: string, body: string, signature: string | null): Promise<boolean> {
+  if (!secret || !signature) return false;
+  return sameString(await sign(secret, "alarm", body), signature);
+}
+
+// validRingBody checks that a verified /ring JSON payload names a runner/daemon
+// and carries a timestamp within MAX_RING_SKEW_S of nowMs.
+// Prefers capacity-aware `eligible_queued` (H25) when present, falling back to `queued`.
 export function validRingBody(body: string, nowMs = Date.now()): { daemonId: string; queued: number } | null {
-  let msg: { daemon_id?: unknown; ts?: unknown; queued?: unknown };
+  let msg: {
+    daemon_id?: unknown;
+    runner_id?: unknown;
+    ts?: unknown;
+    eligible_queued?: unknown;
+    queued?: unknown;
+  };
   try {
-    msg = JSON.parse(body) as { daemon_id?: unknown; ts?: unknown; queued?: unknown };
+    msg = JSON.parse(body) as typeof msg;
   } catch {
     return null;
   }
-  if (typeof msg.daemon_id !== "string" || !msg.daemon_id) return null;
+  const rawID = typeof msg.runner_id === "string" && msg.runner_id ? msg.runner_id : msg.daemon_id;
+  if (typeof rawID !== "string" || !rawID) return null;
   if (typeof msg.ts !== "number" || !Number.isFinite(msg.ts) || msg.ts <= 0) return null;
   if (Math.abs(nowMs / 1000 - msg.ts) > MAX_RING_SKEW_S) return null;
-  return { daemonId: msg.daemon_id, queued: Math.max(0, Number(msg.queued) || 0) };
+  const rawDemand = msg.eligible_queued !== undefined ? msg.eligible_queued : msg.queued;
+  return { daemonId: rawID, queued: Math.max(0, Number(rawDemand) || 0) };
+}
+
+export function validAlarmTimestamp(ts: unknown, nowMs = Date.now()): boolean {
+  if (typeof ts !== "number" || !Number.isFinite(ts) || ts <= 0) return false;
+  return Math.abs(nowMs / 1000 - ts) <= MAX_RING_SKEW_S;
 }

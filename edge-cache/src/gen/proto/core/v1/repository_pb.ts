@@ -1032,7 +1032,7 @@ export type GetRefRequest = Message<"gitslice.core.v1.GetRefRequest"> & {
 
   /**
    * Optional slice reference; takes precedence over account for resolving the
-   * slice's canonical target ref (multi-account slices stay on "refs/global/main").
+   * slice's owning account canonical target ref.
    *
    * @generated from field: gitslice.core.v1.SliceRef slice = 3;
    */
