@@ -405,11 +405,13 @@ export async function handleTokenMint(
   const auth = request.headers.get("Authorization");
   if (auth) upstreamHeaders.set("Authorization", auth);
   upstreamHeaders.set("Content-Type", request.headers.get("Content-Type") || "application/json");
-  const resp = await fetchFn(`${origin}/v1/objects/token`, {
+  const init: RequestInit & { duplex?: "half" } = {
     method: "POST",
     headers: upstreamHeaders,
     body: request.body,
-  });
+    ...(request.body ? { duplex: "half" } : {}),
+  };
+  const resp = await fetchFn(`${origin}/v1/objects/token`, init);
   const outHeaders = new Headers(resp.headers);
   outHeaders.set("Cache-Control", "no-store");
   return new Response(resp.body, { status: resp.status, headers: outHeaders });

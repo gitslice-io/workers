@@ -11,6 +11,7 @@ defaults:
 checks:
   test:
     description: "Type-check and test the doorbell Cloudflare Worker"
+    required: true
     timeout: "15m"
     run: |
       created_nm=0

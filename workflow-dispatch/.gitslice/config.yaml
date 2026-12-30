@@ -4,6 +4,7 @@ version: 2
 checks:
   test:
     description: "Type-check and test the workflow-dispatch Cloudflare Worker"
+    required: true
     timeout: "15m"
     runs_on: pool
     container:
@@ -21,6 +22,7 @@ checks:
 
   test-exec:
     description: "Vet and test the gs-exec Go container entrypoint"
+    required: true
     paths: ["gs-exec/**"]
     timeout: "10m"
     runs_on: pool

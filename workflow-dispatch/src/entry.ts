@@ -135,7 +135,7 @@ export default class extends WorkerEntrypoint {
     const store = { lines: [], chars: 0, truncated: false };
     try {
       return await runLogs.run(store, async () => {
-        const event = JSON.parse(eventJson);
+        const event = JSON.parse(eventJson || "{}");
         if (kind === "event") {
           if (typeof script.onEvent !== "function") throw new Error("the script exports no onEvent");
           await script.onEvent(event, api(gs, run));

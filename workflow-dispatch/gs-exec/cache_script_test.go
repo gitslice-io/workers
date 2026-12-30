@@ -16,6 +16,8 @@ import (
 
 func TestCacheCannotReplaceAutomationScript(t *testing.T) {
 	root := t.TempDir()
+	_ = os.Chmod(filepath.Dir(root), 0o755)
+	_ = os.Chmod(root, 0o777)
 	paths := execPaths{workRoot: filepath.Join(root, "work"), runDir: filepath.Join(root, "run"), secretDir: filepath.Join(root, "secrets")}
 	marker := filepath.Join(root, "executed-script")
 	var archive bytes.Buffer

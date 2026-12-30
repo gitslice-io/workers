@@ -215,3 +215,27 @@ test("gs.checks.report invokes WorkflowRunService.ReportCheck through the dynami
     globalThis.fetch = origFetch;
   }
 });
+
+test("empty eventJson falls back to {} and gs.callbackUrl formats base + query params", async () => {
+  const entry = await loadEntry(`export default {
+    async onEvent(event, gs) {
+      await gs.setOutput("event", JSON.stringify(event));
+      await gs.setOutput("cb_base", gs.callbackUrl());
+      await gs.setOutput("cb_qs", gs.callbackUrl({ step: "check", n: 2 }));
+    },
+  };`);
+  const { gs, calls } = fakeGs();
+  await entry.run("event", "", gs, {
+    runId: "wrun_empty1",
+    secrets: {},
+    callbackUrl: "https://triggers.gitslice.io/cb/wrun_empty1/abcdef",
+  });
+  assert.deepEqual(
+    calls.filter((c) => c.method === "setOutput"),
+    [
+      { method: "setOutput", args: ["event", "{}"] },
+      { method: "setOutput", args: ["cb_base", "https://triggers.gitslice.io/cb/wrun_empty1/abcdef"] },
+      { method: "setOutput", args: ["cb_qs", "https://triggers.gitslice.io/cb/wrun_empty1/abcdef?step=check&n=2"] },
+    ],
+  );
+});

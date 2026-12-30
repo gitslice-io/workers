@@ -152,6 +152,8 @@ func TestExecuteBootstrapUsesTransferClientForArchiveAndCaches(t *testing.T) {
 	transferClient := &http.Client{Timeout: 2 * time.Second}
 
 	root := t.TempDir()
+	_ = os.Chmod(filepath.Dir(root), 0o755)
+	_ = os.Chmod(root, 0o755)
 	payload := &BootstrapPayload{
 		Script:     "mkdir -p cache-dir && echo cached > cache-dir/item.txt",
 		Checkout:   "folder",
