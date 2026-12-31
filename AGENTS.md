@@ -11,4 +11,4 @@ Scoped rules for Gitslice's Cloudflare Workers (`workflow-dispatch/`, `doorbell/
   - Never set fixed `Content-Length` on streamed gRPC-Web responses (`edge-cache/src/grpc.ts` / `grpc_proxy.ts`).
   - Cancel both branches of `tee()` / `clone()` on error or early exit to avoid Worker deadlock warnings.
   - Pass `duplex: "half"` when sending a `ReadableStream` body to `fetch()`.
-  - Check each worker's `wrangler.*` `name` for deployed Worker names (`gitslice-workflow-dispatch`, `gitslice-doorbell`, `gitslice-edge-cache`).
+  - Check each worker's `wrangler.*` `name` for deployed Worker names (`gitslice-trigger-dispatch` in `workflow-dispatch/`, `gitslice-doorbell`, `gitslice-edge-cache`).
