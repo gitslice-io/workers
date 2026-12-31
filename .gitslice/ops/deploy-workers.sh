@@ -6,12 +6,22 @@ set -euo pipefail
 op="${OP:?OP names the operation}"
 account="02fa014ee5c259f9cb1e01cf224ae197"
 export CLOUDFLARE_ACCOUNT_ID="$account" WRANGLER_SEND_METRICS=false CI=1
-CACHE_ROOT="${HOME:-/tmp}/.cache/gitslice-deploy"
+if [ -n "${GITSLICE_DEPLOY_CACHE_ROOT:-}" ]; then
+  CACHE_ROOT="$GITSLICE_DEPLOY_CACHE_ROOT"
+elif [ -d /var/lib/gitslice-deployer ] && { [ -w /var/lib/gitslice-deployer/.cache ] || [ -w /var/lib/gitslice-deployer ]; }; then
+  CACHE_ROOT="/var/lib/gitslice-deployer/.cache/gitslice-deploy"
+else
+  CACHE_ROOT="${HOME:-/tmp}/.cache/gitslice-deploy"
+fi
 PNPM_VERSION="11.5.0"
 export pnpm_config_store_dir="$CACHE_ROOT/pnpm-store"
 export pnpm_config_verify_deps_before_run=false
 ensure_pnpm() {
   mkdir -p "$pnpm_config_store_dir"
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>>"$CACHE_ROOT/.prune.lock"
+    flock -s 9
+  fi
   if ! command -v pnpm >/dev/null 2>&1; then
     pnpm_tool="$CACHE_ROOT/pnpm-tool-$PNPM_VERSION"
     if [ ! -x "$pnpm_tool/node_modules/.bin/pnpm" ]; then
