@@ -22,7 +22,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file proto/core/v1/notification.proto.
  */
 export const file_proto_core_v1_notification: GenFile = /*@__PURE__*/
-  fileDesc("CiBwcm90by9jb3JlL3YxL25vdGlmaWNhdGlvbi5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSKGAgoMTm90aWZpY2F0aW9uEgoKAmlkGAEgASgJEgwKBGtpbmQYAiABKAkSGAoQYWN0b3Jfc3ViamVjdF9pZBgDIAEoCRIWCg5hY3Rvcl91c2VybmFtZRgEIAEoCRINCgV0aXRsZRgFIAEoCRIMCgRib2R5GAYgASgJEgwKBGhyZWYYByABKAkSFAoMY2hhbmdlc2V0X2lkGAggASgJEhMKC3BhdGNoc2V0X2lkGAkgASgJEg8KB2FjY291bnQYCiABKAkSEAoIc2xpY2VfaWQYCyABKAkSDAoEcmVhZBgMIAEoCBIPCgdyZWFkX2F0GA0gASgJEhIKCmNyZWF0ZWRfYXQYDiABKAkiXAoYTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0EhMKC3VucmVhZF9vbmx5GAEgASgIEg0KBWxpbWl0GAIgASgFEhwKFGluY2x1ZGVfYWN0aW9uX2l0ZW1zGAMgASgIIrICChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEjUKDW5vdGlmaWNhdGlvbnMYASADKAsyHi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvbhIUCgx1bnJlYWRfY291bnQYAiABKAUSNgoOcGVuZGluZ19jbGFpbXMYAyADKAsyHi5naXRzbGljZS5jb3JlLnYxLlBlbmRpbmdDbGFpbRJAChNwZW5kaW5nX2ludml0YXRpb25zGAQgAygLMiMuZ2l0c2xpY2UuY29yZS52MS5BY2NvdW50SW52aXRhdGlvbhIYChBhY3Rpb25hYmxlX2NvdW50GAUgASgFEjQKDW1pcnJvcl9hbGVydHMYBiADKAsyHS5naXRzbGljZS5jb3JlLnYxLk1pcnJvckFsZXJ0Il0KC01pcnJvckFsZXJ0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIOCgZyZWFzb24YAiABKAkSEwoLY2FuX2NvbXBhcmUYAyABKAgiKQobTWFya05vdGlmaWNhdGlvblJlYWRSZXF1ZXN0EgoKAmlkGAEgASgJIiEKH01hcmtBbGxOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QiOQogTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2USFQoNdXBkYXRlZF9jb3VudBgBIAEoAyL+AgoSV2F0Y2hFdmVudHNSZXF1ZXN0EhUKDWNoYW5nZXNldF9pZHMYASADKAkSDwoHcnVuX2lkcxgCIAMoCRIVCg1pbmNsdWRlX2luYm94GAMgASgIEhgKEGluY2x1ZGVfc25hcHNob3QYBCABKAgSLgoKc2xpY2VfcmVmcxgFIAMoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSFwoPYWNjb3VudF9ydW5uZXJzGAYgAygJEhMKC2xvZ19ydW5faWRzGAcgAygJEhQKDHNpbmNlX2N1cnNvchgIIAEoCRJMCg1sb2dfYWZ0ZXJfc2VxGAkgAygLMjUuZ2l0c2xpY2UuY29yZS52MS5XYXRjaEV2ZW50c1JlcXVlc3QuTG9nQWZ0ZXJTZXFFbnRyeRIZChFhY2NvdW50X3dvcmtmbG93cxgKIAMoCRoyChBMb2dBZnRlclNlcUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoAzoCOAEi0QQKCldhdGNoRXZlbnQSDAoEa2luZBgBIAEoCRIRCgl0aW1lc3RhbXAYAiABKAkSFAoMY2hhbmdlc2V0X2lkGAMgASgJEg4KBnJ1bl9pZBgEIAEoCRIPCgdzdW1tYXJ5GAUgASgJEjUKDWNoZWNrX3ZlcmRpY3QYBiABKAsyHi5naXRzbGljZS5jb3JlLnYxLkNoZWNrVmVyZGljdBIzCgx3b3JrZmxvd19ydW4YByABKAsyHS5naXRzbGljZS5jb3JlLnYxLldvcmtmbG93UnVuEi4KCWNoYW5nZXNldBgIIAEoCzIbLmdpdHNsaWNlLmNvcmUudjEuQ2hhbmdlc2V0EjQKDG5vdGlmaWNhdGlvbhgJIAEoCzIeLmdpdHNsaWNlLmNvcmUudjEuTm90aWZpY2F0aW9uEg4KBmN1cnNvchgKIAEoCRIpCgVzbGljZRgLIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDwoHYWNjb3VudBgMIAEoCRIRCgllbnRpdHlfaWQYDSABKAkSKAoGcnVubmVyGA4gASgLMhguZ2l0c2xpY2UuY29yZS52MS5SdW5uZXISEQoJbG9nX2NodW5rGA8gASgJEg8KB2xvZ19zZXEYECABKAMSEgoKbG9nX3N0cmVhbRgRIAEoCRIbChNsb2dfZXhlY3V0aW9uX2Vwb2NoGBIgASgFEiMKG2xvZ19nYXBfZHJvcHBlZF90aHJvdWdoX3NlcRgTIAEoAxIWCg5sb2dfZ2FwX3JlYXNvbhgUIAEoCTLDAwoTTm90aWZpY2F0aW9uU2VydmljZRJsChFMaXN0Tm90aWZpY2F0aW9ucxIqLmdpdHNsaWNlLmNvcmUudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0GisuZ2l0c2xpY2UuY29yZS52MS5MaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEmUKFE1hcmtOb3RpZmljYXRpb25SZWFkEi0uZ2l0c2xpY2UuY29yZS52MS5NYXJrTm90aWZpY2F0aW9uUmVhZFJlcXVlc3QaHi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvbhKBAQoYTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkEjEuZ2l0c2xpY2UuY29yZS52MS5NYXJrQWxsTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0GjIuZ2l0c2xpY2UuY29yZS52MS5NYXJrQWxsTm90aWZpY2F0aW9uc1JlYWRSZXNwb25zZRJTCgtXYXRjaEV2ZW50cxIkLmdpdHNsaWNlLmNvcmUudjEuV2F0Y2hFdmVudHNSZXF1ZXN0GhwuZ2l0c2xpY2UuY29yZS52MS5XYXRjaEV2ZW50MAFCK1opZ2l0c2xpY2UuaW8vZ2l0c2xpY2UvcHJvdG8vY29yZS92MTtjb3JldjFiBnByb3RvMw", [file_proto_core_v1_auth, file_proto_core_v1_changeset, file_proto_core_v1_check, file_proto_core_v1_common, file_proto_core_v1_runner_types, file_proto_core_v1_workflow]);
+  fileDesc("CiBwcm90by9jb3JlL3YxL25vdGlmaWNhdGlvbi5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSKGAgoMTm90aWZpY2F0aW9uEgoKAmlkGAEgASgJEgwKBGtpbmQYAiABKAkSGAoQYWN0b3Jfc3ViamVjdF9pZBgDIAEoCRIWCg5hY3Rvcl91c2VybmFtZRgEIAEoCRINCgV0aXRsZRgFIAEoCRIMCgRib2R5GAYgASgJEgwKBGhyZWYYByABKAkSFAoMY2hhbmdlc2V0X2lkGAggASgJEhMKC3BhdGNoc2V0X2lkGAkgASgJEg8KB2FjY291bnQYCiABKAkSEAoIc2xpY2VfaWQYCyABKAkSDAoEcmVhZBgMIAEoCBIPCgdyZWFkX2F0GA0gASgJEhIKCmNyZWF0ZWRfYXQYDiABKAkiXAoYTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0EhMKC3VucmVhZF9vbmx5GAEgASgIEg0KBWxpbWl0GAIgASgFEhwKFGluY2x1ZGVfYWN0aW9uX2l0ZW1zGAMgASgIIrICChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEjUKDW5vdGlmaWNhdGlvbnMYASADKAsyHi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvbhIUCgx1bnJlYWRfY291bnQYAiABKAUSNgoOcGVuZGluZ19jbGFpbXMYAyADKAsyHi5naXRzbGljZS5jb3JlLnYxLlBlbmRpbmdDbGFpbRJAChNwZW5kaW5nX2ludml0YXRpb25zGAQgAygLMiMuZ2l0c2xpY2UuY29yZS52MS5BY2NvdW50SW52aXRhdGlvbhIYChBhY3Rpb25hYmxlX2NvdW50GAUgASgFEjQKDW1pcnJvcl9hbGVydHMYBiADKAsyHS5naXRzbGljZS5jb3JlLnYxLk1pcnJvckFsZXJ0Il0KC01pcnJvckFsZXJ0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIOCgZyZWFzb24YAiABKAkSEwoLY2FuX2NvbXBhcmUYAyABKAgiKQobTWFya05vdGlmaWNhdGlvblJlYWRSZXF1ZXN0EgoKAmlkGAEgASgJIiEKH01hcmtBbGxOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QiOQogTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2USFQoNdXBkYXRlZF9jb3VudBgBIAEoAyL+AgoSV2F0Y2hFdmVudHNSZXF1ZXN0EhUKDWNoYW5nZXNldF9pZHMYASADKAkSDwoHcnVuX2lkcxgCIAMoCRIVCg1pbmNsdWRlX2luYm94GAMgASgIEhgKEGluY2x1ZGVfc25hcHNob3QYBCABKAgSLgoKc2xpY2VfcmVmcxgFIAMoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSFwoPYWNjb3VudF9ydW5uZXJzGAYgAygJEhMKC2xvZ19ydW5faWRzGAcgAygJEhQKDHNpbmNlX2N1cnNvchgIIAEoCRJMCg1sb2dfYWZ0ZXJfc2VxGAkgAygLMjUuZ2l0c2xpY2UuY29yZS52MS5XYXRjaEV2ZW50c1JlcXVlc3QuTG9nQWZ0ZXJTZXFFbnRyeRIZChFhY2NvdW50X3dvcmtmbG93cxgKIAMoCRoyChBMb2dBZnRlclNlcUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoAzoCOAEi0QQKCldhdGNoRXZlbnQSDAoEa2luZBgBIAEoCRIRCgl0aW1lc3RhbXAYAiABKAkSFAoMY2hhbmdlc2V0X2lkGAMgASgJEg4KBnJ1bl9pZBgEIAEoCRIPCgdzdW1tYXJ5GAUgASgJEjUKDWNoZWNrX3ZlcmRpY3QYBiABKAsyHi5naXRzbGljZS5jb3JlLnYxLkNoZWNrVmVyZGljdBIzCgx3b3JrZmxvd19ydW4YByABKAsyHS5naXRzbGljZS5jb3JlLnYxLldvcmtmbG93UnVuEi4KCWNoYW5nZXNldBgIIAEoCzIbLmdpdHNsaWNlLmNvcmUudjEuQ2hhbmdlc2V0EjQKDG5vdGlmaWNhdGlvbhgJIAEoCzIeLmdpdHNsaWNlLmNvcmUudjEuTm90aWZpY2F0aW9uEg4KBmN1cnNvchgKIAEoCRIpCgVzbGljZRgLIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSDwoHYWNjb3VudBgMIAEoCRIRCgllbnRpdHlfaWQYDSABKAkSKAoGcnVubmVyGA4gASgLMhguZ2l0c2xpY2UuY29yZS52MS5SdW5uZXISEQoJbG9nX2NodW5rGA8gASgJEg8KB2xvZ19zZXEYECABKAMSEgoKbG9nX3N0cmVhbRgRIAEoCRIbChNsb2dfZXhlY3V0aW9uX2Vwb2NoGBIgASgFEiMKG2xvZ19nYXBfZHJvcHBlZF90aHJvdWdoX3NlcRgTIAEoAxIWCg5sb2dfZ2FwX3JlYXNvbhgUIAEoCSLBAQoUTm90aWZpY2F0aW9uU2V0dGluZ3MSFgoOYWdlbnRfY29tbWVudHMYASABKAkSFQoNYWdlbnRfcmV2aWV3cxgCIAEoCRIWCg5odW1hbl9jb21tZW50cxgDIAEoCRIVCg1odW1hbl9yZXZpZXdzGAQgASgJEhMKC2VzY2FsYXRpb25zGAUgASgIEhkKEXdvcmtmbG93X2ZhaWx1cmVzGAYgASgJEhsKE2NoYW5nZXNldF9zdWJtaXR0ZWQYByABKAgiIAoeR2V0Tm90aWZpY2F0aW9uU2V0dGluZ3NSZXF1ZXN0Il0KIVVwZGF0ZU5vdGlmaWNhdGlvblNldHRpbmdzUmVxdWVzdBI4CghzZXR0aW5ncxgBIAEoCzImLmdpdHNsaWNlLmNvcmUudjEuTm90aWZpY2F0aW9uU2V0dGluZ3MyswUKE05vdGlmaWNhdGlvblNlcnZpY2USbAoRTGlzdE5vdGlmaWNhdGlvbnMSKi5naXRzbGljZS5jb3JlLnYxLkxpc3ROb3RpZmljYXRpb25zUmVxdWVzdBorLmdpdHNsaWNlLmNvcmUudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRJlChRNYXJrTm90aWZpY2F0aW9uUmVhZBItLmdpdHNsaWNlLmNvcmUudjEuTWFya05vdGlmaWNhdGlvblJlYWRSZXF1ZXN0Gh4uZ2l0c2xpY2UuY29yZS52MS5Ob3RpZmljYXRpb24SgQEKGE1hcmtBbGxOb3RpZmljYXRpb25zUmVhZBIxLmdpdHNsaWNlLmNvcmUudjEuTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkUmVxdWVzdBoyLmdpdHNsaWNlLmNvcmUudjEuTWFya0FsbE5vdGlmaWNhdGlvbnNSZWFkUmVzcG9uc2USUwoLV2F0Y2hFdmVudHMSJC5naXRzbGljZS5jb3JlLnYxLldhdGNoRXZlbnRzUmVxdWVzdBocLmdpdHNsaWNlLmNvcmUudjEuV2F0Y2hFdmVudDABEnMKF0dldE5vdGlmaWNhdGlvblNldHRpbmdzEjAuZ2l0c2xpY2UuY29yZS52MS5HZXROb3RpZmljYXRpb25TZXR0aW5nc1JlcXVlc3QaJi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvblNldHRpbmdzEnkKGlVwZGF0ZU5vdGlmaWNhdGlvblNldHRpbmdzEjMuZ2l0c2xpY2UuY29yZS52MS5VcGRhdGVOb3RpZmljYXRpb25TZXR0aW5nc1JlcXVlc3QaJi5naXRzbGljZS5jb3JlLnYxLk5vdGlmaWNhdGlvblNldHRpbmdzQitaKWdpdHNsaWNlLmlvL2dpdHNsaWNlL3Byb3RvL2NvcmUvdjE7Y29yZXYxYgZwcm90bzM", [file_proto_core_v1_auth, file_proto_core_v1_changeset, file_proto_core_v1_check, file_proto_core_v1_common, file_proto_core_v1_runner_types, file_proto_core_v1_workflow]);
 
 /**
  * @generated from message gitslice.core.v1.Notification
@@ -442,6 +442,98 @@ export const WatchEventSchema: GenMessage<WatchEvent> = /*@__PURE__*/
   messageDesc(file_proto_core_v1_notification, 8);
 
 /**
+ * @generated from message gitslice.core.v1.NotificationSettings
+ */
+export type NotificationSettings = Message<"gitslice.core.v1.NotificationSettings"> & {
+  /**
+   * "escalations_only" (default), "mentions_only", "all", or "muted".
+   *
+   * @generated from field: string agent_comments = 1;
+   */
+  agentComments: string;
+
+  /**
+   * "escalations_only" (default), "all", or "muted".
+   *
+   * @generated from field: string agent_reviews = 2;
+   */
+  agentReviews: string;
+
+  /**
+   * "all" (default), "mentions_only", or "muted".
+   *
+   * @generated from field: string human_comments = 3;
+   */
+  humanComments: string;
+
+  /**
+   * "all" (default) or "muted".
+   *
+   * @generated from field: string human_reviews = 4;
+   */
+  humanReviews: string;
+
+  /**
+   * Deliver escalation notifications (review loop converged, max rounds,
+   * disagreement, agent blocked, direct escalation). Default: true.
+   *
+   * @generated from field: bool escalations = 5;
+   */
+  escalations: boolean;
+
+  /**
+   * "all" (default) or "muted".
+   *
+   * @generated from field: string workflow_failures = 6;
+   */
+  workflowFailures: string;
+
+  /**
+   * Deliver changeset submitted notifications. Default: true.
+   *
+   * @generated from field: bool changeset_submitted = 7;
+   */
+  changesetSubmitted: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.NotificationSettings.
+ * Use `create(NotificationSettingsSchema)` to create a new message.
+ */
+export const NotificationSettingsSchema: GenMessage<NotificationSettings> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_notification, 9);
+
+/**
+ * @generated from message gitslice.core.v1.GetNotificationSettingsRequest
+ */
+export type GetNotificationSettingsRequest = Message<"gitslice.core.v1.GetNotificationSettingsRequest"> & {
+};
+
+/**
+ * Describes the message gitslice.core.v1.GetNotificationSettingsRequest.
+ * Use `create(GetNotificationSettingsRequestSchema)` to create a new message.
+ */
+export const GetNotificationSettingsRequestSchema: GenMessage<GetNotificationSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_notification, 10);
+
+/**
+ * @generated from message gitslice.core.v1.UpdateNotificationSettingsRequest
+ */
+export type UpdateNotificationSettingsRequest = Message<"gitslice.core.v1.UpdateNotificationSettingsRequest"> & {
+  /**
+   * @generated from field: gitslice.core.v1.NotificationSettings settings = 1;
+   */
+  settings?: NotificationSettings | undefined;
+};
+
+/**
+ * Describes the message gitslice.core.v1.UpdateNotificationSettingsRequest.
+ * Use `create(UpdateNotificationSettingsRequestSchema)` to create a new message.
+ */
+export const UpdateNotificationSettingsRequestSchema: GenMessage<UpdateNotificationSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_notification, 11);
+
+/**
  * NotificationService serves the unified user inbox and live push event stream
  * (docs/design/34_workflows_and_checks.md §7.1 & design/44).
  *
@@ -483,6 +575,22 @@ export const NotificationService: GenService<{
     methodKind: "server_streaming";
     input: typeof WatchEventsRequestSchema;
     output: typeof WatchEventSchema;
+  },
+  /**
+   * @generated from rpc gitslice.core.v1.NotificationService.GetNotificationSettings
+   */
+  getNotificationSettings: {
+    methodKind: "unary";
+    input: typeof GetNotificationSettingsRequestSchema;
+    output: typeof NotificationSettingsSchema;
+  },
+  /**
+   * @generated from rpc gitslice.core.v1.NotificationService.UpdateNotificationSettings
+   */
+  updateNotificationSettings: {
+    methodKind: "unary";
+    input: typeof UpdateNotificationSettingsRequestSchema;
+    output: typeof NotificationSettingsSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_proto_core_v1_notification, 0);

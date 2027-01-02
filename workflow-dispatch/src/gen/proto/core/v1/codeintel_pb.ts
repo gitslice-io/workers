@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file proto/core/v1/codeintel.proto.
  */
 export const file_proto_core_v1_codeintel: GenFile = /*@__PURE__*/
-  fileDesc("Ch1wcm90by9jb3JlL3YxL2NvZGVpbnRlbC5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSK3AgoOQ29kZUludGVsSW5kZXgSCgoCaWQYASABKAkSKQoFc2xpY2UYAiABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhEKCWNvbW1pdF9pZBgDIAEoCRIUCgxpbmRleGVyX25hbWUYBCABKAkSFwoPaW5kZXhlcl92ZXJzaW9uGAUgASgJEhYKDmRvY3VtZW50X2NvdW50GAYgASgFEhQKDHN5bWJvbF9jb3VudBgHIAEoBRIYChBvY2N1cnJlbmNlX2NvdW50GAggASgFEhIKCnNpemVfYnl0ZXMYCSABKAMSHgoWdXBsb2FkZWRfYnlfc3ViamVjdF9pZBgKIAEoCRIcChR1cGxvYWRlZF9ieV91c2VybmFtZRgLIAEoCRISCgpjcmVhdGVkX2F0GAwgASgJIrIBChtVcGxvYWRDb2RlSW50ZWxJbmRleFJlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhEKCWNvbW1pdF9pZBgCIAEoCRIRCglzY2lwX2RhdGEYAyABKAwSFAoMaW5kZXhlcl9uYW1lGAQgASgJEhcKD2luZGV4ZXJfdmVyc2lvbhgFIAEoCRITCgtwYXRoX3ByZWZpeBgGIAEoCSJqChtMaXN0Q29kZUludGVsSW5kZXhlc1JlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhEKCWNvbW1pdF9pZBgCIAEoCRINCgVsaW1pdBgDIAEoBSJRChxMaXN0Q29kZUludGVsSW5kZXhlc1Jlc3BvbnNlEjEKB2luZGV4ZXMYASADKAsyIC5naXRzbGljZS5jb3JlLnYxLkNvZGVJbnRlbEluZGV4IikKG0RlbGV0ZUNvZGVJbnRlbEluZGV4UmVxdWVzdBIKCgJpZBgBIAEoCSKvAQoTQ29kZUludGVsT2NjdXJyZW5jZRISCgpzdGFydF9saW5lGAEgASgFEhEKCXN0YXJ0X2NvbBgCIAEoBRIQCghlbmRfbGluZRgDIAEoBRIPCgdlbmRfY29sGAQgASgFEg4KBnN5bWJvbBgFIAEoCRIVCg1pc19kZWZpbml0aW9uGAYgASgIEhEKCXByZWNpc2lvbhgHIAEoCRIUCgxzeW1ib2xfcm9sZXMYCCABKAUipgEKF0dldEZpbGVDb2RlSW50ZWxSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIRCgljb21taXRfaWQYAiABKAkSDAoEcGF0aBgDIAEoCRIUCgxjaGFuZ2VzZXRfaWQYBCABKAkSEwoLcGF0Y2hzZXRfaWQYBSABKAkSFAoMcm9vdF90cmVlX2lkGAYgASgJItQBChhHZXRGaWxlQ29kZUludGVsUmVzcG9uc2USEQoJY29tbWl0X2lkGAEgASgJEgwKBHBhdGgYAiABKAkSEQoJcHJlY2lzaW9uGAMgASgJEhkKEWluZGV4ZWRfY29tbWl0X2lkGAQgASgJEhQKDGluZGV4ZXJfbmFtZRgFIAEoCRIXCg9pbmRleGVyX3ZlcnNpb24YBiABKAkSOgoLb2NjdXJyZW5jZXMYByADKAsyJS5naXRzbGljZS5jb3JlLnYxLkNvZGVJbnRlbE9jY3VycmVuY2UirgEKEUNvZGVJbnRlbExvY2F0aW9uEgwKBHBhdGgYASABKAkSEgoKc3RhcnRfbGluZRgCIAEoBRIRCglzdGFydF9jb2wYAyABKAUSEAoIZW5kX2xpbmUYBCABKAUSDwoHZW5kX2NvbBgFIAEoBRIUCgxsaW5lX3ByZXZpZXcYBiABKAkSGAoQZW5jbG9zaW5nX3N5bWJvbBgHIAEoCRIRCgljb21taXRfaWQYCCABKAki7AEKFFJlc29sdmVTeW1ib2xSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIRCgljb21taXRfaWQYAiABKAkSDAoEcGF0aBgDIAEoCRIMCgRsaW5lGAQgASgFEgsKA2NvbBgFIAEoBRITCgtzeW1ib2xfaGludBgGIAEoCRIUCgxjaGFuZ2VzZXRfaWQYByABKAkSEwoLcGF0Y2hzZXRfaWQYCCABKAkSFAoMcm9vdF90cmVlX2lkGAkgASgJEhcKD3JlZmVyZW5jZV9saW1pdBgKIAEoBSKLAwoVUmVzb2x2ZVN5bWJvbFJlc3BvbnNlEhEKCXByZWNpc2lvbhgBIAEoCRIZChFpbmRleGVkX2NvbW1pdF9pZBgCIAEoCRIOCgZzeW1ib2wYAyABKAkSFAoMZGlzcGxheV9uYW1lGAQgASgJEgwKBGtpbmQYBSABKAkSFgoOaG92ZXJfbWFya2Rvd24YBiABKAkSOAoLZGVmaW5pdGlvbnMYByADKAsyIy5naXRzbGljZS5jb3JlLnYxLkNvZGVJbnRlbExvY2F0aW9uEjwKD2ltcGxlbWVudGF0aW9ucxgIIAMoCzIjLmdpdHNsaWNlLmNvcmUudjEuQ29kZUludGVsTG9jYXRpb24SNwoKcmVmZXJlbmNlcxgJIAMoCzIjLmdpdHNsaWNlLmNvcmUudjEuQ29kZUludGVsTG9jYXRpb24SGAoQdG90YWxfcmVmZXJlbmNlcxgKIAEoBRIUCgxpbmRleGVyX25hbWUYCyABKAkSFwoPaW5kZXhlcl92ZXJzaW9uGAwgASgJIpUBChRTZWFyY2hTeW1ib2xzUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEQoJY29tbWl0X2lkGAIgASgJEg0KBXF1ZXJ5GAMgASgJEgwKBGtpbmQYBCABKAkSEwoLcGF0aF9wcmVmaXgYBSABKAkSDQoFbGltaXQYBiABKAUivAIKEkNvZGVJbnRlbFN5bWJvbEhpdBIOCgZzeW1ib2wYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJEgwKBHBhdGgYBCABKAkSEgoKc3RhcnRfbGluZRgFIAEoBRIRCglzdGFydF9jb2wYBiABKAUSEAoIZW5kX2xpbmUYByABKAUSDwoHZW5kX2NvbBgIIAEoBRIRCglzaWduYXR1cmUYCSABKAkSGAoQZW5jbG9zaW5nX3N5bWJvbBgKIAEoCRIYChB0b3RhbF9yZWZlcmVuY2VzGAsgASgFEhEKCXByZWNpc2lvbhgMIAEoCRIUCgxpbmRleGVyX25hbWUYDSABKAkSFwoPaW5kZXhlcl92ZXJzaW9uGA4gASgJEhkKEWluZGV4ZWRfY29tbWl0X2lkGA8gASgJIqEBChVTZWFyY2hTeW1ib2xzUmVzcG9uc2USEQoJY29tbWl0X2lkGAEgASgJEhEKCXByZWNpc2lvbhgCIAEoCRI1CgdzeW1ib2xzGAMgAygLMiQuZ2l0c2xpY2UuY29yZS52MS5Db2RlSW50ZWxTeW1ib2xIaXQSEQoJdHJ1bmNhdGVkGAQgASgIEhgKEGluZGV4ZXNfc2VhcmNoZWQYBSABKAUygQUKEENvZGVJbnRlbFNlcnZpY2USZwoUVXBsb2FkQ29kZUludGVsSW5kZXgSLS5naXRzbGljZS5jb3JlLnYxLlVwbG9hZENvZGVJbnRlbEluZGV4UmVxdWVzdBogLmdpdHNsaWNlLmNvcmUudjEuQ29kZUludGVsSW5kZXgSdQoUTGlzdENvZGVJbnRlbEluZGV4ZXMSLS5naXRzbGljZS5jb3JlLnYxLkxpc3RDb2RlSW50ZWxJbmRleGVzUmVxdWVzdBouLmdpdHNsaWNlLmNvcmUudjEuTGlzdENvZGVJbnRlbEluZGV4ZXNSZXNwb25zZRJeChREZWxldGVDb2RlSW50ZWxJbmRleBItLmdpdHNsaWNlLmNvcmUudjEuRGVsZXRlQ29kZUludGVsSW5kZXhSZXF1ZXN0GhcuZ2l0c2xpY2UuY29yZS52MS5FbXB0eRJpChBHZXRGaWxlQ29kZUludGVsEikuZ2l0c2xpY2UuY29yZS52MS5HZXRGaWxlQ29kZUludGVsUmVxdWVzdBoqLmdpdHNsaWNlLmNvcmUudjEuR2V0RmlsZUNvZGVJbnRlbFJlc3BvbnNlEmAKDVJlc29sdmVTeW1ib2wSJi5naXRzbGljZS5jb3JlLnYxLlJlc29sdmVTeW1ib2xSZXF1ZXN0GicuZ2l0c2xpY2UuY29yZS52MS5SZXNvbHZlU3ltYm9sUmVzcG9uc2USYAoNU2VhcmNoU3ltYm9scxImLmdpdHNsaWNlLmNvcmUudjEuU2VhcmNoU3ltYm9sc1JlcXVlc3QaJy5naXRzbGljZS5jb3JlLnYxLlNlYXJjaFN5bWJvbHNSZXNwb25zZUIrWilnaXRzbGljZS5pby9naXRzbGljZS9wcm90by9jb3JlL3YxO2NvcmV2MWIGcHJvdG8z", [file_proto_core_v1_common]);
+  fileDesc("Ch1wcm90by9jb3JlL3YxL2NvZGVpbnRlbC5wcm90bxIQZ2l0c2xpY2UuY29yZS52MSK3AgoOQ29kZUludGVsSW5kZXgSCgoCaWQYASABKAkSKQoFc2xpY2UYAiABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhEKCWNvbW1pdF9pZBgDIAEoCRIUCgxpbmRleGVyX25hbWUYBCABKAkSFwoPaW5kZXhlcl92ZXJzaW9uGAUgASgJEhYKDmRvY3VtZW50X2NvdW50GAYgASgFEhQKDHN5bWJvbF9jb3VudBgHIAEoBRIYChBvY2N1cnJlbmNlX2NvdW50GAggASgFEhIKCnNpemVfYnl0ZXMYCSABKAMSHgoWdXBsb2FkZWRfYnlfc3ViamVjdF9pZBgKIAEoCRIcChR1cGxvYWRlZF9ieV91c2VybmFtZRgLIAEoCRISCgpjcmVhdGVkX2F0GAwgASgJIrIBChtVcGxvYWRDb2RlSW50ZWxJbmRleFJlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhEKCWNvbW1pdF9pZBgCIAEoCRIRCglzY2lwX2RhdGEYAyABKAwSFAoMaW5kZXhlcl9uYW1lGAQgASgJEhcKD2luZGV4ZXJfdmVyc2lvbhgFIAEoCRITCgtwYXRoX3ByZWZpeBgGIAEoCSJqChtMaXN0Q29kZUludGVsSW5kZXhlc1JlcXVlc3QSKQoFc2xpY2UYASABKAsyGi5naXRzbGljZS5jb3JlLnYxLlNsaWNlUmVmEhEKCWNvbW1pdF9pZBgCIAEoCRINCgVsaW1pdBgDIAEoBSJRChxMaXN0Q29kZUludGVsSW5kZXhlc1Jlc3BvbnNlEjEKB2luZGV4ZXMYASADKAsyIC5naXRzbGljZS5jb3JlLnYxLkNvZGVJbnRlbEluZGV4IikKG0RlbGV0ZUNvZGVJbnRlbEluZGV4UmVxdWVzdBIKCgJpZBgBIAEoCSKvAQoTQ29kZUludGVsT2NjdXJyZW5jZRISCgpzdGFydF9saW5lGAEgASgFEhEKCXN0YXJ0X2NvbBgCIAEoBRIQCghlbmRfbGluZRgDIAEoBRIPCgdlbmRfY29sGAQgASgFEg4KBnN5bWJvbBgFIAEoCRIVCg1pc19kZWZpbml0aW9uGAYgASgIEhEKCXByZWNpc2lvbhgHIAEoCRIUCgxzeW1ib2xfcm9sZXMYCCABKAUipgEKF0dldEZpbGVDb2RlSW50ZWxSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIRCgljb21taXRfaWQYAiABKAkSDAoEcGF0aBgDIAEoCRIUCgxjaGFuZ2VzZXRfaWQYBCABKAkSEwoLcGF0Y2hzZXRfaWQYBSABKAkSFAoMcm9vdF90cmVlX2lkGAYgASgJItQBChhHZXRGaWxlQ29kZUludGVsUmVzcG9uc2USEQoJY29tbWl0X2lkGAEgASgJEgwKBHBhdGgYAiABKAkSEQoJcHJlY2lzaW9uGAMgASgJEhkKEWluZGV4ZWRfY29tbWl0X2lkGAQgASgJEhQKDGluZGV4ZXJfbmFtZRgFIAEoCRIXCg9pbmRleGVyX3ZlcnNpb24YBiABKAkSOgoLb2NjdXJyZW5jZXMYByADKAsyJS5naXRzbGljZS5jb3JlLnYxLkNvZGVJbnRlbE9jY3VycmVuY2UirgEKEUNvZGVJbnRlbExvY2F0aW9uEgwKBHBhdGgYASABKAkSEgoKc3RhcnRfbGluZRgCIAEoBRIRCglzdGFydF9jb2wYAyABKAUSEAoIZW5kX2xpbmUYBCABKAUSDwoHZW5kX2NvbBgFIAEoBRIUCgxsaW5lX3ByZXZpZXcYBiABKAkSGAoQZW5jbG9zaW5nX3N5bWJvbBgHIAEoCRIRCgljb21taXRfaWQYCCABKAki7AEKFFJlc29sdmVTeW1ib2xSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIRCgljb21taXRfaWQYAiABKAkSDAoEcGF0aBgDIAEoCRIMCgRsaW5lGAQgASgFEgsKA2NvbBgFIAEoBRITCgtzeW1ib2xfaGludBgGIAEoCRIUCgxjaGFuZ2VzZXRfaWQYByABKAkSEwoLcGF0Y2hzZXRfaWQYCCABKAkSFAoMcm9vdF90cmVlX2lkGAkgASgJEhcKD3JlZmVyZW5jZV9saW1pdBgKIAEoBSKLAwoVUmVzb2x2ZVN5bWJvbFJlc3BvbnNlEhEKCXByZWNpc2lvbhgBIAEoCRIZChFpbmRleGVkX2NvbW1pdF9pZBgCIAEoCRIOCgZzeW1ib2wYAyABKAkSFAoMZGlzcGxheV9uYW1lGAQgASgJEgwKBGtpbmQYBSABKAkSFgoOaG92ZXJfbWFya2Rvd24YBiABKAkSOAoLZGVmaW5pdGlvbnMYByADKAsyIy5naXRzbGljZS5jb3JlLnYxLkNvZGVJbnRlbExvY2F0aW9uEjwKD2ltcGxlbWVudGF0aW9ucxgIIAMoCzIjLmdpdHNsaWNlLmNvcmUudjEuQ29kZUludGVsTG9jYXRpb24SNwoKcmVmZXJlbmNlcxgJIAMoCzIjLmdpdHNsaWNlLmNvcmUudjEuQ29kZUludGVsTG9jYXRpb24SGAoQdG90YWxfcmVmZXJlbmNlcxgKIAEoBRIUCgxpbmRleGVyX25hbWUYCyABKAkSFwoPaW5kZXhlcl92ZXJzaW9uGAwgASgJIpUBChRTZWFyY2hTeW1ib2xzUmVxdWVzdBIpCgVzbGljZRgBIAEoCzIaLmdpdHNsaWNlLmNvcmUudjEuU2xpY2VSZWYSEQoJY29tbWl0X2lkGAIgASgJEg0KBXF1ZXJ5GAMgASgJEgwKBGtpbmQYBCABKAkSEwoLcGF0aF9wcmVmaXgYBSABKAkSDQoFbGltaXQYBiABKAUivAIKEkNvZGVJbnRlbFN5bWJvbEhpdBIOCgZzeW1ib2wYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJEgwKBHBhdGgYBCABKAkSEgoKc3RhcnRfbGluZRgFIAEoBRIRCglzdGFydF9jb2wYBiABKAUSEAoIZW5kX2xpbmUYByABKAUSDwoHZW5kX2NvbBgIIAEoBRIRCglzaWduYXR1cmUYCSABKAkSGAoQZW5jbG9zaW5nX3N5bWJvbBgKIAEoCRIYChB0b3RhbF9yZWZlcmVuY2VzGAsgASgFEhEKCXByZWNpc2lvbhgMIAEoCRIUCgxpbmRleGVyX25hbWUYDSABKAkSFwoPaW5kZXhlcl92ZXJzaW9uGA4gASgJEhkKEWluZGV4ZWRfY29tbWl0X2lkGA8gASgJIqEBChVTZWFyY2hTeW1ib2xzUmVzcG9uc2USEQoJY29tbWl0X2lkGAEgASgJEhEKCXByZWNpc2lvbhgCIAEoCRI1CgdzeW1ib2xzGAMgAygLMiQuZ2l0c2xpY2UuY29yZS52MS5Db2RlSW50ZWxTeW1ib2xIaXQSEQoJdHJ1bmNhdGVkGAQgASgIEhgKEGluZGV4ZXNfc2VhcmNoZWQYBSABKAUixAEKHUFuYWx5emVDaGFuZ2VzZXRJbXBhY3RSZXF1ZXN0EhQKDGNoYW5nZXNldF9pZBgBIAEoCRITCgtwYXRjaHNldF9pZBgCIAEoCRIbChNtYXhfY2hhbmdlZF9zeW1ib2xzGAMgASgFEiEKGW1heF9yZWZlcmVuY2VzX3Blcl9zeW1ib2wYBCABKAUSHgoWaW5jbHVkZV9vcGVuX2NvbmZsaWN0cxgFIAEoCBIYChBpbmNsdWRlX3ByZXZpZXdzGAYgASgIInQKD0ltcGFjdFJlZmVyZW5jZRI1Cghsb2NhdGlvbhgBIAEoCzIjLmdpdHNsaWNlLmNvcmUudjEuQ29kZUludGVsTG9jYXRpb24SEQoJcHJlY2lzaW9uGAIgASgJEhcKD2luX2NoYW5nZWRfZmlsZRgDIAEoCCLXBAoTSW1wYWN0Q2hhbmdlZFN5bWJvbBIMCgRuYW1lGAEgASgJEgwKBGtpbmQYAiABKAkSDAoEcGF0aBgDIAEoCRIQCghuZXdfbGluZRgEIAEoBRIQCghvbGRfbGluZRgFIAEoBRIQCghyZWNlaXZlchgGIAEoCRISCgp2aXNpYmlsaXR5GAcgASgJEhMKC2NoYW5nZV9raW5kGAggASgJEhUKDW9sZF9zaWduYXR1cmUYCSABKAkSFQoNbmV3X3NpZ25hdHVyZRgKIAEoCRITCgtzY2lwX3N5bWJvbBgLIAEoCRIRCglwcmVjaXNpb24YDCABKAkSGQoRaW5kZXhlZF9jb21taXRfaWQYDSABKAkSIAoYb2JzZXJ2ZWRfcmVmZXJlbmNlX2NvdW50GA4gASgFEiAKGGV4dGVybmFsX3JlZmVyZW5jZV9jb3VudBgPIAEoBRInCh9pbl9jaGFuZ2VkX2ZpbGVfcmVmZXJlbmNlX2NvdW50GBAgASgFEhwKFHJlZmVyZW5jZXNfdHJ1bmNhdGVkGBEgASgIEjUKCnJlZmVyZW5jZXMYEiADKAsyIS5naXRzbGljZS5jb3JlLnYxLkltcGFjdFJlZmVyZW5jZRIlCh1vYnNlcnZlZF9pbXBsZW1lbnRhdGlvbl9jb3VudBgTIAEoBRIhChlpbXBsZW1lbnRhdGlvbnNfdHJ1bmNhdGVkGBQgASgIEjoKD2ltcGxlbWVudGF0aW9ucxgVIAMoCzIhLmdpdHNsaWNlLmNvcmUudjEuSW1wYWN0UmVmZXJlbmNlIsEBChFJbXBhY3RGaWxlU3VtbWFyeRIMCgRwYXRoGAEgASgJEhEKCWVkaXRfa2luZBgCIAEoCRITCgtpbXBhY3Rfa2luZBgDIAEoCRIRCglwcmVjaXNpb24YBCABKAkSEAoIbGFuZ3VhZ2UYBSABKAkSHAoUY2hhbmdlZF9zeW1ib2xfY291bnQYBiABKAUSHwoXcHVibGljX2FwaV9jaGFuZ2VfY291bnQYByABKAUSEgoKbGltaXRhdGlvbhgIIAEoCSJ9ChZJbXBhY3REaXJlY3RvcnlTdW1tYXJ5EgwKBHBhdGgYASABKAkSIAoYZXh0ZXJuYWxfcmVmZXJlbmNlX2NvdW50GAIgASgFEhsKE2FmZmVjdGVkX2ZpbGVfY291bnQYAyABKAUSFgoOc2FtcGxlX3N5bWJvbHMYBCADKAki7gIKFkltcGFjdFNlbWFudGljQ29uZmxpY3QSDAoEa2luZBgBIAEoCRIQCghzZXZlcml0eRgCIAEoCRIWCg5ldmlkZW5jZV9sZXZlbBgDIAEoCRIZChFwZWVyX2NoYW5nZXNldF9pZBgEIAEoCRIdChVwZWVyX2NoYW5nZXNldF9oYW5kbGUYBSABKAkSGAoQcGVlcl9wYXRjaHNldF9pZBgGIAEoCRIcChRwZWVyX2NoYW5nZXNldF90aXRsZRgHIAEoCRITCgtwZWVyX2F1dGhvchgIIAEoCRITCgtzeW1ib2xfbmFtZRgJIAEoCRITCgtzY2lwX3N5bWJvbBgKIAEoCRIXCg9kZWZpbml0aW9uX3BhdGgYCyABKAkSFgoOcmVmZXJlbmNlX3BhdGgYDCABKAkSFgoOcmVmZXJlbmNlX2xpbmUYDSABKAUSEQoJcHJlY2lzaW9uGA4gASgJEg8KB3N1bW1hcnkYDyABKAkiiAMKDkltcGFjdENvdmVyYWdlEhsKE3RvdGFsX2NoYW5nZWRfZmlsZXMYASABKAUSGwoTYW5hbHl6ZWRfY29kZV9maWxlcxgCIAEoBRIVCg1za2lwcGVkX2ZpbGVzGAMgASgFEhUKDXVua25vd25fZmlsZXMYBCABKAUSFAoMY29uZmlnX2ZpbGVzGAUgASgFEhYKDm5vbl9jb2RlX2ZpbGVzGAYgASgFEhsKE2V4YWN0X2luZGV4ZWRfZmlsZXMYByABKAUSHAoUbWFwcGVkX2luZGV4ZWRfZmlsZXMYCCABKAUSFwoPaGV1cmlzdGljX2ZpbGVzGAkgASgFEhEKCXByZWNpc2lvbhgKIAEoCRIWCg5hbmFseXNpc19zdGF0ZRgLIAEoCRIQCghpbmRleGVycxgMIAMoCRITCgtsaW1pdGF0aW9ucxgNIAMoCRIXCg9maWxlc190cnVuY2F0ZWQYDiABKAgSIQoZb3Blbl9jaGFuZ2VzZXRzX3RydW5jYXRlZBgPIAEoCCKzBQoeQW5hbHl6ZUNoYW5nZXNldEltcGFjdFJlc3BvbnNlEhQKDGNoYW5nZXNldF9pZBgBIAEoCRITCgtwYXRjaHNldF9pZBgCIAEoCRIWCg5iYXNlX2NvbW1pdF9pZBgDIAEoCRIUCgxiYXNlX3RyZWVfaWQYBCABKAkSFgoOcmVzdWx0X3RyZWVfaWQYBSABKAkSMgoIY292ZXJhZ2UYBiABKAsyIC5naXRzbGljZS5jb3JlLnYxLkltcGFjdENvdmVyYWdlEiAKGHB1YmxpY19hcGlfY2hhbmdlZF9maWxlcxgHIAEoBRIhChlpbXBsZW1lbnRhdGlvbl9vbmx5X2ZpbGVzGAggASgFEh0KFXRvdGFsX2NoYW5nZWRfc3ltYm9scxgJIAEoBRIfChdwdWJsaWNfYXBpX2NoYW5nZV9jb3VudBgKIAEoBRIkChxvYnNlcnZlZF9leHRlcm5hbF9yZWZlcmVuY2VzGAsgASgFEiIKGmRvd25zdHJlYW1fZGlyZWN0b3J5X2NvdW50GAwgASgFEjIKBWZpbGVzGA0gAygLMiMuZ2l0c2xpY2UuY29yZS52MS5JbXBhY3RGaWxlU3VtbWFyeRI+Cg9jaGFuZ2VkX3N5bWJvbHMYDiADKAsyJS5naXRzbGljZS5jb3JlLnYxLkltcGFjdENoYW5nZWRTeW1ib2wSSAoWZG93bnN0cmVhbV9kaXJlY3RvcmllcxgPIAMoCzIoLmdpdHNsaWNlLmNvcmUudjEuSW1wYWN0RGlyZWN0b3J5U3VtbWFyeRJEChJzZW1hbnRpY19jb25mbGljdHMYECADKAsyKC5naXRzbGljZS5jb3JlLnYxLkltcGFjdFNlbWFudGljQ29uZmxpY3QSGQoRc3ltYm9sc190cnVuY2F0ZWQYESABKAgi2wEKEUdldENvZGVNYXBSZXF1ZXN0EikKBXNsaWNlGAEgASgLMhouZ2l0c2xpY2UuY29yZS52MS5TbGljZVJlZhIRCgljb21taXRfaWQYAiABKAkSEwoLcGF0aF9wcmVmaXgYAyABKAkSFwoPc2tpcF9zaWduYXR1cmVzGAQgASgIEhQKDGluY2x1ZGVfZG9jcxgFIAEoCBITCgtwdWJsaWNfb25seRgGIAEoCBIRCgltYXhfZmlsZXMYByABKAUSHAoUbWF4X3N5bWJvbHNfcGVyX2ZpbGUYCCABKAUinAEKDUNvZGVNYXBTeW1ib2wSDAoEbmFtZRgBIAEoCRIMCgRraW5kGAIgASgJEgwKBGxpbmUYAyABKAUSEAoIcmVjZWl2ZXIYBCABKAkSEgoKdmlzaWJpbGl0eRgFIAEoCRIRCglzaWduYXR1cmUYBiABKAkSEwoLZG9jX3N1bW1hcnkYByABKAkSEwoLc2NpcF9zeW1ib2wYCCABKAkipAEKC0NvZGVNYXBGaWxlEgwKBHBhdGgYASABKAkSEAoIbGFuZ3VhZ2UYAiABKAkSEQoJcHJlY2lzaW9uGAMgASgJEhUKDXRvdGFsX3N5bWJvbHMYBCABKAUSGQoRc3ltYm9sc190cnVuY2F0ZWQYBSABKAgSMAoHc3ltYm9scxgGIAMoCzIfLmdpdHNsaWNlLmNvcmUudjEuQ29kZU1hcFN5bWJvbCK9AQoSR2V0Q29kZU1hcFJlc3BvbnNlEhEKCWNvbW1pdF9pZBgBIAEoCRITCgtwYXRoX3ByZWZpeBgCIAEoCRIRCglwcmVjaXNpb24YAyABKAkSFgoOZmlsZXNfcmV0dXJuZWQYBCABKAUSEQoJdHJ1bmNhdGVkGAUgASgIEhMKC2xpbWl0YXRpb25zGAYgAygJEiwKBWZpbGVzGAcgAygLMh0uZ2l0c2xpY2UuY29yZS52MS5Db2RlTWFwRmlsZTLXBgoQQ29kZUludGVsU2VydmljZRJnChRVcGxvYWRDb2RlSW50ZWxJbmRleBItLmdpdHNsaWNlLmNvcmUudjEuVXBsb2FkQ29kZUludGVsSW5kZXhSZXF1ZXN0GiAuZ2l0c2xpY2UuY29yZS52MS5Db2RlSW50ZWxJbmRleBJ1ChRMaXN0Q29kZUludGVsSW5kZXhlcxItLmdpdHNsaWNlLmNvcmUudjEuTGlzdENvZGVJbnRlbEluZGV4ZXNSZXF1ZXN0Gi4uZ2l0c2xpY2UuY29yZS52MS5MaXN0Q29kZUludGVsSW5kZXhlc1Jlc3BvbnNlEl4KFERlbGV0ZUNvZGVJbnRlbEluZGV4Ei0uZ2l0c2xpY2UuY29yZS52MS5EZWxldGVDb2RlSW50ZWxJbmRleFJlcXVlc3QaFy5naXRzbGljZS5jb3JlLnYxLkVtcHR5EmkKEEdldEZpbGVDb2RlSW50ZWwSKS5naXRzbGljZS5jb3JlLnYxLkdldEZpbGVDb2RlSW50ZWxSZXF1ZXN0GiouZ2l0c2xpY2UuY29yZS52MS5HZXRGaWxlQ29kZUludGVsUmVzcG9uc2USYAoNUmVzb2x2ZVN5bWJvbBImLmdpdHNsaWNlLmNvcmUudjEuUmVzb2x2ZVN5bWJvbFJlcXVlc3QaJy5naXRzbGljZS5jb3JlLnYxLlJlc29sdmVTeW1ib2xSZXNwb25zZRJgCg1TZWFyY2hTeW1ib2xzEiYuZ2l0c2xpY2UuY29yZS52MS5TZWFyY2hTeW1ib2xzUmVxdWVzdBonLmdpdHNsaWNlLmNvcmUudjEuU2VhcmNoU3ltYm9sc1Jlc3BvbnNlEnsKFkFuYWx5emVDaGFuZ2VzZXRJbXBhY3QSLy5naXRzbGljZS5jb3JlLnYxLkFuYWx5emVDaGFuZ2VzZXRJbXBhY3RSZXF1ZXN0GjAuZ2l0c2xpY2UuY29yZS52MS5BbmFseXplQ2hhbmdlc2V0SW1wYWN0UmVzcG9uc2USVwoKR2V0Q29kZU1hcBIjLmdpdHNsaWNlLmNvcmUudjEuR2V0Q29kZU1hcFJlcXVlc3QaJC5naXRzbGljZS5jb3JlLnYxLkdldENvZGVNYXBSZXNwb25zZUIrWilnaXRzbGljZS5pby9naXRzbGljZS9wcm90by9jb3JlL3YxO2NvcmV2MWIGcHJvdG8z", [file_proto_core_v1_common]);
 
 /**
  * @generated from message gitslice.core.v1.CodeIntelIndex
@@ -785,6 +785,834 @@ export const SearchSymbolsResponseSchema: GenMessage<SearchSymbolsResponse> = /*
   messageDesc(file_proto_core_v1_codeintel, 13);
 
 /**
+ * @generated from message gitslice.core.v1.AnalyzeChangesetImpactRequest
+ */
+export type AnalyzeChangesetImpactRequest = Message<"gitslice.core.v1.AnalyzeChangesetImpactRequest"> & {
+  /**
+   * @generated from field: string changeset_id = 1;
+   */
+  changesetId: string;
+
+  /**
+   * Optional patchset ID; defaults to the changeset's current patchset.
+   * An explicit unknown patchset_id returns NOT_FOUND.
+   *
+   * @generated from field: string patchset_id = 2;
+   */
+  patchsetId: string;
+
+  /**
+   * Maximum changed symbols to return in detail (default 50, capped at 200).
+   *
+   * @generated from field: int32 max_changed_symbols = 3;
+   */
+  maxChangedSymbols: number;
+
+  /**
+   * Maximum authorized references to return per symbol (default 20, capped at 100).
+   *
+   * @generated from field: int32 max_references_per_symbol = 4;
+   */
+  maxReferencesPerSymbol: number;
+
+  /**
+   * When true, include authorized peer open-changeset reference overlaps in the
+   * same authoring slice (requires authentication; defaults to false).
+   *
+   * @generated from field: bool include_open_conflicts = 5;
+   */
+  includeOpenConflicts: boolean;
+
+  /**
+   * When true, hydrate single-line source previews for returned reference sites
+   * (opt-in to avoid extra blob reads; defaults to false).
+   *
+   * @generated from field: bool include_previews = 6;
+   */
+  includePreviews: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.AnalyzeChangesetImpactRequest.
+ * Use `create(AnalyzeChangesetImpactRequestSchema)` to create a new message.
+ */
+export const AnalyzeChangesetImpactRequestSchema: GenMessage<AnalyzeChangesetImpactRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 14);
+
+/**
+ * @generated from message gitslice.core.v1.ImpactReference
+ */
+export type ImpactReference = Message<"gitslice.core.v1.ImpactReference"> & {
+  /**
+   * @generated from field: gitslice.core.v1.CodeIntelLocation location = 1;
+   */
+  location?: CodeIntelLocation | undefined;
+
+  /**
+   * "precise", "precise_mapped", or "heuristic".
+   *
+   * @generated from field: string precision = 2;
+   */
+  precision: string;
+
+  /**
+   * True when location.path is also modified in the analyzed changeset.
+   *
+   * @generated from field: bool in_changed_file = 3;
+   */
+  inChangedFile: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ImpactReference.
+ * Use `create(ImpactReferenceSchema)` to create a new message.
+ */
+export const ImpactReferenceSchema: GenMessage<ImpactReference> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 15);
+
+/**
+ * @generated from message gitslice.core.v1.ImpactChangedSymbol
+ */
+export type ImpactChangedSymbol = Message<"gitslice.core.v1.ImpactChangedSymbol"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string path = 3;
+   */
+  path: string;
+
+  /**
+   * 1-based line in the new snapshot (0 when deleted).
+   *
+   * @generated from field: int32 new_line = 4;
+   */
+  newLine: number;
+
+  /**
+   * 1-based line in the base snapshot (0 when added).
+   *
+   * @generated from field: int32 old_line = 5;
+   */
+  oldLine: number;
+
+  /**
+   * @generated from field: string receiver = 6;
+   */
+  receiver: string;
+
+  /**
+   * "public", "restricted", "private", or "unknown".
+   *
+   * @generated from field: string visibility = 7;
+   */
+  visibility: string;
+
+  /**
+   * "added", "deleted", "signature_changed", or "implementation_changed".
+   *
+   * @generated from field: string change_kind = 8;
+   */
+  changeKind: string;
+
+  /**
+   * @generated from field: string old_signature = 9;
+   */
+  oldSignature: string;
+
+  /**
+   * @generated from field: string new_signature = 10;
+   */
+  newSignature: string;
+
+  /**
+   * Canonical SCIP symbol identifier when unambiguously resolved.
+   *
+   * @generated from field: string scip_symbol = 11;
+   */
+  scipSymbol: string;
+
+  /**
+   * Reference graph precision: "precise", "precise_mapped", "heuristic", or "".
+   *
+   * @generated from field: string precision = 12;
+   */
+  precision: string;
+
+  /**
+   * Commit ID of the SCIP index used for this symbol's references (when precise/mapped).
+   *
+   * @generated from field: string indexed_commit_id = 13;
+   */
+  indexedCommitId: string;
+
+  /**
+   * Authorized reference counts observed within the slice's allowed paths.
+   *
+   * @generated from field: int32 observed_reference_count = 14;
+   */
+  observedReferenceCount: number;
+
+  /**
+   * @generated from field: int32 external_reference_count = 15;
+   */
+  externalReferenceCount: number;
+
+  /**
+   * @generated from field: int32 in_changed_file_reference_count = 16;
+   */
+  inChangedFileReferenceCount: number;
+
+  /**
+   * @generated from field: bool references_truncated = 17;
+   */
+  referencesTruncated: boolean;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.ImpactReference references = 18;
+   */
+  references: ImpactReference[];
+
+  /**
+   * @generated from field: int32 observed_implementation_count = 19;
+   */
+  observedImplementationCount: number;
+
+  /**
+   * @generated from field: bool implementations_truncated = 20;
+   */
+  implementationsTruncated: boolean;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.ImpactReference implementations = 21;
+   */
+  implementations: ImpactReference[];
+};
+
+/**
+ * Describes the message gitslice.core.v1.ImpactChangedSymbol.
+ * Use `create(ImpactChangedSymbolSchema)` to create a new message.
+ */
+export const ImpactChangedSymbolSchema: GenMessage<ImpactChangedSymbol> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 16);
+
+/**
+ * @generated from message gitslice.core.v1.ImpactFileSummary
+ */
+export type ImpactFileSummary = Message<"gitslice.core.v1.ImpactFileSummary"> & {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * "added", "modified", or "deleted".
+   *
+   * @generated from field: string edit_kind = 2;
+   */
+  editKind: string;
+
+  /**
+   * "public_api_changed", "implementation_only", "no_semantic_change",
+   * "config_or_build", "non_code", "unknown", or "skipped".
+   *
+   * @generated from field: string impact_kind = 3;
+   */
+  impactKind: string;
+
+  /**
+   * Graph coverage precision for this file: "precise", "precise_mapped", "heuristic", or "".
+   *
+   * @generated from field: string precision = 4;
+   */
+  precision: string;
+
+  /**
+   * @generated from field: string language = 5;
+   */
+  language: string;
+
+  /**
+   * @generated from field: int32 changed_symbol_count = 6;
+   */
+  changedSymbolCount: number;
+
+  /**
+   * @generated from field: int32 public_api_change_count = 7;
+   */
+  publicApiChangeCount: number;
+
+  /**
+   * Optional reason when impact_kind is "unknown" or "skipped".
+   *
+   * @generated from field: string limitation = 8;
+   */
+  limitation: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ImpactFileSummary.
+ * Use `create(ImpactFileSummarySchema)` to create a new message.
+ */
+export const ImpactFileSummarySchema: GenMessage<ImpactFileSummary> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 17);
+
+/**
+ * @generated from message gitslice.core.v1.ImpactDirectorySummary
+ */
+export type ImpactDirectorySummary = Message<"gitslice.core.v1.ImpactDirectorySummary"> & {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: int32 external_reference_count = 2;
+   */
+  externalReferenceCount: number;
+
+  /**
+   * @generated from field: int32 affected_file_count = 3;
+   */
+  affectedFileCount: number;
+
+  /**
+   * @generated from field: repeated string sample_symbols = 4;
+   */
+  sampleSymbols: string[];
+};
+
+/**
+ * Describes the message gitslice.core.v1.ImpactDirectorySummary.
+ * Use `create(ImpactDirectorySummarySchema)` to create a new message.
+ */
+export const ImpactDirectorySummarySchema: GenMessage<ImpactDirectorySummary> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 18);
+
+/**
+ * @generated from message gitslice.core.v1.ImpactSemanticConflict
+ */
+export type ImpactSemanticConflict = Message<"gitslice.core.v1.ImpactSemanticConflict"> & {
+  /**
+   * "peer_touches_referencing_file" or "deleted_symbol_referenced_by_peer".
+   *
+   * @generated from field: string kind = 1;
+   */
+  kind: string;
+
+  /**
+   * "high" (deleted symbol with exact SCIP reference) or "medium" (signature change or heuristic overlap).
+   *
+   * @generated from field: string severity = 2;
+   */
+  severity: string;
+
+  /**
+   * Evidence level: "file_overlap".
+   *
+   * @generated from field: string evidence_level = 3;
+   */
+  evidenceLevel: string;
+
+  /**
+   * @generated from field: string peer_changeset_id = 4;
+   */
+  peerChangesetId: string;
+
+  /**
+   * @generated from field: string peer_changeset_handle = 5;
+   */
+  peerChangesetHandle: string;
+
+  /**
+   * @generated from field: string peer_patchset_id = 6;
+   */
+  peerPatchsetId: string;
+
+  /**
+   * @generated from field: string peer_changeset_title = 7;
+   */
+  peerChangesetTitle: string;
+
+  /**
+   * @generated from field: string peer_author = 8;
+   */
+  peerAuthor: string;
+
+  /**
+   * @generated from field: string symbol_name = 9;
+   */
+  symbolName: string;
+
+  /**
+   * @generated from field: string scip_symbol = 10;
+   */
+  scipSymbol: string;
+
+  /**
+   * @generated from field: string definition_path = 11;
+   */
+  definitionPath: string;
+
+  /**
+   * @generated from field: string reference_path = 12;
+   */
+  referencePath: string;
+
+  /**
+   * @generated from field: int32 reference_line = 13;
+   */
+  referenceLine: number;
+
+  /**
+   * "precise", "precise_mapped", or "heuristic".
+   *
+   * @generated from field: string precision = 14;
+   */
+  precision: string;
+
+  /**
+   * @generated from field: string summary = 15;
+   */
+  summary: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ImpactSemanticConflict.
+ * Use `create(ImpactSemanticConflictSchema)` to create a new message.
+ */
+export const ImpactSemanticConflictSchema: GenMessage<ImpactSemanticConflict> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 19);
+
+/**
+ * @generated from message gitslice.core.v1.ImpactCoverage
+ */
+export type ImpactCoverage = Message<"gitslice.core.v1.ImpactCoverage"> & {
+  /**
+   * Total changed files in the patchset (inside the slice).
+   *
+   * @generated from field: int32 total_changed_files = 1;
+   */
+  totalChangedFiles: number;
+
+  /**
+   * Changed code files analyzed by declaration extractors.
+   *
+   * @generated from field: int32 analyzed_code_files = 2;
+   */
+  analyzedCodeFiles: number;
+
+  /**
+   * Changed files skipped (oversized, binary, unreadable, or past budget).
+   *
+   * @generated from field: int32 skipped_files = 3;
+   */
+  skippedFiles: number;
+
+  /**
+   * Changed files with unsupported language or parse failure.
+   *
+   * @generated from field: int32 unknown_files = 4;
+   */
+  unknownFiles: number;
+
+  /**
+   * Changed build/config/manifest files.
+   *
+   * @generated from field: int32 config_files = 5;
+   */
+  configFiles: number;
+
+  /**
+   * Changed non-code files (docs, assets, etc.).
+   *
+   * @generated from field: int32 non_code_files = 6;
+   */
+  nonCodeFiles: number;
+
+  /**
+   * Analyzed code files with exact base-commit SCIP coverage.
+   *
+   * @generated from field: int32 exact_indexed_files = 7;
+   */
+  exactIndexedFiles: number;
+
+  /**
+   * Analyzed code files with verified ancestor SCIP coverage.
+   *
+   * @generated from field: int32 mapped_indexed_files = 8;
+   */
+  mappedIndexedFiles: number;
+
+  /**
+   * Analyzed code files without SCIP coverage (syntax/heuristic only).
+   *
+   * @generated from field: int32 heuristic_files = 9;
+   */
+  heuristicFiles: number;
+
+  /**
+   * Overall graph precision: "precise", "precise_mapped", "mixed", or "heuristic".
+   *
+   * @generated from field: string precision = 10;
+   */
+  precision: string;
+
+  /**
+   * Overall analysis completeness: "complete", "partial", or "unavailable".
+   *
+   * @generated from field: string analysis_state = 11;
+   */
+  analysisState: string;
+
+  /**
+   * @generated from field: repeated string indexers = 12;
+   */
+  indexers: string[];
+
+  /**
+   * @generated from field: repeated string limitations = 13;
+   */
+  limitations: string[];
+
+  /**
+   * @generated from field: bool files_truncated = 14;
+   */
+  filesTruncated: boolean;
+
+  /**
+   * @generated from field: bool open_changesets_truncated = 15;
+   */
+  openChangesetsTruncated: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.ImpactCoverage.
+ * Use `create(ImpactCoverageSchema)` to create a new message.
+ */
+export const ImpactCoverageSchema: GenMessage<ImpactCoverage> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 20);
+
+/**
+ * @generated from message gitslice.core.v1.AnalyzeChangesetImpactResponse
+ */
+export type AnalyzeChangesetImpactResponse = Message<"gitslice.core.v1.AnalyzeChangesetImpactResponse"> & {
+  /**
+   * @generated from field: string changeset_id = 1;
+   */
+  changesetId: string;
+
+  /**
+   * @generated from field: string patchset_id = 2;
+   */
+  patchsetId: string;
+
+  /**
+   * @generated from field: string base_commit_id = 3;
+   */
+  baseCommitId: string;
+
+  /**
+   * @generated from field: string base_tree_id = 4;
+   */
+  baseTreeId: string;
+
+  /**
+   * @generated from field: string result_tree_id = 5;
+   */
+  resultTreeId: string;
+
+  /**
+   * @generated from field: gitslice.core.v1.ImpactCoverage coverage = 6;
+   */
+  coverage?: ImpactCoverage | undefined;
+
+  /**
+   * Summary counts computed over analyzed files and authorized references.
+   *
+   * @generated from field: int32 public_api_changed_files = 7;
+   */
+  publicApiChangedFiles: number;
+
+  /**
+   * @generated from field: int32 implementation_only_files = 8;
+   */
+  implementationOnlyFiles: number;
+
+  /**
+   * @generated from field: int32 total_changed_symbols = 9;
+   */
+  totalChangedSymbols: number;
+
+  /**
+   * @generated from field: int32 public_api_change_count = 10;
+   */
+  publicApiChangeCount: number;
+
+  /**
+   * @generated from field: int32 observed_external_references = 11;
+   */
+  observedExternalReferences: number;
+
+  /**
+   * @generated from field: int32 downstream_directory_count = 12;
+   */
+  downstreamDirectoryCount: number;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.ImpactFileSummary files = 13;
+   */
+  files: ImpactFileSummary[];
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.ImpactChangedSymbol changed_symbols = 14;
+   */
+  changedSymbols: ImpactChangedSymbol[];
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.ImpactDirectorySummary downstream_directories = 15;
+   */
+  downstreamDirectories: ImpactDirectorySummary[];
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.ImpactSemanticConflict semantic_conflicts = 16;
+   */
+  semanticConflicts: ImpactSemanticConflict[];
+
+  /**
+   * @generated from field: bool symbols_truncated = 17;
+   */
+  symbolsTruncated: boolean;
+};
+
+/**
+ * Describes the message gitslice.core.v1.AnalyzeChangesetImpactResponse.
+ * Use `create(AnalyzeChangesetImpactResponseSchema)` to create a new message.
+ */
+export const AnalyzeChangesetImpactResponseSchema: GenMessage<AnalyzeChangesetImpactResponse> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 21);
+
+/**
+ * @generated from message gitslice.core.v1.GetCodeMapRequest
+ */
+export type GetCodeMapRequest = Message<"gitslice.core.v1.GetCodeMapRequest"> & {
+  /**
+   * @generated from field: gitslice.core.v1.SliceRef slice = 1;
+   */
+  slice?: SliceRef | undefined;
+
+  /**
+   * Optional commit ID; defaults to the slice target ref's current head commit.
+   *
+   * @generated from field: string commit_id = 2;
+   */
+  commitId: string;
+
+  /**
+   * Optional canonical or slice-relative directory/file prefix within the slice.
+   *
+   * @generated from field: string path_prefix = 3;
+   */
+  pathPrefix: string;
+
+  /**
+   * Omit declaration signatures when true (default false includes signatures).
+   *
+   * @generated from field: bool skip_signatures = 4;
+   */
+  skipSignatures: boolean;
+
+  /**
+   * Include 1-line doc comment summaries when available (default false).
+   *
+   * @generated from field: bool include_docs = 5;
+   */
+  includeDocs: boolean;
+
+  /**
+   * Return only declarations with confirmed public visibility (default false).
+   *
+   * @generated from field: bool public_only = 6;
+   */
+  publicOnly: boolean;
+
+  /**
+   * Maximum code files to return (default 60, capped at 200).
+   *
+   * @generated from field: int32 max_files = 7;
+   */
+  maxFiles: number;
+
+  /**
+   * Maximum symbols per file (default 30, capped at 100).
+   *
+   * @generated from field: int32 max_symbols_per_file = 8;
+   */
+  maxSymbolsPerFile: number;
+};
+
+/**
+ * Describes the message gitslice.core.v1.GetCodeMapRequest.
+ * Use `create(GetCodeMapRequestSchema)` to create a new message.
+ */
+export const GetCodeMapRequestSchema: GenMessage<GetCodeMapRequest> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 22);
+
+/**
+ * @generated from message gitslice.core.v1.CodeMapSymbol
+ */
+export type CodeMapSymbol = Message<"gitslice.core.v1.CodeMapSymbol"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: int32 line = 3;
+   */
+  line: number;
+
+  /**
+   * @generated from field: string receiver = 4;
+   */
+  receiver: string;
+
+  /**
+   * "public", "restricted", "private", or "unknown".
+   *
+   * @generated from field: string visibility = 5;
+   */
+  visibility: string;
+
+  /**
+   * @generated from field: string signature = 6;
+   */
+  signature: string;
+
+  /**
+   * @generated from field: string doc_summary = 7;
+   */
+  docSummary: string;
+
+  /**
+   * @generated from field: string scip_symbol = 8;
+   */
+  scipSymbol: string;
+};
+
+/**
+ * Describes the message gitslice.core.v1.CodeMapSymbol.
+ * Use `create(CodeMapSymbolSchema)` to create a new message.
+ */
+export const CodeMapSymbolSchema: GenMessage<CodeMapSymbol> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 23);
+
+/**
+ * @generated from message gitslice.core.v1.CodeMapFile
+ */
+export type CodeMapFile = Message<"gitslice.core.v1.CodeMapFile"> & {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: string language = 2;
+   */
+  language: string;
+
+  /**
+   * "precise", "precise_mapped", or "heuristic".
+   *
+   * @generated from field: string precision = 3;
+   */
+  precision: string;
+
+  /**
+   * @generated from field: int32 total_symbols = 4;
+   */
+  totalSymbols: number;
+
+  /**
+   * @generated from field: bool symbols_truncated = 5;
+   */
+  symbolsTruncated: boolean;
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.CodeMapSymbol symbols = 6;
+   */
+  symbols: CodeMapSymbol[];
+};
+
+/**
+ * Describes the message gitslice.core.v1.CodeMapFile.
+ * Use `create(CodeMapFileSchema)` to create a new message.
+ */
+export const CodeMapFileSchema: GenMessage<CodeMapFile> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 24);
+
+/**
+ * @generated from message gitslice.core.v1.GetCodeMapResponse
+ */
+export type GetCodeMapResponse = Message<"gitslice.core.v1.GetCodeMapResponse"> & {
+  /**
+   * @generated from field: string commit_id = 1;
+   */
+  commitId: string;
+
+  /**
+   * @generated from field: string path_prefix = 2;
+   */
+  pathPrefix: string;
+
+  /**
+   * Overall precision: "precise", "mixed", or "heuristic".
+   *
+   * @generated from field: string precision = 3;
+   */
+  precision: string;
+
+  /**
+   * @generated from field: int32 files_returned = 4;
+   */
+  filesReturned: number;
+
+  /**
+   * @generated from field: bool truncated = 5;
+   */
+  truncated: boolean;
+
+  /**
+   * @generated from field: repeated string limitations = 6;
+   */
+  limitations: string[];
+
+  /**
+   * @generated from field: repeated gitslice.core.v1.CodeMapFile files = 7;
+   */
+  files: CodeMapFile[];
+};
+
+/**
+ * Describes the message gitslice.core.v1.GetCodeMapResponse.
+ * Use `create(GetCodeMapResponseSchema)` to create a new message.
+ */
+export const GetCodeMapResponseSchema: GenMessage<GetCodeMapResponse> = /*@__PURE__*/
+  messageDesc(file_proto_core_v1_codeintel, 25);
+
+/**
  * CodeIntelService provides semantic symbol navigation (go-to-definition,
  * implementations, find-references, hover) backed by uploaded SCIP indexes,
  * ancestor diff-mapping, and zero-config import-aware fallback.
@@ -856,6 +1684,33 @@ export const CodeIntelService: GenService<{
     methodKind: "unary";
     input: typeof SearchSymbolsRequestSchema;
     output: typeof SearchSymbolsResponseSchema;
+  },
+  /**
+   * AnalyzeChangesetImpact computes language-agnostic semantic impact for a
+   * changeset patchset: per-file classification, changed declarations
+   * (added/deleted/signature_changed/implementation_changed) with old and new
+   * spans, authorized base-index references and implementations, downstream
+   * directory rollups, explicit analysis completeness/limitations, and optional
+   * same-slice open-changeset reference overlap warnings.
+   *
+   * @generated from rpc gitslice.core.v1.CodeIntelService.AnalyzeChangesetImpact
+   */
+  analyzeChangesetImpact: {
+    methodKind: "unary";
+    input: typeof AnalyzeChangesetImpactRequestSchema;
+    output: typeof AnalyzeChangesetImpactResponseSchema;
+  },
+  /**
+   * GetCodeMap returns a bounded, directory-scoped file and declaration
+   * signature outline across supported languages, enriched with prebuilt exact
+   * SCIP catalog metadata when available without triggering full-index rebuilds.
+   *
+   * @generated from rpc gitslice.core.v1.CodeIntelService.GetCodeMap
+   */
+  getCodeMap: {
+    methodKind: "unary";
+    input: typeof GetCodeMapRequestSchema;
+    output: typeof GetCodeMapResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_proto_core_v1_codeintel, 0);
